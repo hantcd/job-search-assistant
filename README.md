@@ -1,17 +1,21 @@
 # Job Search Assistant for Claude
 
-Turn Claude into a careful, personal job-search assistant: set it up in
-45–60 minutes, in one sitting or a few, no coding needed. Free and open
-source.
+I built this for friends who were job hunting and spending their evenings on
+admin. It turns Claude into a careful job-search assistant that finds jobs
+worth applying for, helps you prepare a good application for each one, and
+keeps track of what happens next.
 
-**About 5 minutes a day, 10-20 jobs.** Say *Go* at the time you chose: tick
-each job's application and emails to its hiring team in one card, then click
-Send on a few LinkedIn requests, or tap Approve on your phone. Replies become
-calendar invites, a daily streak keeps you going, missed runs catch up by
-themselves, and the search learns from what you skip; the rest runs on its own.
+**You make the decisions.**
 
-**Nothing goes out without your yes.** Claude shows you each application and
-each message; one click on Approve submits or sends that one item.
+- **Nothing goes out without your yes.** You see every application and message
+  first, and approve each one.
+- **It only uses what's true.** CVs and letters are built from your own
+  evidence, and gaps are shown to you instead of being filled in.
+- **It respects employers' rules.** If a company asks AI agents not to apply,
+  you review the form and press Submit yourself.
+
+Once it's set up, it takes a few minutes a day. Setup takes 45–60 minutes,
+with no coding. It's free and open source.
 
 **[Read the step-by-step guide](GUIDE.md)** · **[Download the guide as a PDF](https://github.com/hantcd/job-search-assistant/raw/main/GUIDE.pdf)** · **[Download the skill pack](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip)**
 
