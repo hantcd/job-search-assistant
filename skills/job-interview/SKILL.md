@@ -50,6 +50,16 @@ process; an executive the bigger picture. A guess from a title is labelled as
 one, and research on panellists is public and professional only
 (job-connector's rules).
 
+## Which kind of interview is it?
+
+- **Tests, recorded video, assessment centres**: `formats.md`, with a practice
+  plan for each. Practice only: the real one is the person's alone.
+- **Their first interview ever**, or the first in years: `first-interview.md`
+  before anything below. No scores.
+- **Something about the process might need changing for them** (time, format,
+  access): `adjustments.md`. Mention once that it's possible; whether to ask is
+  their choice, and nothing is disclosed without their words.
+
 ## The brief
 
 1. **Stages and what each tests**, labelled as in the company notes, with

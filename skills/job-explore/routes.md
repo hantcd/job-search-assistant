@@ -32,8 +32,9 @@ open to younger people and staffed by people.
 Source: Citizens Information Board,
 [Information for school leavers, 2026](https://www.citizensinformationboard.ie/downloads/guides/Information_for_school_leavers_2026_en.pdf).
 In the UK, compare work, apprenticeships
-([gov.uk](https://www.gov.uk/apply-apprenticeship)), college courses and
-university (UCAS) the same way.
+([gov.uk](https://www.gov.uk/apply-apprenticeship) for England; the national
+careers service above for the others), college courses and university (UCAS)
+the same way.
 
 For each route on the table show: what it costs, what they'd earn, how long,
 the entry rule, the next deadline, and where it leads. Choosing one now doesn't

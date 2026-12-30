@@ -209,5 +209,25 @@ class Words(unittest.TestCase):
         self.assertTrue(re.search(r"0818 07 4000", routes) and re.search(r"0800 100 900", routes))
 
 
+class References(unittest.TestCase):
+    def test_reference_files_named_in_these_skills_exist(self):
+        for skill in ("job-explore", "job-interview", "job-offer"):
+            folder = os.path.join(ROOT, "skills", skill)
+            with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as fh:
+                text = fh.read()
+            for name in ("formats.md", "first-interview.md", "adjustments.md", "first-job.md", "conversation.md",
+                         "routes.md"):
+                if "`%s`" % name in text:
+                    self.assertTrue(os.path.exists(os.path.join(folder, name)), "%s: %s" % (skill, name))
+            for name in os.listdir(folder):
+                if name.endswith(".md") and name != "SKILL.md":
+                    self.assertIn(name, text, "%s is never mentioned in %s" % (name, skill))
+
+    def test_adjustments_never_disclose(self):
+        with open(os.path.join(ROOT, "skills", "job-interview", "adjustments.md"), encoding="utf-8") as fh:
+            text = " ".join(fh.read().split())
+        self.assertIn("Never put a condition in a CV, letter, form or message unless they ask", text)
+
+
 if __name__ == "__main__":
     unittest.main()

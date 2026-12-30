@@ -70,6 +70,10 @@ python3 "$SKILL_DIR/offer.py" counter acme.json --bench bench.json
    advice.
 9. **A negotiation email** for the person to send.
 
+**A first job**: read `first-job.md` first. It explains the terms in plain
+words, checks the pay against the legal minimum for their age, and once they
+accept, offers a one-page plan for the first 90 days.
+
 ## Negotiation rules
 
 Get every detail in writing; avoid naming a number first; ask for time to
