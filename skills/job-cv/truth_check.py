@@ -3,13 +3,15 @@
 
     python3 truth_check.py draft.tex --source EVIDENCE.md --source master_cv.md [--allow "Acme" --allow "Data Analyst"] [--corrections CORRECTIONS.md]
 
-FAIL  a number, or a known skill or qualification, that no source contains (exit 1)
+FAIL  a number (12, twelve or 1st), or a known skill or qualification, that no source contains (exit 1)
 FAIL  'published' for work the evidence calls under review, submitted, a preprint or internal
 FAIL  a mistake the person already corrected is back, or a phrase they never want used. In
       CORRECTIONS.md:  wrong -> right ;  Label: "wrong 1", "wrong 2" -> "right" ;  Never say: "phrase"
 FAIL  a fact the evidence marks SUPERSEDED (or strikes through) is used: it no longer counts as evidence
 WARN  an ownership verb stronger than the evidence: the CV says 'led' where the
       matching evidence line says 'contributed to' or 'helped'
+WARN  a number the evidence uses for something else, 'doubled' or 'over 180', and praise the evidence
+      doesn't give ('top performer', 'first-class', 'award')
 WARN  other new capitalised words to check by hand (names, places, products)
 
 Sources are the files the facts come from: EVIDENCE.md, PROFILE.md, the master
@@ -24,7 +26,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cvtext import AMBIGUOUS, find_terms, load_terms, numbers, read_text, split_withdrawn
+from cvtext import AMBIGUOUS, find_terms, load_terms, numbers, read_text, spelled, split_withdrawn
 
 COMMON = set("""a an and the of to in for on with at by from as or but not is are was were be been this that
 these those it its our your their my we you they i he she his her them us me who whom which what when where why
@@ -156,6 +158,51 @@ def read_corrections(text):
     return out
 
 
+RANK = re.compile(r"\b(\d+)(?:st|nd|rd|th)\b(?=(?: place| position)?,?\s+(?:out )?of\b|\s+(?:place|in)\b)", re.I)
+RANK_WORD = re.compile(r"\b(?:ranked|placed|finished|came)\s+(first|second|third|top|number one|no\.? ?1)\b", re.I)
+RANKS = {"first": "1", "top": "1", "number one": "1", "second": "2", "third": "3"}
+PRAISE = re.compile(r"\b(top[- ](?:performer|performing|seller|ranked)|best[- ](?:performer|performing|seller)|number one|"
+                    r"award(?:ed|s|-winning)?|president['\u2019]s club|first[- ]class|distinction|with honou?rs|"
+                    r"expert|world[- ]class|record[- ]breaking|exceeded (?:target|quota)s?|"
+                    r"(?:dozens|hundreds|thousands|millions) of)\b", re.I)
+TIMES = re.compile(r"\b(doubl(?:ed|ing)|tripl(?:ed|ing)|quadrupl(?:ed|ing)|halv(?:ed|ing)|(?:two|three|four|five|ten)fold)\b", re.I)
+MORE = re.compile(r"\b(?:over|more than|above|upwards of|at least)\s+[\u20ac$\u00a3]?(\d[\d,.]*)|(\d[\d,.]*)\+", re.I)
+
+
+def ranks(text):
+    return ({m.group(1) for m in RANK.finditer(text)}
+            | {RANKS.get(m.group(1).lower(), "1") for m in RANK_WORD.finditer(text)})
+
+
+def loose_claims(draft, src):
+    """(fails, warns) for claims that carry no plain digit, or a digit borrowed from another fact."""
+    fails, warns, low = [], [], src.lower()
+    for n in sorted(ranks(draft) - ranks(src)):
+        fails.append("a ranking (%s) is not in your sources" % n)
+    for m in PRAISE.finditer(draft):
+        if re.sub(r"[-\u2019']", " ", m.group(0).lower()) not in re.sub(r"[-\u2019']", " ", low):
+            warns.append("'%s' isn't in the evidence: keep it only if the person can show it" % m.group(0))
+    for m in TIMES.finditer(draft):
+        if m.group(0).lower()[:5] not in low:
+            warns.append("'%s' isn't in the evidence: check the sum behind it" % m.group(0))
+    for m in MORE.finditer(draft):
+        n = (m.group(1) or m.group(2)).rstrip(".,")
+        if n in src and not any((x.group(1) or x.group(2)).rstrip(".,") == n for x in MORE.finditer(src)):
+            warns.append("'%s': the evidence says %s, not more" % (m.group(0), n))
+    src_lines = lines_of(src)
+    by = [(numbers(l) | set(spelled(l)), content_words(l), l) for l in src_lines]
+    for line in lines_of(draft):
+        for part in re.split(r"(?<=[.!?;])\s+", line):
+            have = content_words(part)
+            for n in sorted(numbers(part) | set(spelled(part))):
+                if len(n) < 2 or not have:
+                    continue
+                homes = [(w, l) for ns, w, l in by if n in ns]
+                if homes and not any(have & w for w, _ in homes):
+                    warns.append("%s is in the evidence for something else (%s...)" % (n, homes[0][1][:50]))
+    return fails, list(dict.fromkeys(warns))
+
+
 def corrections_back(draft, corrections_text):
     out = []
     draft = _plain(draft)
@@ -194,9 +241,12 @@ def check(draft, sources, allow=(), corrections=""):
     src = "\n".join(sources) + "\n" + "\n".join(allow)
     src_low = src.lower()
     fails, warns = [], []
-    src_nums = numbers(src)
+    src_nums = numbers(src) | set(spelled(src))
     for n in sorted(numbers(draft) - src_nums, key=lambda x: (len(x), x)):
         fails.append("number %s is not in your sources" % n)
+    for n, said in sorted(spelled(draft).items()):
+        if n not in src_nums and int(n.rstrip("%")) >= 10:  # 'one of', 'two weeks' are ordinary words
+            fails.append("number '%s' is not in your sources" % said)
     d_terms = find_terms(draft, terms)
     s_terms = find_terms(src, terms)
     for canon, word in sorted(d_terms.items()):
@@ -208,6 +258,8 @@ def check(draft, sources, allow=(), corrections=""):
         if w.lower() not in src_low and w not in known and w.lower() not in COMMON and not tier(w) \
                 and w.lower() != "published":
             warns.append("new word '%s': check it's true (a name, place or product?)" % w)
+    f1, w1 = loose_claims(draft, src)
+    fails, warns = fails + f1, warns + w1
     f2, w2 = overclaims(draft, sources)
     fails += f2 + corrections_back(draft, corrections or "") + withdrawn_back(draft, "\n".join(sources), gone)
     warns += w2
