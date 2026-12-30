@@ -54,7 +54,7 @@ them, so the skills fall back to doing the same steps themselves.
 
 | hook | when | what it does |
 |---|---|---|
-| `no_send.py` | before any mail, chat or social tool | asks you before every send, reply, forward and post (one click to approve), refuses them outright in LinkedIn, Reddit and X; asks before calendar invitations to other people |
+| `no_send.py` | before any mail, chat or social tool | asks you before every send, reply, forward and post (one click to approve), refuses them outright in LinkedIn, Handshake, Reddit and X; asks before calendar invitations to other people, and about any call it can't read. It covers connector tools, not clicks in a browser |
 | `check_joblist.py` | after Claude writes `pipeline.json` | checks the job list at once and makes Claude fix any error |
 | `flag_page.py` | after a web page, job ad or email is read | runs the posting check and quotes any hidden instructions, so they're shown to you and never followed |
 
