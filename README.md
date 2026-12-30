@@ -30,7 +30,8 @@ to paste into any Claude chat, free plan included, no setup.
 
 > **Quick start**
 > 1. You need a paid Claude plan (Pro or Max), a computer, and a folder of
->    your CVs and documents.
+>    your CVs, things you've written (old emails or essays are fine) and proof of
+>    your work. The guide lists examples and what each is for.
 > 2. In Claude, create a project called *Job Search Assistant*.
 > 3. In Claude, click **Plugins → Add → Add marketplace → Add
 >    from a repository**, type `hantcd/job-search-assistant`, leave **Sync
@@ -168,9 +169,10 @@ applications, so it works both routes.
 - **No CV yet? That's fine**: you can start by talking.
 - Otherwise, **one folder of documents**: your CVs (old ones too), your LinkedIn data
   export, transcripts or course lists, certificates, links to your work, past
-  cover letters, and 3–5 things you wrote yourself so Claude learns your style.
-  Messy is fine. The [guide](GUIDE.md) lists everything, including how to get
-  your LinkedIn export the day before.
+  cover letters, and 3–5 things you wrote yourself so Claude learns your style:
+  old emails, school essays or long messages all work. Messy is fine. The
+  [guide](GUIDE.md) says what each is for, and how to copy your LinkedIn profile
+  while you wait for the export.
 - Optional: **Gmail** connected to Claude, so it can read job alerts, notice
   replies and send the emails you approve; a contact-data tool (RocketReach,
   Apollo, or Hunter through Orthogonal) for work emails.

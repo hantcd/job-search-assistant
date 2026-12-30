@@ -18,6 +18,12 @@ Each repair has a test.
 - `hidden.py` gave wrong feed addresses for Recruitee, Personio and Teamtailor, and
   couldn't record them or Workable.
 
+**A clearer list of what to bring**
+- The guide says what each document is for, with examples. Old emails, school essays
+  and long messages count as writing samples; they needn't be about work.
+- Waiting for LinkedIn's download no longer holds you up: copy your profile page
+  (Ctrl + A, Ctrl + C) and paste it into the first chat.
+
 **Found by running the whole pack for an invented job seeker, on live jobs**
 - Saving one Stripe job hid every other one: Stripe gives all its jobs the same
   reference text, and Intercom reuses numbers. A reference now counts only if it's
