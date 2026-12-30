@@ -175,51 +175,67 @@ def bank_answer(label, bank):
     return best if score >= 0.6 else None
 
 
+# Each topic is one question with one answer. "Have the right to work" and "need sponsorship" have
+# opposite answers, so they are two topics, and a question that asks both goes to the person.
+SPONSOR = r"sponsor|(?:need|require|obtain)\w*\b.{0,30}\b(?:visa|work permit)|visa support"
 STANDING = {
-    "right to work": r"right to work|work permit|authori[sz]ed to work|eligible to work|visa|sponsor",
+    "right to work": r"right to (?:live and )?work|(?:authori[sz]ed|eligible|entitled|permitted|allowed|permission) to "
+                     r"(?:legally )?work|legally (?:able|allowed|permitted|entitled) to work",
+    "sponsorship": SPONSOR,
     "notice": r"notice period|when (?:can|could) you start|start date|earliest start",
     "relocation": r"relocat|willing to move",
     "licence": r"driving licen[cs]e|driver'?s licen[cs]e",
-    "education": r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|did you graduate|have you graduated|highest (?:level of )?(?:education|qualification)",
+    "education": r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|did you graduate|have you graduated",
+    "highest education": r"highest (?:level of )?(?:education|qualification)",
     "pay": r"(?:expected|desired) (?:salary|pay|compensation)|(?:salary|compensation|pay) expectation",
-    "marketing consent": r"marketing|newsletter|talent (?:community|pool)|future (?:roles|opportunities|openings|vacancies)",
-    "privacy notice": r"privacy (?:notice|policy)|data (?:protection|processing)|gdpr",
+    "marketing consent": r"\b(?:receive|send|subscribe|opt|agree|consent|join|like|keep|contact)\b.{0,60}(?:marketing|newsletter|"
+                         r"talent (?:community|pool)|future (?:roles|opportunities|openings|vacancies))",
+    "privacy notice": r"(?:accept|agree|read|consent|acknowledge)\b.{0,60}(?:privacy (?:notice|policy)|data (?:protection|processing)|gdpr)",
     "recording": r"record(?:ed|ing)?\b.{0,30}interview|interview.{0,20}record",
     "diversity": r"gender|\bsex\b|pronoun|ethnic|\brace\b|sexual orientation|disabilit|veteran|religio|traveller",
-    "ai use": r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b",
+    "ai use": AI_USE,
     "video": r"(?:record|send|submit|provide|share|upload|link to).{0,30}\b(?:video|loom)\b",
 }
 NEVER_STANDS = re.compile(r"criminal|conviction|offence|garda vett|medical|\bhealth\b|i (?:certify|declare|confirm)|declaration|"
-                          r"signature|date of birth|\bage\b", re.I)
-COUNTRY = re.compile(r"\b(uk|united kingdom|us|usa|united states|eu|european union|ireland|canada|australia|germany|france|"
+                          r"signature|date of birth|\bage\b|\b(?:describe|explain|why|tell us|experience)\b", re.I)
+PER_COUNTRY = ("right to work", "sponsorship")
+COUNTRY = re.compile(r"\b(uk|united kingdom|usa|united states|eu|european union|ireland|canada|australia|germany|france|"
                      r"netherlands|spain|switzerland|singapore|india)\b", re.I)
 SAME = {"united kingdom": "uk", "usa": "us", "united states": "us", "european union": "eu"}
 IN_EU = {"ireland", "germany", "france", "netherlands", "spain"}
+DECLINES = re.compile(r"prefer not|rather not|not to (?:say|answer|disclose)|decline|don['\u2019]?t wish", re.I)
+
+
+def countries(text):
+    """The countries a question names. 'US' counts only in capitals: 'work for us' names none."""
+    return ({SAME.get(x.lower(), x.lower()) for x in COUNTRY.findall(text or "")}
+            | ({"us"} if re.search(r"\bUS\b|\bU\.S\.", text or "") else set()))
 
 
 def standing_answer(label, rows, today):
     """The person's settled answer for this question, or None."""
-    low = (label or "").lower()
-    if NEVER_STANDS.search(low):
-        return None
-    for topic, rx in STANDING.items():
-        if not re.search(rx, low):
+    label = label or ""
+    topics = [t for t, rx in STANDING.items() if re.search(rx, label, re.I)]
+    if len(topics) != 1 or NEVER_STANDS.search(label):
+        return None  # nothing settled, or two questions in one
+    topic = topics[0]
+    for r in rows or []:
+        if str(r.get("topic", "")).lower() != topic or not str(r.get("answer") or "").strip():
             continue
-        for r in rows or []:
-            if str(r.get("topic", "")).lower() != topic or not str(r.get("answer") or "").strip():
-                continue
-            try:
-                age = (today - datetime.date.fromisoformat(str(r.get("confirmed"))[:10])).days
-            except ValueError:
-                continue
-            if not 0 <= age <= 180:
-                continue
-            if topic == "right to work":
-                scope = {SAME.get(x.strip().lower(), x.strip().lower()) for x in r.get("scope") or []}
-                asked = {SAME.get(x.lower(), x.lower()) for x in COUNTRY.findall(low)}
-                if not asked or not all(c in scope or ("eu" in scope and c in IN_EU) for c in asked):
-                    continue  # no country named, or one it doesn't cover: the person answers
-            return r
+        try:
+            age = (today - datetime.date.fromisoformat(str(r.get("confirmed"))[:10])).days
+        except ValueError:
+            continue
+        if not 0 <= age <= 180:
+            continue
+        if topic == "diversity" and not DECLINES.search(str(r["answer"])):
+            continue  # one answer can't fit gender, race and disability, unless it's "prefer not to say"
+        if topic in PER_COUNTRY:
+            scope = {SAME.get(x.strip().lower(), x.strip().lower()) for x in r.get("scope") or []}
+            asked = countries(label)
+            if not asked or not all(c in scope or ("eu" in scope and c in IN_EU) for c in asked):
+                continue  # no country named, or one it doesn't cover: the person answers
+        return r
     return None
 
 
@@ -254,7 +270,7 @@ def main(argv=None):
         label = q if isinstance(q, str) else q.get("label", "")
         req = (not isinstance(q, str)) and bool(q.get("required"))
         kind = classify(label)
-        fixed = standing_answer(label, joblist.get("standing_answers"), today) if kind in ("YOU", "FILL", "DRAFT") else None
+        fixed = standing_answer(label, joblist.get("standing_answers"), today) if kind in ("YOU", "FILL") else None
         if fixed:
             print("%-13s %s  [settled %s: %s]" % ("STANDING", label, fixed["confirmed"], fixed["answer"]))
             continue

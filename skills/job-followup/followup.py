@@ -263,7 +263,7 @@ def main(argv=None):
     rj = sub.add_parser("after-rejection", help="what to do about a no: usually nothing")
     rj.add_argument("job_id")
     a = p.parse_args(argv)
-    today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
+    today = datetime.date.fromisoformat(a.today) if getattr(a, "today", None) else datetime.date.today()
     data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
     if a.cmd == "after-rejection":
         job = next((j for j in with_applied(data)["jobs"] if j.get("id") == a.job_id), None)

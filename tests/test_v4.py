@@ -591,7 +591,8 @@ class WholeJourney(unittest.TestCase):
                                      {"question": "Do you require visa sponsorship?", "answer": "", "required": True}]})
             morning = [ov, "morning", *shared, "--packs", "packs", "--source", "e.md", "--out", "m.json"]
             self.assertEqual(json.loads(ok(*morning))["questions"][0]["question"], "Do you require visa sponsorship?")
-            put("given.json", [{"question": "Do you require visa sponsorship?", "answer": "No"}])
+            asked = json.loads(ok(*morning))["questions"][0]
+            put("given.json", [dict(asked, answer="No")])
             ok(ov, "answer", "--packs", "packs", "--answers", "given.json")
             self.assertEqual(len(json.loads(ok(*morning))["ready"]), 1)
             pf = S("job-apply", "preflight.py")

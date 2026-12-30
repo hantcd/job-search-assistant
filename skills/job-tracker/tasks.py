@@ -18,6 +18,7 @@ sweep also ends every approval: done (the application went in), failed (the job 
 
 import argparse
 import datetime
+import hashlib
 import os
 import re
 import sys
@@ -34,7 +35,11 @@ OPEN_APPROVAL = ("waiting", "approved")
 
 
 def key(kind, item):
-    return "%s-%s" % (kind, pipeline.slug(item)[:60])
+    """An id for this exact item: long or non-Latin items get a short code, so two never share one."""
+    s = pipeline.slug(item)
+    if len(s) > 60 or not item.isascii():
+        s = "%s-%s" % (s[:50], hashlib.sha256(item.strip().lower().encode()).hexdigest()[:8])
+    return "%s-%s" % (kind, s)
 
 
 def add(data, today, kind, item, minutes=None, job=None):

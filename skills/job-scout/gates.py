@@ -92,6 +92,7 @@ _PLACE = (r"(?P<%s>(?:the )?(?:uk|united kingdom|great britain|england|us|usa|u\
 WORK_IN = re.compile(r"(?:right to work|authori[sz]ed to work|work authori[sz]ation|eligible to work|work permit)"
                      r"(?: \w+){0,3}? (?:in|for) " + _PLACE % "a" + r"|\b(?:an? |valid )?" + _PLACE % "b"
                      + r"[- ](?:work permit|work authori[sz]ation|passport)", re.I)
+NEXT_PLACE = re.compile(r"\s*(?:,|/|\bor\b|\band/or\b)\s*(?:or )?(?:in )?" + _PLACE % "c", re.I)
 LIVES_IN = re.compile(r"\b(?:must|need to|required to|should)(?: \w+){0,2}? (?:be (?:based|located|resident|living)|live|reside)"
                       r"(?: \w+){0,2}? in " + _PLACE % "a", re.I)
 DEGREE = re.compile(r"\b(?:bachelor(?:['\u2019]?s)?|degree|university degree|undergraduate degree|2[:.]1)(?: degree)?"
@@ -127,7 +128,12 @@ def blockers(text, work=None, degree=None, licence=None):
         if (m.group("a") or m.group("b")) == "us":  # "eligible to work for us"
             continue
         p = place(m.group("a") or m.group("b"))
-        ok = work is not None and (p in work or (p == "eu" and "eu" in work))
+        # "the UK or Ireland", "the UK/EU": any one of the places named is enough.
+        either, x = {p}, NEXT_PLACE.match(text, m.end())
+        while x:
+            either.add(place(x.group("c")))
+            x = NEXT_PLACE.match(text, x.end())
+        ok = work is not None and bool(either & work)
         add("right to work", m, "PASS" if ok else "ASK" if work is None else "FAIL")
         if work is not None and not ok:
             skip.append('needs the right to work in %s: "%s"' % (p.upper() if len(p) < 3 else p.title(), m.group(0).strip()))

@@ -15,7 +15,8 @@ plan     picks tonight's jobs: open, scored at level A or B, not suspicious, not
 morning  runs the submit check (preflight.py --stage prepare) on every pack and sorts them: ready, one question
          away, for the person to press Submit, or stopped and why. A question asked by several forms is listed
          once. It writes one approval row per ready pack, tied to that exact version.
-answer   puts the person's answer into every pack that asks that question. Versions change, so run morning again.
+answer   puts the person's answer into every pack that asks that question (answers.json: morning's question rows,
+         each with an "answer" added). Versions change, so run morning again.
 
 Nothing here submits. A night run prepares; the person answers, gives the final OK and is there when it goes out.
 """
@@ -121,7 +122,13 @@ def stale_pack(job, today):
 
 
 def qkey(q):
-    return re.sub(r"[^a-z0-9]+", " ", str(q or "").lower()).strip()
+    return " ".join(re.sub(r"[\W_]+", " ", str(q or "").casefold()).split())
+
+
+def depends_on_country(q):
+    """'Can you work where this job is based?' has a different answer per country, so it isn't asked just once."""
+    import answers
+    return bool(re.search(answers.ELIGIBILITY, str(q or ""), re.I)) and not answers.countries(str(q))
 
 
 def morning(data, packs, today, check):
@@ -141,8 +148,12 @@ def morning(data, packs, today, check):
             stopped.append({"job_id": jid, "job": label, "why": stops})
             continue
         for q in mine:
-            row = questions.setdefault(qkey(q), {"question": q, "jobs": []})
+            where = str(j.get("location") or "place not recorded") if depends_on_country(q) else ""
+            row = questions.setdefault((qkey(q), where), {"question": q, "jobs": []})
             row["jobs"].append(label)
+            if where:
+                row["location"] = where
+                row.setdefault("job_ids", []).append(jid)
         if mine:
             continue
         item = {"job_id": jid, "job": label, "version": preflight.version(pack)}
@@ -170,13 +181,19 @@ def morning(data, packs, today, check):
 
 
 def put_answers(packs, given):
-    """given: [{question, answer}]. Fills every pack that asks; returns how many answers were placed."""
-    by, n = {qkey(g["question"]): g["answer"] for g in given}, 0
-    for pack in packs:
-        for a in pack.get("answers") or []:
-            if qkey(a.get("question")) in by:
-                a["answer"], a["from"] = by[qkey(a["question"])], "person"
-                n += 1
+    """given: [{question, answer, job_ids}]. Fills every pack that asks; returns how many answers were placed.
+
+    A question whose answer depends on the job's country goes only to the job_ids that morning listed with it."""
+    n = 0
+    for g in given:
+        ids, k = g.get("job_ids"), qkey(g["question"])
+        if not k or (not ids and depends_on_country(g["question"])):
+            continue
+        for pack in packs:
+            for a in pack.get("answers") or []:
+                if qkey(a.get("question")) == k and (not ids or pack.get("job_id") in ids):
+                    a["answer"], a["from"] = g["answer"], "person"
+                    n += 1
     return n
 
 
@@ -210,7 +227,12 @@ def main(argv=None):
     if a.cmd == "answer":
         packs = read_packs(a.packs)
         with open(a.answers, encoding="utf-8") as fh:
-            n = put_answers([x for _, x in packs], json.load(fh))
+            given = json.load(fh)
+        n = put_answers([x for _, x in packs], given)
+        for g in given:
+            if not g.get("job_ids") and depends_on_country(g["question"]):
+                print("not placed: %r. The answer depends on the job's country: add the job_ids morning listed with it"
+                      % g["question"])
         for path, pack in packs:
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(pack, fh, indent=1, ensure_ascii=False)
