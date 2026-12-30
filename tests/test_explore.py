@@ -90,6 +90,26 @@ class Explore(unittest.TestCase):
         for text in ("This is perfect for you", "A guaranteed job", "You'll love it", "It's recession-proof"):
             self.assertTrue(any("promise" in m for m in self.fails(self.changed(day=text))), text)
 
+    def test_saying_hours_arent_guaranteed_is_honest_not_a_promise(self):
+        for text in ("Zero hours: no guaranteed shifts", "Hours aren't guaranteed", "Extra shifts are not guaranteed",
+                     "Hours aren\u2019t guaranteed in winter", "Banded contracts give guaranteed hours"):
+            self.assertEqual(self.fails(self.changed(downside=text)), [], text)
+        for text in ("A job is guaranteed", "Guaranteed work after the course", "We guarantee an interview"):
+            self.assertTrue(self.fails(self.changed(way_in=text)), text)
+
+    def test_a_missing_evidence_file_doesnt_stop_a_first_chat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "fields.json")
+            d = copy.deepcopy(self.data)
+            d["fields"][1]["why"] = [{"says": "You plan", "evidence": "planning the club's blitz day"}]
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(d, fh)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = self.x.main(["check", path, "--evidence", os.path.join(tmp, "none.md"), "--today", "2026-12-30"])
+            self.assertEqual(code, 0, out.getvalue())
+            self.assertIn("checked against what the person said", out.getvalue())
+
     def test_clash_with_a_dealbreaker_is_said(self):
         self.assertTrue(any("Events crew clashes" in m for m in self.warns(self.data)))
         d = copy.deepcopy(self.data)

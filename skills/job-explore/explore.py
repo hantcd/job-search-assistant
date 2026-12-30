@@ -45,9 +45,12 @@ import sys
 KINDS = ("safe", "stretch", "surprise")
 DECISIONS = ("open", "testing", "main", "backup", "parked", "dropped")
 ADS = 5
-PROMISE = re.compile(r"\b(perfect (?:for you|fit|match|career)|guarantee\w*|born to|dream job|"
+PROMISE = re.compile(r"\b(perfect (?:for you|fit|match|career)|born to|dream job|"
                      r"you(?:'ll| will) (?:definitely|certainly|love|succeed)|can't go wrong|recession[- ]proof|"
                      r"always (?:be )?in demand|your true calling)\b", re.I)
+# "a guaranteed job" is a promise; "no guaranteed hours" and "hours aren't guaranteed" are honest downsides
+GUARANTEE = re.compile(r"(?<!no )(?<!not )(?<!n't )(?<!never )(?<!without )(?<!nothing is )(?<!nothing )\bguarantee\w*\b"
+                       r"(?! (?:minimum |weekly |paid )*(?:hours?|shifts?)\b)", re.I)
 STAGE = re.compile(r"\b(start\w*|entry|junior|graduate|trainee|apprentice|assistant|average|median|typical\w*|scale|point \d|"
                    r"first year|years?|experience\w*|hour\w*|not found|minimum wage|varies)\b", re.I)
 CONTACT = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+|(?<![\w,.])(?:\+|\(?0)\d[\d ()-]{6,}\d(?!\w)|"
@@ -180,7 +183,7 @@ def check(data, evidence, today):
             out.append(("WARN", "%s clashes with a dealbreaker: %s. Say so before anything else about it"
                         % (who, plain(c))))
         text = " ".join(plain(x) for x in _strings(f))
-        m = PROMISE.search(text)
+        m = PROMISE.search(text) or GUARANTEE.search(text)
         if m:
             out.append(("FAIL", "%s: '%s' is a promise nobody can make" % (who, m.group(0))))
     if person.get("dealbreakers"):
@@ -394,8 +397,11 @@ def main(argv=None):
     if a.cmd == "check":
         text = ""
         for path in a.evidence:
-            with open(path, encoding="utf-8") as fh:
-                text += fh.read() + "\n"
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    text += fh.read() + "\n"
+            except OSError:  # a first chat with no CV has no evidence file yet: their own words still count
+                print("WARN  no %s yet: reasons are checked against what the person said only" % path)
         res = check(data, text, today)
         for st, msg in res:
             print("%-4s  %s" % (st, msg))
