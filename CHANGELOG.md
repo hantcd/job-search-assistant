@@ -22,6 +22,11 @@ what changed first.
   first interview ever, and asking for adjustments without disclosing more than the
   person wants.
 - job-offer: a first job explained before signing, and a one-page first 90 days.
+- For someone in work: their employer and its group (`current_job`) are dropped by
+  the first filter and blocked before submit, and an agency ad asks who it's for.
+- job-network: who to ask when you think you know nobody.
+- CV and letter checks no longer fail on a curled apostrophe (O'Brien, Supermac's),
+  and an excluded "Acme Ltd" matches "Acme" in the first filter.
 - The guide now matches Claude's Plugins page, which replaced Customize.
 
 ## 4.0.0 (2026-12-30)
