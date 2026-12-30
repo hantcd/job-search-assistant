@@ -31,6 +31,21 @@ what changed first.
 - CV and letter checks no longer fail on a curled apostrophe (O'Brien, Supermac's),
   and an excluded "Acme Ltd" matches "Acme" in the first filter.
 - The guide now matches Claude's Plugins page, which replaced Customize.
+## Unreleased: the November features
+Built on 13 November and never published; merged here with tests.
+
+- job-connector: two direct routes, set by `network.py route`. DIRECT TO POSTER
+  emails the person who posted a job in the last day; FOUNDER NOTE writes to one
+  person at a newly funded company. Both count inside the week's five messages.
+- job-scout: fresh hiring posts and newly funded companies as sources; a fresh
+  post opens the day's list.
+- job-cover: the direct note, five lines or fewer.
+- A typing guard (`hooks/no_leak.py`): text that speaks as the assistant, and trap
+  words planted in postings, stay out of forms. The November draft also blocked
+  true answers such as "I built this with Claude"; this one doesn't.
+- job-apply `apply-run.md`: working through an approved batch, crash recovery, what
+  stops one form without stopping the rest, and clean tabs at the end.
+- Emailed codes still go to the person. The November draft let Claude enter them.
 
 ## 4.0.0 (2026-12-30)
 Rules that used to be instructions are now checks.
