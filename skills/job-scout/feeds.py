@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Read a company's public job feed (Greenhouse, Lever, Ashby) and turn it into job rows.
+"""Read a company's public job feed and turn it into job rows.
+
+Reads Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio and Teamtailor.
 
 These boards publish their open roles as public JSON for job seekers and
 aggregators, which is cheaper and more reliable than reading a careers page.
@@ -9,10 +11,11 @@ fetch tool, save the JSON, and pass it with --from-file.
     python3 feeds.py url greenhouse intercom            # the feed address to fetch
     python3 feeds.py fetch greenhouse intercom --title analyst --location dublin
     python3 feeds.py fetch lever someco --from-file someco.json --days 30
+    python3 feeds.py fetch recruitee careers.someco.com # a company's own careers address works for the last three
     python3 feeds.py detect "https://job-boards.greenhouse.io/intercom/jobs/123"
     python3 feeds.py access                             # setup and each run: can we reach the feeds at all?
     python3 feeds.py boards                             # the verified company list
-    python3 feeds.py live "https://jobs.lever.co/someco/0a1b..."      # still open? (Greenhouse, Lever, Ashby)
+    python3 feeds.py live "https://jobs.lever.co/someco/0a1b..."      # still open?
     python3 feeds.py questions "https://job-boards.greenhouse.io/intercom/jobs/123"   # the form's questions
     python3 feeds.py shortlist greenhouse stripe --title sales --location dublin [--from-file list.json]
     python3 feeds.py job "https://job-boards.greenhouse.io/stripe/jobs/123" --from-file job.json
@@ -34,14 +37,18 @@ job       turns one fetched job (Greenhouse or Lever single-job JSON) into a job
 
 live      asks the hiring system itself whether one job is still open: LIVE,
           CLOSED (a 404 or 410, or the job is gone from the company's Ashby
-          board) or UNKNOWN (anything else: a block, a redirect, an error).
+          board or another system's list) or UNKNOWN (anything else: a block, a
+          redirect, an error, an empty list).
           Only CLOSED is definitive; UNKNOWN falls back to opening the page,
           and to job-tracker's 3-tries-over-48-hours rule.
 questions lists a Greenhouse job's application questions from its public API,
           as form.json for job-apply's answers.py (each with required and its
           options; equality-monitoring questions are marked for the person).
-          Lever and Ashby don't publish their forms: use job-apply's
+          The others don't publish their forms: use job-apply's
           apply_form.py scan.
+
+SmartRecruiters' list has no ad text: each row's full_ad is the address to
+fetch next. The others give the whole ad.
 
 Output: JSON rows {company, title, location, url, ref, posted, remote, text, source}.
 detect also gives the job's own application page (Lever: .../apply; Ashby:
@@ -55,6 +62,7 @@ identifies itself. Never logs in and never reads a site whose terms say no
 
 import argparse
 import datetime
+import email.utils
 import html
 import json
 import os
@@ -63,6 +71,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = "job-search-assistant/1.0 (personal job search; one request per board)"
@@ -71,13 +80,21 @@ FEEDS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true",
     "lever": "https://api.lever.co/v0/postings/{token}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{token}?includeCompensation=true",
+    "workable": "https://apply.workable.com/api/v1/widget/accounts/{token}?details=true",
+    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{token}/postings?limit=100",
+    "recruitee": "https://{token}/api/offers/",
+    "personio": "https://{token}/xml?language=en",
+    "teamtailor": "https://{token}/jobs.rss",
 }
+# These three sit on the company's own address: 'acme' means acme.recruitee.com, and a full address is used as it is.
+OWN_HOST = {"recruitee": ".recruitee.com", "personio": ".jobs.personio.de", "teamtailor": ".teamtailor.com"}
+XML_FEEDS = ("personio", "teamtailor")
 # Light lists: titles, places and dates only, small enough for web fetch to return whole.
-LIGHT = {
+LIGHT = dict(FEEDS, **{
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{token}/jobs",
-    "lever": "https://api.lever.co/v0/postings/{token}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{token}",
-}
+    "workable": "https://apply.workable.com/api/v1/widget/accounts/{token}",
+})
 
 # Which hiring system a job link belongs to (for company notes and for finding the feed).
 ATS_PATTERNS = [
@@ -90,8 +107,9 @@ ATS_PATTERNS = [
     ("taleo", r"([\w-]+)\.taleo\.net"),
     ("icims", r"([\w-]+)\.icims\.com"),
     ("workable", r"apply\.workable\.com/([\w-]+)"),
-    ("teamtailor", r"([\w-]+)\.teamtailor\.com"),
-    ("personio", r"([\w-]+)\.jobs\.personio\.(?:de|com)"),
+    ("teamtailor", r"([\w-]+(?:\.(?!teamtailor)[\w-]+)?)\.teamtailor\.com"),
+    ("personio", r"([\w-]+(?:\.jobs\.personio\.com)|[\w-]+(?=\.jobs\.personio\.de))"),
+    ("recruitee", r"([\w-]+)\.recruitee\.com"),
     ("bamboohr", r"([\w-]+)\.bamboohr\.com"),
 ]
 
@@ -115,17 +133,34 @@ JOB_PATTERNS = [
     ("greenhouse", r"greenhouse\.io/embed/job_app\?for=([\w-]+)&(?:amp;)?token=(\d+)"),
     ("lever", r"jobs\.(?:eu\.)?lever\.co/([\w-]+)/([0-9a-f-]{36})"),
     ("ashby", r"jobs\.ashbyhq\.com/([\w.%-]+)/([0-9a-f-]{36})"),
+    ("workable", r"apply\.workable\.com/([\w-]+)/j/(\w+)"),
+    ("smartrecruiters", r"(?:jobs|careers)\.smartrecruiters\.com/([\w-]+)/(\d{6,})"),
+    ("recruitee", r"([\w-]+)\.recruitee\.com/o/([\w-]+)"),
+    ("personio", r"([\w-]+(?:\.jobs\.personio\.com)|[\w-]+(?=\.jobs\.personio\.de))(?:\.jobs\.personio\.de)?/job/(\d+)"),
+    ("teamtailor", r"([\w-]+(?:\.(?!teamtailor)[\w-]+)?)\.teamtailor\.com/jobs/(\d+)"),
 ]
-SINGLE = {
+SINGLE = dict(LIGHT, **{  # the rest have no single-job address: check the board
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{token}/jobs/{job}",
     "lever": "https://api.lever.co/v0/postings/{token}/{job}",
-    "ashby": "https://api.ashbyhq.com/posting-api/job-board/{token}",  # no single-job endpoint: check the board
-}
+    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{token}/postings/{job}",
+})
+HAS_SINGLE = ("greenhouse", "lever", "smartrecruiters")
 QUESTIONS = "https://boards-api.greenhouse.io/v1/boards/{token}/jobs/{job}?questions=true"
 
 
+def address(pattern, kind, token, job=""):
+    """A feed address. Refuses a token that isn't a plain name or address, so a link can't redirect the request."""
+    if not re.fullmatch(r"[\w-]+(?:[.%][\w-]+)*", token or ""):
+        raise ValueError("%r isn't a board name" % token)
+    if kind in OWN_HOST and token.count(".") < 2:
+        token += OWN_HOST[kind]
+    if kind in OWN_HOST and not re.search(r"\.[a-z]{2,}$", token, re.I):
+        raise ValueError("%r isn't a website address" % token)
+    return pattern[kind].format(token=token, job=job)
+
+
 def job_ref(url):
-    """(ats, board token, job id) for a Greenhouse, Lever or Ashby job link, else (None, '', '')."""
+    """(ats, board token, job id) for a job link on a system this reads, else (None, '', '')."""
     for name, pat in JOB_PATTERNS:
         m = re.search(pat, url or "", re.I)
         if m:
@@ -142,7 +177,11 @@ def apply_url(kind, token, job, url=""):
         return "https://jobs.ashbyhq.com/%s/%s/application" % (token, job)
     if kind == "greenhouse":
         return "https://job-boards.greenhouse.io/%s/jobs/%s" % (token, job)
-    return ""
+    if kind == "workable":
+        return "https://apply.workable.com/%s/j/%s/apply" % (token, job)
+    if kind == "recruitee":
+        return "https://%s.recruitee.com/o/%s/c/new" % (token, job)
+    return url  # the form is on the job's own page
 
 
 def liveness(kind, status, data, job):
@@ -161,6 +200,16 @@ def liveness(kind, status, data, job):
         if match[0].get("isListed") is False:
             return "CLOSED", "unlisted on the company's Ashby board"
         return "LIVE", "listed on the company's Ashby board"
+    if kind not in HAS_SINGLE:
+        try:
+            rows = normalise(kind, data)
+        except (AttributeError, TypeError, ValueError):
+            rows = []
+        if not rows:
+            return "UNKNOWN", "the company's list came back empty: open the job page instead"
+        if any(job_ref(r["url"])[2] == str(job) or str(job) in (r["ref"], r.get("slug")) for r in rows):
+            return "LIVE", "listed on the company's %s board" % kind.title()
+        return "CLOSED", "no longer on the company's %s board (%d jobs listed)" % (kind.title(), len(rows))
     if kind == "lever" and isinstance(data, dict) and data.get("ok") is False:
         return "CLOSED", "Lever says the posting isn't available"
     return "LIVE", "the hiring system still lists it"
@@ -218,10 +267,43 @@ def iso_day(v):
     if isinstance(v, (int, float)):  # Lever: epoch milliseconds
         return datetime.datetime.fromtimestamp(v / 1000.0, datetime.timezone.utc).date().isoformat()
     m = re.match(r"(\d{4}-\d{2}-\d{2})", str(v))
-    return m.group(1) if m else ""
+    if m:
+        return m.group(1)
+    try:  # RSS: Tue, 29 Dec 2026 10:00:00 +0000
+        return email.utils.parsedate_to_datetime(str(v)).date().isoformat()
+    except (TypeError, ValueError, IndexError):
+        return ""
 
 
-def normalise(kind, data, company=""):
+def read_xml(text):
+    """An XML feed as nested dicts, namespaces dropped; a repeated tag becomes a list."""
+    if re.search(r"<!(?:DOCTYPE|ENTITY)", text[:5000], re.I):
+        raise ValueError("this isn't a job feed (it declares its own entities or is a web page)")
+
+    def walk(el):
+        if not len(el):
+            return (el.text or "").strip()
+        out = {}
+        for c in el:
+            out.setdefault(c.tag.rsplit("}", 1)[-1], []).append(walk(c))
+        return {k: v[0] if len(v) == 1 else v for k, v in out.items()}
+    return walk(ET.fromstring(text.encode("utf-8")))
+
+
+def parse(kind, text):
+    return read_xml(text) if kind in XML_FEEDS else json.loads(text)
+
+
+def many(v):
+    return v if isinstance(v, list) else [v] if v else []
+
+
+def place(*parts):
+    return ", ".join(dict.fromkeys(str(p) for p in parts if p))
+
+
+def normalise(kind, data, company="", token=""):
+    """Job rows from one feed. token: the board's name or address, for the links Personio leaves out."""
     rows = []
     if kind == "greenhouse":
         for j in (data or {}).get("jobs", []):
@@ -252,9 +334,64 @@ def normalise(kind, data, company=""):
                          "remote": (j.get("workplaceType") == "Remote") if j.get("workplaceType") else bool(j.get("isRemote")),
                          "text": j.get("descriptionPlain", ""), "source": "ashby feed",
                          "pay_text": ((j.get("compensation") or {}).get("compensationTierSummary") or "")})
+    elif kind == "workable":
+        for j in (data or {}).get("jobs") or []:
+            rows.append(row_of(kind, (data or {}).get("name") or company, j.get("title"),
+                               place(j.get("city"), j.get("state"), j.get("country")), j.get("url"), j.get("shortcode"),
+                               j.get("published_on") or j.get("created_at"), j.get("telecommuting"), j.get("description")))
+    elif kind == "smartrecruiters":
+        for j in (data or {}).get("content") or []:
+            loc, co = j.get("location") or {}, j.get("company") or {}
+            token = co.get("identifier") or company
+            parts = ((j.get("jobAd") or {}).get("sections") or {}).values()
+            row = row_of(kind, co.get("name") or company, j.get("name"),
+                         loc.get("fullLocation") or place(loc.get("city"), loc.get("region"), loc.get("country")),
+                         "https://jobs.smartrecruiters.com/%s/%s" % (token, j.get("id")), j.get("id"),
+                         j.get("releasedDate"), loc.get("remote"),
+                         "\n".join(p.get("text") or "" for p in parts if isinstance(p, dict)))
+            if not row["text"]:
+                row["full_ad"] = SINGLE[kind].format(token=token, job=j.get("id"))
+            rows.append(row)
+    elif kind == "recruitee":
+        for j in (data or {}).get("offers") or []:
+            pay = j.get("salary") or {}
+            row = row_of(kind, j.get("company_name") or company, j.get("title"), j.get("location"), j.get("careers_url"),
+                         j.get("id"), j.get("published_at") or j.get("created_at"), j.get("remote"),
+                         "%s\n%s" % (j.get("description") or "", j.get("requirements") or ""))
+            row["slug"] = j.get("slug")
+            if pay.get("min") or pay.get("max"):
+                row["pay_text"] = "%s %s a %s" % (pay.get("currency") or "", "-".join(
+                    str(x) for x in (pay.get("min"), pay.get("max")) if x), pay.get("period") or "year")
+            rows.append(row)
+    elif kind == "personio":
+        host = urllib.parse.urlsplit(address(FEEDS, kind, token)).netloc if token else ""
+        for j in many((data or {}).get("position") if isinstance(data, dict) else None):
+            offices = [j.get("office")] + many((j.get("additionalOffices") or {}).get("office")
+                                               if isinstance(j.get("additionalOffices"), dict) else None)
+            text = "\n".join("%s\n%s" % (d.get("name") or "", d.get("value") or "") for d in many(
+                (j.get("jobDescriptions") or {}).get("jobDescription") if isinstance(j.get("jobDescriptions"), dict)
+                else None) if isinstance(d, dict))
+            rows.append(row_of(kind, j.get("subcompany") or company, j.get("name"), place(*offices),
+                               "https://%s/job/%s" % (host, j.get("id")) if host else "", j.get("id"), j.get("createdAt"), None, text))
+    elif kind == "teamtailor":
+        channel = (data or {}).get("channel") if isinstance(data, dict) else {}
+        for j in many((channel or {}).get("item")):
+            locs = many((j.get("locations") or {}).get("location") if isinstance(j.get("locations"), dict) else None)
+            rows.append(row_of(kind, company or channel.get("title"), j.get("title"),
+                               place(*[x.get("city") or x.get("name") for x in locs if isinstance(x, dict)]
+                                     + [x.get("country") for x in locs if isinstance(x, dict)]),
+                               j.get("link"), j.get("guid"), j.get("pubDate"), j.get("remoteStatus") == "fully",
+                               j.get("description")))
     else:
-        raise ValueError("unsupported feed type %r (greenhouse, lever or ashby)" % kind)
+        raise ValueError("unsupported feed type %r (%s)" % (kind, ", ".join(sorted(FEEDS))))
     return rows
+
+
+def row_of(kind, company, title, location, url, ref, posted, remote, text):
+    location = str(location or "")
+    return {"company": company or "", "title": title or "", "location": location, "url": url or "", "ref": str(ref or ""),
+            "posted": iso_day(posted), "remote": bool(remote) or "remote" in location.lower(), "text": strip_html(text),
+            "source": "%s feed" % kind}
 
 
 def keep(row, titles, locations, days, today, remote_only):
@@ -289,10 +426,10 @@ def seen_keys(pipeline):
     return keys
 
 
-def shortlist(kind, data, company, titles, locations, days, today, remote_only, seen=None):
+def shortlist(kind, data, company, titles, locations, days, today, remote_only, seen=None, token=""):
     """Matching jobs from a light list, each with the address of its full ad (minus jobs already seen)."""
     out = []
-    for r in normalise(kind, data, company):
+    for r in normalise(kind, data, company, token):
         if not keep(r, titles, locations, days, today, remote_only):
             continue
         if seen and (str(r.get("url", "")).rstrip("/").lower() in seen
@@ -300,24 +437,27 @@ def shortlist(kind, data, company, titles, locations, days, today, remote_only, 
             continue
         k, board, job = job_ref(r["url"])
         row = {k2: r[k2] for k2 in ("company", "title", "location", "posted", "remote", "url", "ref")}
-        if kind == "ashby" or not job:
-            row["full_ad"] = "in the board itself (Ashby has no single-job address)"
-        else:
+        if k in HAS_SINGLE:
             row["full_ad"] = SINGLE[k].format(token=board, job=job)
+        else:
+            row["full_ad"] = "in the board itself (%s has no single-job address)" % kind.title()
         out.append(row)
     return out
 
 
 def single_row(kind, data, company=""):
-    """One job's JSON (Greenhouse or Lever single-job endpoint) as a job row."""
+    """One job's JSON (from a single-job address) as a job row."""
     if kind == "greenhouse":
         return normalise("greenhouse", {"jobs": [data]}, company)[0]
     if kind == "lever":
         return normalise("lever", [data], company)[0]
-    raise ValueError("Ashby has no single-job address: use fetch on the board")
+    if kind == "smartrecruiters":
+        return normalise(kind, {"content": [data]}, company)[0]
+    raise ValueError("%s has no single-job address: use fetch on the board" % (kind or "this link"))
 
 
-ACCESS_URL = {k: v.format(token="stripe") for k, v in LIGHT.items()}
+# The systems with one address for every company; the others are reached at each company's own.
+ACCESS_URL = {k: v.format(token="stripe") for k, v in LIGHT.items() if k not in OWN_HOST}
 
 
 def access(opener=urllib.request.urlopen):
@@ -342,10 +482,41 @@ def access(opener=urllib.request.urlopen):
     return {"open": opened, "blocked": blocked, "say": say}
 
 
-def fetch(kind, token):
-    req = urllib.request.Request(FEEDS[kind].format(token=token), headers={"User-Agent": UA})
+def get(url, kind="greenhouse"):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode("utf-8"))
+        return parse(kind, r.read().decode("utf-8", "replace"))
+
+
+PAGES = 10  # SmartRecruiters gives 100 jobs a page
+
+
+def fetch(kind, token, table=FEEDS):
+    url = address(table, kind, token)
+    data = get(url, kind)
+    if kind == "smartrecruiters":
+        for n in range(1, PAGES):
+            if len(data.get("content") or []) >= (data.get("totalFound") or 0):
+                break
+            more = get("%s&offset=%d" % (url, 100 * n)).get("content") or []
+            if not more:
+                break
+            data["content"] += more
+    return data
+
+
+def cut_off(data):
+    """(jobs here, jobs the list says it has) when a list came back short, else None."""
+    if not isinstance(data, dict):
+        return None
+    total = (data.get("meta") or {}).get("total") if isinstance(data.get("meta"), dict) else data.get("totalFound")
+    got = len(data.get("jobs") or data.get("content") or [])
+    return (got, total) if total and got < total else None
+
+
+def load(path, kind):
+    with open(path, encoding="utf-8") as fh:
+        return parse(kind, fh.read())
 
 
 def main(argv=None):
@@ -400,7 +571,11 @@ def main(argv=None):
         print(json.dumps(out, indent=1))
         return 3 if out["blocked"] else 0
     if a.cmd == "url":
-        print((LIGHT if a.light else FEEDS)[a.kind].format(token=a.token))
+        try:
+            print(address(LIGHT if a.light else FEEDS, a.kind, a.token))
+        except ValueError as e:
+            print("error: %s" % e, file=sys.stderr)
+            return 2
         return 0
     if a.cmd == "job":
         kind, board, job = job_ref(a.url)
@@ -414,50 +589,37 @@ def main(argv=None):
     if a.cmd == "shortlist":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
         try:
-            if a.from_file:
-                data = json.load(open(a.from_file, encoding="utf-8"))
-            else:
-                req = urllib.request.Request(LIGHT[a.kind].format(token=a.token), headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=30) as r:
-                    data = json.loads(r.read().decode("utf-8"))
+            data = load(a.from_file, a.kind) if a.from_file else fetch(a.kind, a.token, LIGHT)
         except Exception as e:
             print("could not read the light %s list for %r (%s). Fetch %s with web fetch and pass --from-file."
-                  % (a.kind, a.token, e, LIGHT[a.kind].format(token=a.token)), file=sys.stderr)
+                  % (a.kind, a.token, e, "its address (feeds.py url --light)"), file=sys.stderr)
             return 2
         seen = seen_keys(json.load(open(a.seen, encoding="utf-8"), object_hook=filled)) if a.seen else None
-        rows = shortlist(a.kind, data, a.company or a.token, a.title, a.location, a.days, today, a.remote, seen)
-        total = ((data or {}).get("meta") or {}).get("total") if isinstance(data, dict) else None
-        got = len(data.get("jobs", [])) if isinstance(data, dict) else len(data or [])
-        if total and got < total:
-            print("CUT OFF: the list has %d of its %d jobs; report this board as partly checked" % (got, total),
-                  file=sys.stderr)
-        print(json.dumps(rows, indent=1, ensure_ascii=False))
-        return 3 if total and got < total else (0 if rows else 1)
+        rows = shortlist(a.kind, data, a.company or a.token, a.title, a.location, a.days, today, a.remote, seen, a.token)
+        return finish(rows, data)
     if a.cmd == "detect":
         name, token = detect(a.url)
         kind, board, job = job_ref(a.url)
         print(json.dumps({"ats": name or "unknown", "token": token,
-                          "feed": FEEDS[name].format(token=token) if name in FEEDS and token else "",
+                          "feed": address(FEEDS, name, token) if name in FEEDS and token else "",
                           "job": job, "apply": apply_url(kind, board, job, a.url) if kind else ""}))
         return 0
     if a.cmd in ("live", "questions"):
         kind, board, job = job_ref(a.url)
         if not kind or (a.cmd == "questions" and kind != "greenhouse"):
             print("not a %s job link; use apply_form.py scan on the form instead"
-                  % ("Greenhouse" if a.cmd == "questions" else "Greenhouse, Lever or Ashby"), file=sys.stderr)
+                  % ("Greenhouse" if a.cmd == "questions" else "readable"), file=sys.stderr)
             return 2
-        url = (QUESTIONS if a.cmd == "questions" else SINGLE[kind]).format(token=board, job=job)
+        url = QUESTIONS.format(token=board, job=job) if a.cmd == "questions" else address(SINGLE, kind, board, job)
         status, data = 200, None
         try:
             if a.from_file:
                 status = getattr(a, "status", 200)
                 with open(a.from_file, encoding="utf-8") as fh:
                     text = fh.read()
-                data = json.loads(text) if text.strip() else None
+                data = parse(kind, text) if text.strip() else None
             else:
-                req = urllib.request.Request(url, headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=30) as r:
-                    data = json.loads(r.read().decode("utf-8"))
+                data = get(url, kind)
         except urllib.error.HTTPError as e:
             status = e.code
         except Exception as e:  # blocked, offline, bad JSON
@@ -489,22 +651,26 @@ def main(argv=None):
         return 0
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     try:
-        if a.from_file:
-            with open(a.from_file, encoding="utf-8") as fh:
-                data = json.load(fh)
-        else:
-            data = fetch(a.kind, a.token)
+        data = load(a.from_file, a.kind) if a.from_file else fetch(a.kind, a.token)
     except Exception as e:  # network blocked, 404, bad JSON
         print("could not read the %s feed for %r: %s\nFetch %s with web fetch and pass --from-file."
-              % (a.kind, a.token, e, FEEDS[a.kind].format(token=a.token)), file=sys.stderr)
+              % (a.kind, a.token, e, "its address (feeds.py url)"), file=sys.stderr)
         return 2
-    rows = [r for r in normalise(a.kind, data, a.company or a.token)
+    rows = [r for r in normalise(a.kind, data, a.company or a.token, a.token)
             if keep(r, a.title, a.location, a.days, today, a.remote)]
     if a.no_text:
         for r in rows:
             r.pop("text", None)
+    return finish(rows, data)
+
+
+def finish(rows, data):
+    """Print the rows. Exit 3 when the list came back short, so a part is never reported as the whole."""
+    short = cut_off(data)
+    if short:
+        print("CUT OFF: the list has %d of its %d jobs; report this board as partly checked" % short, file=sys.stderr)
     print(json.dumps(rows, indent=1, ensure_ascii=False))
-    return 0 if rows else 1
+    return 3 if short else 0 if rows else 1
 
 
 if __name__ == "__main__":

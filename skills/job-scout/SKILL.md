@@ -15,7 +15,7 @@ the best. It runs as the daily search and when the person shares a job.
 python3 "$SKILL_DIR/feeds.py" fetch greenhouse intercom --title analyst --location dublin --days 7
 python3 "$SKILL_DIR/feeds.py" fetch lever someco --from-file someco.json   # when the sandbox can't reach the feed
 python3 "$SKILL_DIR/feeds.py" detect "https://jobs.ashbyhq.com/liffeylabs/123"   # the ATS, its feed and the job's application form
-python3 "$SKILL_DIR/feeds.py" live "https://job-boards.greenhouse.io/acme/jobs/123"   # still open? (Greenhouse, Lever, Ashby)
+python3 "$SKILL_DIR/feeds.py" live "https://job-boards.greenhouse.io/acme/jobs/123"   # still open?
 python3 "$SKILL_DIR/posting_guard.py" --in ad.html --html                       # check every ad before reading it
 python3 "$SKILL_DIR/gates.py" ad.txt --years-have 2.5 --languages "English:C2,Irish:B1" --right-to-work "Ireland,EU,UK" --degree no --licence yes
 python3 "$SKILL_DIR/feeds.py" access                    # can this session reach the feeds?
@@ -45,7 +45,7 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
    - **Watched companies**, ranked by interest, whether the person knows
      someone there and how often they hire for the role families; past
      employers they'd return to come first. Use the company's public ATS feed
-     where one exists (Greenhouse, Lever, Ashby: `feeds.py`), which is cheaper
+     where one exists (eight hiring systems: `feeds.py`), which is cheaper
      and more reliable than its careers page; `boards.json` lists about 260
      verified boards, and `feeds.py detect` finds one from any job link. A dead
      token may be a renamed slug (fal / fal-ai) or the same company on another
