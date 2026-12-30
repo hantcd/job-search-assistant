@@ -3,6 +3,38 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## Unreleased: audit repairs (30 December 2026)
+Found by attacking, fuzzing and cross-checking 3.6.2, 4.0 and the branches after it.
+Each repair has a test.
+
+**Could have sent something wrong**
+- The send block missed Slack's send tool, `create_post` in LinkedIn, `create_tweet`
+  in X, connectors listed only by an id, and any call it couldn't read. It now asks
+  or refuses for all of them, and still leaves reading and drafting alone.
+- Forms: "Are you entitled to work in the UK?", pay, ID and many diversity questions
+  are the person's; a saved answer goes only to the same question ("Name" no longer
+  fills "Current company name"); a CV goes only where a CV is asked for.
+- Standing answers: needing sponsorship is its own answer, never the same "Yes" as
+  the right to work, and right-to-work answers are asked per place.
+- `truth_check.py` catches numbers in words, rankings, "over 180", praise, and a
+  figure the evidence uses for something else.
+- A message or email with "[Name]" still in it fails its check.
+
+**Could have lost a job or a reply**
+- Company names match with or without accents and "&", in any alphabet. Before, all
+  names in another alphabet counted as one company.
+- A company "trading for 10 years", or "the UK or Ireland", no longer drops a job.
+- An invitation that says "unfortunately Monday is a holiday" isn't read as a no, and
+  Google Calendar's own event format blocks its time.
+- Two long or non-Latin tasks no longer overwrite each other.
+
+**Other**
+- `feeds.py` also reads Workable, SmartRecruiters, Recruitee, Personio and Teamtailor.
+- `posting_guard.py`: attacks in eight languages, and no page can stall it.
+- Empty or wrong cells in the job list no longer crash reports; `validate` names them.
+- Less text to load: a shorter shared safety section, and repeated steps cut from the
+  longest skills, with every rule kept. Skill headers are valid strict YAML.
+
 ## Unreleased: help choosing, and a start with no CV
 
 - **New skill, job-explore**: career guidance for anyone unsure. A spoken
@@ -31,6 +63,7 @@ what changed first.
 - CV and letter checks no longer fail on a curled apostrophe (O'Brien, Supermac's),
   and an excluded "Acme Ltd" matches "Acme" in the first filter.
 - The guide now matches Claude's Plugins page, which replaced Customize.
+
 ## Unreleased: the November features
 Built on 13 November and never published; merged here with tests.
 
@@ -45,7 +78,10 @@ Built on 13 November and never published; merged here with tests.
   true answers such as "I built this with Claude"; this one doesn't.
 - job-apply `apply-run.md`: working through an approved batch, crash recovery, what
   stops one form without stopping the rest, and clean tabs at the end.
-- Emailed codes still go to the person. The November draft let Claude enter them.
+- Codes emailed to confirm an application can be entered by Claude, if the person
+  chooses it ('Emailed codes: Claude enters them'). `codes.py` decides each one.
+  Codes that check a human is applying (Greenhouse's), texted codes and sign-in
+  codes stay with the person.
 
 ## 4.0.0 (2026-12-30)
 Rules that used to be instructions are now checks.

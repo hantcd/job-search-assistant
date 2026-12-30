@@ -193,6 +193,61 @@ class TheWeeksFive(unittest.TestCase):
         self.assertEqual((got["already_this_week"], len(got["pick"]), got["no_message"]), (2, 3, 5))
 
 
+class EmailedCodes(unittest.TestCase):
+    ON = "Emailed codes: Claude enters them"
+
+    def setUp(self):
+        self.c = load("job-apply", "codes")
+        self.now = datetime.datetime(2026, 12, 30, 10, 6)
+
+    def run_it(self, plan=ON, email=None, **kw):
+        mail = dict({"from": "no-reply@ats.example", "subject": "Your code for Acme", "received": "2026-12-30T10:05",
+                     "text": "Thanks for applying to Acme.\nYour verification code is 48213.\nIt expires in 10 minutes."},
+                    **(email or {}))
+        d = dict({"company": "Acme Ltd", "submitted_at": "2026-12-30T10:04", "approved": True,
+                  "page": "We sent a code to your email. Enter it to confirm your email address.", "emails": [mail]}, **kw)
+        return self.c.check(d, plan, self.now)
+
+    def test_entered_only_when_the_person_chose_it(self):
+        self.assertEqual(self.run_it()[::2], ("ENTER", "48213"))
+        for plan in ("", "Emailed codes: I enter them", "Emailed codes: never Claude", "Emailed codes: Claude does not enter them",
+                     "Emailed codes: off"):
+            self.assertEqual(self.run_it(plan)[::2], ("PERSON", None), plan)
+
+    def test_a_human_check_is_always_the_persons(self):
+        for page in ("Enter the 8-character code to confirm you're a human.", "Prove you are not a robot: enter the code",
+                     "This stops bots. Enter the code"):
+            self.assertEqual(self.run_it(page=page)[::2], ("PERSON", None), page)
+        self.assertEqual(self.run_it(email={"text": "Acme: your code is 48213. It shows a real person applied."})[0], "PERSON")
+
+    def test_sign_in_phone_and_money_codes_are_the_persons(self):
+        for page in ("Enter the code to sign in", "Reset your password with this code", "We sent a code by SMS",
+                     "Enter the code sent to your phone", "Enter the code to approve the payment"):
+            self.assertEqual(self.run_it(page=page)[0], "PERSON", page)
+
+    def test_only_this_applications_newest_email(self):
+        self.assertEqual(self.run_it(emails=[])[0], "WAIT")
+        self.assertEqual(self.run_it(email={"received": "2026-12-30T09:00"})[0], "WAIT")
+        self.assertEqual(self.run_it(email={"subject": "Your code", "text": "Beta: your code is 48213"})[0], "WAIT")
+        two = [{"subject": "Acme", "received": "2026-12-30T10:0%d" % m, "text": "Acme code: %s" % c}
+               for m, c in ((5, "NEW123"), (4, "OLD123"))]
+        self.assertEqual(self.run_it(emails=two)[2], "NEW123")
+        self.now = datetime.datetime(2026, 12, 30, 11, 0)
+        self.assertEqual(self.run_it()[0], "PERSON")
+
+    def test_doubt_goes_to_the_person(self):
+        self.assertEqual(self.run_it(page="Incorrect security code")[0], "PERSON")
+        self.assertEqual(self.run_it(page="")[0], "PERSON")
+        self.assertEqual(self.run_it(approved="yes")[0], "PERSON")
+        self.assertEqual(self.run_it(submitted_at=None)[0], "PERSON")
+        self.assertEqual(self.run_it(email={"text": "Acme code: 48213 or code 99887"})[0], "PERSON")
+        self.assertEqual(self.run_it(email={"text": "Acme: enter your code to resubmit"})[0], "PERSON")
+        self.assertEqual(self.run_it(submitted_at="2026-12-30T10:04+00:00")[0], "WAIT")
+
+    def test_code_alone_on_its_line(self):
+        self.assertEqual(self.run_it(email={"text": "Acme\nHere is your code:\n\nA7K2P9QX\n\nThanks, 2026"})[2], "A7K2P9QX")
+
+
 class ApprovedBatch(unittest.TestCase):
     """What the batch instructions have to keep saying."""
 
@@ -200,7 +255,7 @@ class ApprovedBatch(unittest.TestCase):
         with open(os.path.join(ROOT, "skills", "job-apply", "apply-run.md"), encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
         for need in ("never applies to a scheduled task", "preflight.py check", "preflight.py receipt",
-                     "second Submit risks a double application", "any emailed or texted code",
+                     "second Submit risks a double application", "any texted code", "always theirs, whatever the setting",
                      "Never try to look human"):
             self.assertIn(need, text)
 

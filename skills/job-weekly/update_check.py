@@ -78,6 +78,12 @@ def _bank_from_interviews(data):
 # Each item: id, version, title, helps, needs ('' = nothing from the person), and
 # either 'data' (a job-list change made by `apply`) or 'steps' (what Claude does).
 MIGRATIONS = [
+    {"id": "4.0.0-emailed-codes", "version": "4.0.0",
+     "title": "Codes emailed to confirm an application",
+     "helps": "an application you approved isn't held up waiting for you to copy a code from your email",
+     "needs": "about 10 seconds: choose whether Claude enters them (needs Gmail connected) or you do",
+     "steps": "Ask once, then add 'Emailed codes: Claude enters them' or 'Emailed codes: I enter them' to MASTER_PLAN.md. "
+              "Say that codes checking they're a human (Greenhouse's), texted codes and sign-in codes stay theirs."},
     {"id": "4.0.0-plan-lines", "version": "4.0.0",
      "title": "Your pace: top jobs by day, an optional batch overnight",
      "helps": "2-3 jobs a day done in full, and as many as you choose prepared while you sleep, waiting for your OK",
@@ -94,10 +100,18 @@ MIGRATIONS = [
               "be archived; don't delete it."},
     {"id": "4.0.0-standing-answers", "version": "4.0.0",
      "title": "Answers that forms keep asking for, settled once",
-     "helps": "right to work, notice, relocation, education and the like stop holding applications up",
+     "helps": "right to work, sponsorship, notice, relocation, education and the like stop holding applications up",
      "needs": "about 5 minutes: confirm each answer",
      "steps": "Draft them from PROFILE.md and past applications, confirm each with the person, and save them to "
-              "standing_answers with today's date and, for right to work, the countries covered."},
+              "standing_answers with today's date and, for right to work and sponsorship (two separate answers), the "
+              "countries covered."},
+    {"id": "4.0.0-more-feeds", "version": "4.0.0",
+     "title": "Five more hiring systems read directly",
+     "helps": "jobs from companies on Workable, SmartRecruiters, Recruitee, Personio and Teamtailor, many of them European",
+     "needs": "about 2 minutes: Settings > Capabilities > Allowed websites, add apply.workable.com and "
+              "api.smartrecruiters.com, and the careers address of each watched company on the other three",
+     "steps": "Run feeds.py detect on the watched companies' job links to see which system each uses, give the exact "
+              "addresses to add, then feeds.py fetch one of each to confirm."},
     {"id": "4.0.0-facts-file", "version": "4.0.0",
      "title": "One facts file with its history",
      "helps": "a fact you corrected can't come back, and you see which applications used the old one",
