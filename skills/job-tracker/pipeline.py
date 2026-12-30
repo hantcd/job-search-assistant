@@ -41,7 +41,6 @@ DEFAULT_FILE = os.path.join("jobsearch", "pipeline.json")
 
 STATUSES = ("new", "open", "applied", "screen", "interview", "offer", "accepted",
             "rejected", "withdrawn", "closed", "ignored")
-ACTIVE = ("new", "open", "applied", "screen", "interview", "offer")
 APPLIED_OR_LATER = ("applied", "screen", "interview", "offer", "accepted", "rejected", "withdrawn")
 LEGITIMACY = ("HIGH CONFIDENCE", "PROCEED WITH CAUTION", "SUSPICIOUS", "")
 CONFIDENCE = ("HIGH", "MEDIUM", "LOW", "")

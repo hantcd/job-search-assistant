@@ -68,6 +68,29 @@ class Overnight(unittest.TestCase):
         self.assertEqual(self.o.put_answers(packs, [{"question": "What is your notice period?", "answer": "4 weeks"}]), 2)
 
 
+class Uploads(unittest.TestCase):
+    def test_the_cv_goes_only_where_a_cv_is_asked_for(self):
+        f = load("job-apply", "apply_form")
+        labels = ["Resume/CV *", "Attach", "Upload file", "Cover letter", "Academic transcript", "Proof of right to work", "Photo",
+                  "Portfolio"]
+
+        class Page:
+            sent = []
+
+            def evaluate(self, _):
+                return [{"type": "file", "label": x, "sel": x, "required": False} for x in labels]
+
+            def set_input_files(self, sel, path):
+                self.sent.append((sel, path))
+
+            def wait_for_timeout(self, _):
+                pass
+        report, _ = f.fill(Page(), [], "cv.pdf", "letter.pdf")
+        self.assertEqual(Page.sent, [("Resume/CV *", "cv.pdf"), ("Attach", "cv.pdf"), ("Upload file", "cv.pdf"),
+                                     ("Cover letter", "letter.pdf")])
+        self.assertEqual([r[1] for r in report if r[0] == "BY HAND"], labels[4:])
+
+
 class Others(unittest.TestCase):
     def test_two_long_tasks_stay_two(self):
         t, p = load("job-tracker", "tasks"), load("job-tracker", "pipeline")

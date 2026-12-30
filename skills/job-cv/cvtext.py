@@ -82,10 +82,6 @@ def numbers(text):
     return out
 
 
-def number_core(n):
-    return re.sub(r"[%xkm]|bn$", "", n)
-
-
 SUPERSEDED = re.compile(r"\bsuperseded\b", re.I)
 _HEAD = re.compile(r"^(#{1,6})\s")
 _BULLET = re.compile(r"^(\s*)(?:[-*\u2022]|\d+[.)])\s")

@@ -116,7 +116,8 @@ COLLECT = r"""
 
 CAPTCHA = re.compile(r"recaptcha|hcaptcha|turnstile|challenges\.cloudflare|captcha", re.I)
 FILE_CV = re.compile(r"resume|résumé|\bcv\b|curriculum", re.I)
-FILE_LETTER = re.compile(r"cover", re.I)
+FILE_LETTER = re.compile(r"cover|motivation", re.I)
+FILE_ANY = re.compile(r"^\W*(?:attach|upload|choose|browse|add|drop)?\W*(?:a |your )?(?:file|document|attachment)?s?\W*$", re.I)
 YES = re.compile(r"^(yes|true|y|1|checked|agree)$", re.I)
 
 
@@ -215,8 +216,10 @@ def fill(page, answers, cv=None, letter=None):
         if f["type"] != "file":
             continue
         label = f["label"]
-        path = letter if FILE_LETTER.search(label) else cv
-        if path:
+        path = letter if FILE_LETTER.search(label) else cv if FILE_CV.search(label) or FILE_ANY.match(label) else None
+        if path is None and not FILE_LETTER.search(label) and not FILE_CV.search(label) and cv:
+            report.append(("BY HAND", label, "asks for something else, not the CV: attach it by hand"))
+        elif path:
             page.set_input_files(f["sel"], path)
             report.append(("FILLED", label, os.path.basename(path)))
         else:

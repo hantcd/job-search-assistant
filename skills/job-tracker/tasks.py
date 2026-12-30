@@ -68,11 +68,13 @@ def value(t, today):
 
 
 def for_today(data, today, budget=10):
-    rows = sorted((t for t in data.get("tasks") or [] if t.get("status") == "open"),
+    rows = sorted((t for t in data.get("tasks") or [] if t.get("status") == "open" and t.get("item") and t.get("id")),
                   key=lambda t: -value(t, today))
     show, later, used = [], [], 0
     for t in rows:
-        m = t.get("minutes") or KINDS["other"][1]
+        if not isinstance(t.get("minutes"), int):
+            t["minutes"] = KINDS.get(t.get("kind"), KINDS["other"])[1]
+        m = t["minutes"]
         if used + m <= budget or (not show and t.get("kind") in ("interview", "reply", "code")):
             show.append(t)
             used += m

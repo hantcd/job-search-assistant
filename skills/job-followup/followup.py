@@ -266,7 +266,7 @@ def main(argv=None):
     today = datetime.date.fromisoformat(a.today) if getattr(a, "today", None) else datetime.date.today()
     data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
     if a.cmd == "after-rejection":
-        job = next((j for j in with_applied(data)["jobs"] if j.get("id") == a.job_id), None)
+        job = next((j for j in with_applied(data).get("jobs", []) if j.get("id") == a.job_id), None)
         if job is None:
             print("no job with id %r" % a.job_id)
             return 2
