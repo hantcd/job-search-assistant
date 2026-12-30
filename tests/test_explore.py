@@ -328,6 +328,23 @@ class UsefulSteps(unittest.TestCase):
                            ("Streak counts: applications", "applications"), ("", "applications")):
             self.assertEqual(read(line)["counts"], want, line)
 
+    def test_no_application_bar_until_a_number_is_chosen(self):
+        for line, shown in (("Streak counts: any useful step", False), ("", True),
+                            ("Streak counts: any useful step\nApplications a week: 3", True)):
+            s, got = self.run_with(line)
+            self.assertEqual("This week:" in s.welcome(got), shown, line)
+
+    def test_winning_back_a_missed_day_with_steps(self):
+        data = {"jobs": [], "outreach": [{"messages": [{"date": "2026-12-%d" % d, "direction": "out"}
+                                                     for d in (22, 23)]}]}
+        s, _ = self.run_with("")
+        plan = s.read_plan("Streak counts: any useful step\nStreak start: 2026-12-22")
+        got = s.status(copy.deepcopy(data), plan, datetime.date(2026, 12, 29))
+        self.assertIn("Do 2 useful steps today to win back your 2-day streak", s.welcome(got))
+        data["outreach"][0]["messages"] += [{"date": "2026-12-29", "direction": "out"}] * 2
+        got = s.status(data, plan, datetime.date(2026, 12, 29))
+        self.assertEqual((got["today"], got["streak"]), ("done", 3))
+
     def test_words_match_what_counts(self):
         data = {"jobs": [{"id": "a", "applied": "2026-12-29"}]}
         s, got = self.run_with("Streak counts: any useful step", data)

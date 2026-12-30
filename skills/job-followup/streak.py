@@ -55,7 +55,7 @@ def day(s):
 
 def read_plan(text):
     out = {"days": [0, 1, 2, 3, 4], "time": "08:30", "per_day": 10, "per_day_min": 5, "goal": None, "start": None,
-           "pauses": [], "counts": "applications", "per_week_min": None, "per_week": None}
+           "pauses": [], "counts": "applications", "goal_set": False, "per_week_min": None, "per_week": None}
     daily = False
     for line in (text or "").splitlines():
         low = line.lower()
@@ -77,11 +77,13 @@ def read_plan(text):
         if m:
             lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
             out["per_day_min"], out["per_day"] = min(lo, hi), max(lo, hi)
+            out["goal_set"] = True
             daily = True
         m = re.search(r"applications? (?:a|per) week\W*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?", low)
         if m:
             lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
             out["per_week_min"], out["per_week"] = min(lo, hi), max(lo, hi)
+            out["goal_set"] = True
         m = re.search(r"streak goal:?\s*(\d+)", low)
         if m:
             out["goal"] = int(m.group(1))
@@ -231,7 +233,7 @@ def status(data, plan, today):
     resume = next((b for a, b in plan.get("pauses", []) if a and b and a <= today <= b), None)
     return {"streak": streak, "best": best, "freezes": freezes, "perfect": used_in_streak == 0 and streak > 0,
             "today": state, "applied_today": apps.get(today, 0), "steps_today": today_n,
-            "unit": plan.get("counts", "applications"), "earn_back": earn_back,
+            "unit": plan.get("counts", "applications"), "goal_set": plan.get("goal_set", False), "earn_back": earn_back,
             "next_milestone": next_milestone(streak, plan.get("goal")),
             "milestone_today": state == "done" and streak in MILESTONES + ([plan["goal"]] if plan.get("goal") else []),
             "week": {"applications": week_apps, "goal": week_goal}, "rejections_7d": noes,
@@ -285,7 +287,7 @@ def welcome(s, ready=None):
     if ready:
         lines.append(ready)
     w = s["week"]
-    if w["goal"]:
+    if w["goal"] and not (steps and not s.get("goal_set")):  # no applications number chosen: don't show one
             lines.append("This week: [%s] %d of %d applications." % (bar(w["applications"], w["goal"]),
                                                                  w["applications"], w["goal"]))
     return "\n".join(lines)
