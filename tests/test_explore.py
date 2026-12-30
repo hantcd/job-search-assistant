@@ -275,6 +275,25 @@ class QuietSearch(unittest.TestCase):
             self.assertNotIn(gone, kept)
 
 
+class Apostrophes(unittest.TestCase):
+    """O'Brien and Supermac's: a PDF or an editor curls the quote, and the checks still have to match."""
+
+    def test_cv_name_and_headings(self):
+        c = load("job-cv", "parse_check")
+        text = "Aoife O\u2019Brien\naoife@example.com\n" + "word " * 60 + "What I\u2019ve done\nEducation"
+        res = {n: st for n, st, _ in c.check(text, name="Aoife O'Brien", headings=["What I've done", "Education"])}
+        self.assertEqual((res["name at the top"], res["headings in order"]), ("PASS", "PASS"))
+
+    def test_letter_company(self):
+        lc = load("job-cover", "letter_check")
+        letter = "Dear team,\n\nI want to work at Supermac\u2019s because of the 3 kitchens I ran."
+        res = {n: st for n, st, _ in lc.check(letter, "Supermac's", others=["Eddie Rocket's"])}
+        self.assertEqual((res["company named"], res["other companies"]), ("PASS", "PASS"))
+        wrong = letter + " Eddie Rocket\u2019s is great."
+        self.assertEqual({n: st for n, st, _ in lc.check(wrong, "Supermac's", others=["Eddie Rocket's"])}
+                         ["other companies"], "FAIL")
+
+
 class Words(unittest.TestCase):
     """What the instructions have to keep saying."""
 
