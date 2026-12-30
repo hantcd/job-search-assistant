@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import tempfile
 import unittest
 
 from _load import ROOT, fixture, load
@@ -225,6 +226,53 @@ class Everyday(unittest.TestCase):
                 "questions": [{"q": "a", "went": "good"}] * 3}
         self.assertFalse([r for r in b.check(dict(base, wants_job="no")) if r[0] == "FAIL"])
         self.assertTrue([r for r in b.check(dict(base, wants_job="maybe later")) if r[0] == "FAIL"])
+
+
+class QuietSearch(unittest.TestCase):
+    """Someone in work: nothing reaches their employer, its group, or an agency hiring for it."""
+
+    PREFS = {"current_job": {"career_value": 60, "employer": "Northlight Payments Ltd", "group": ["Eastwind Holdings"]},
+             "triage": {"titles": ["analyst"], "exclude_companies": ["Acme"], "exclude_industries": []}}
+
+    def setUp(self):
+        self.p = load("job-tracker", "pipeline")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = os.path.join(self.tmp.name, "PREFERENCES_AND_SCORING.md")
+
+    def verdict(self, prefs=None, **job):
+        with open(self.path, "w", encoding="utf-8") as fh:
+            fh.write("# Prefs\n\n```json\n%s\n```\n" % json.dumps(prefs or self.PREFS))
+        data = {"jobs": [dict({"id": "a", "title": "Analyst", "status": "open"}, **job)]}
+        return self.p.can_apply(data, "a", TODAY, exclusions=self.p.read_exclusions(self.path))
+
+    def test_own_employer_and_group_are_blocked(self):
+        for co in ("Northlight Payments", "Northlight Payments Ireland", "Northlight", "Eastwind Holdings", "Eastwind"):
+            self.assertEqual(self.verdict(company=co)[0], "BLOCK", co)
+        for co in ("Northern Light", "East Wind Energy", "Brightwater"):
+            self.assertEqual(self.verdict(company=co)[0], "OK", co)
+
+    def test_an_agency_is_asked_who_it_is_for(self):
+        v, why = self.verdict(company="Hays", route="agency")
+        self.assertEqual(v, "ASK")
+        self.assertIn("which company", why[0])
+
+    def test_nothing_changes_for_someone_not_in_work(self):
+        prefs = {"triage": self.PREFS["triage"]}
+        self.assertEqual(self.verdict(prefs, company="Northlight Payments")[0], "OK")
+        self.assertEqual(self.verdict(prefs, company="Hays", route="agency")[0], "OK")
+        self.assertEqual(self.verdict(dict(prefs, current_job="yes"), company="Hays")[0], "OK")
+
+    def test_the_first_filter_drops_them_too(self):
+        t = load("job-scout", "triage")
+        self.verdict(company="x")
+        rows = [{"title": "Analyst", "company": c, "url": "https://x.example/%d" % i} for i, c in
+                enumerate(("Northlight Payments", "Eastwind Holdings", "Acme", "Brightwater"))]
+        out = t.triage(rows, t.rules_from(self.path), (), TODAY)
+        kept = json.dumps(out["keep"] if isinstance(out, dict) else out[0])
+        self.assertIn("Brightwater", kept)
+        for gone in ("Northlight", "Eastwind", "Acme"):
+            self.assertNotIn(gone, kept)
 
 
 class Words(unittest.TestCase):

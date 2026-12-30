@@ -593,7 +593,15 @@ def read_exclusions(path):
     prose = "\n".join(x.group(1) for x in re.finditer(r"^#+[^\n]*\bexclu\w*[^\n]*\n(.*?)(?=^#|\Z)", text,
                                                       re.S | re.M | re.I))
     return {"companies": rules.get("exclude_companies") or [], "industries": rules.get("exclude_industries") or [],
+            "own": own_employer(prefs),
             "prose": prose, "set_up": "exclude_companies" in rules or "exclude_industries" in rules}
+
+
+def own_employer(prefs):
+    """The person's current employer and its group, from current_job {employer, group: [...]}. Nothing goes there."""
+    cur = prefs.get("current_job") if isinstance(prefs.get("current_job"), dict) else {}
+    group = cur.get("group") or []
+    return [str(c) for c in [cur.get("employer")] + (group if isinstance(group, list) else [group]) if norm(c)]
 
 
 def excluded(data, job, rules):
@@ -604,6 +612,14 @@ def excluded(data, job, rules):
     row = next((c for c in data.get("companies") or [] if norm(c.get("company") or c.get("name")) == co), {})
     if row.get("excluded"):
         block.append("%s is marked excluded in the companies table" % job.get("company"))
+    for c in rules.get("own", []):
+        if co and ((co + " ").startswith(norm(c) + " ") or (norm(c) + " ").startswith(co + " ")):
+            block.append("%s is where the person works now, or part of the same group: an application there isn't private"
+                         % job.get("company"))
+            break
+    if rules.get("own") and job.get("route") == "agency":
+        ask.append("an agency holds this one: ask which company it is, and that the CV goes nowhere without the "
+                   "person's yes, so it can't land at their own employer")
     for c in rules.get("companies", []):
         if norm(c) and (co + " ").startswith(norm(c) + " "):
             block.append("%s is on the excluded companies list" % job.get("company"))
