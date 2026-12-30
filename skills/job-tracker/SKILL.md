@@ -19,7 +19,8 @@ python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json move acme-junior
 python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json summary --today 2026-10-19
 python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json stale --today 2026-10-19
 python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json export --what jobs --out jobs.csv
-python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json can-apply acme-junior-data-analyst --today 2026-10-16
+python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json can-apply acme-junior-data-analyst --prefs PREFERENCES_AND_SCORING.md
+python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json fix-dates   # missing applied dates, from the application records
 python3 "$SKILL_DIR/health.py" check --file jobsearch/pipeline.json --expect "daily search=1-5@08:00,13:00"  # missed runs
 python3 "$SKILL_DIR/health.py" since --file jobsearch/pipeline.json --task "daily search"  # catch up from here
 python3 "$SKILL_DIR/wrapup.py" plan --file jobsearch/pipeline.json --job acme-junior-data-analyst  # got the job
@@ -149,7 +150,10 @@ project files themselves.
    reference number, link, or company and title updates the existing row; a
    LinkedIn copy of a company-site job is saved once, with both links),
    `move` for a status change, notes with a date.
-3. **After any write**, `validate`. It fails on unknown statuses, bad dates,
+3. **After any write**, `validate`. When an application goes in, the job row's
+   `applied` date and the application row are written together: without the
+   date, reports and limits miss it (`fix-dates` repairs old rows). It fails on
+   a missing applied date, unknown statuses, bad dates,
    duplicate ids, rows pointing at nothing, screening weights that don't
    total 100, a guessed email with no privacy decision, a 'published' email
    with no source link, and applying to the same role both through an agency
@@ -157,8 +161,9 @@ project files themselves.
 4. **Where things stand**: `summary` gives the Monday line, counting
    conversations and replies, not just applications, then counts by status.
    `stale` lists applications with no news for 4 weeks.
-5. **Before any application**: `can-apply` says OK, ASK or BLOCK. It blocks a
-   role already applied to, a third application to one company (the cap is 2
+5. **Before any application**: `can-apply` says OK, ASK or BLOCK. It blocks an
+   excluded company or industry (the triage block in the preferences), a role
+   already applied to under any id or link, a third application to one company (the cap is 2
    unless the person raises it), a second company application the same day, an
    agency-and-direct double, and a company whose per-person limit
    (`limits.json`, or one recorded in company notes) is used up. It asks first

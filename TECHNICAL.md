@@ -128,7 +128,8 @@ python3 skills/job-scout/jobposting.py page.html --url URL   # the employer's ow
 python3 skills/job-scout/feeds.py live URL                     # Greenhouse, Lever, Ashby: LIVE, CLOSED or UNKNOWN
 python3 skills/job-scout/feeds.py questions GREENHOUSE_URL     # a Greenhouse job's exact application questions
 python3 skills/job-scout/score.py score ratings.json --prefs PREFERENCES_AND_SCORING.md
-python3 skills/job-tracker/pipeline.py can-apply acme-junior-data-analyst
+python3 skills/job-tracker/pipeline.py can-apply acme-junior-data-analyst --prefs PREFERENCES_AND_SCORING.md
+python3 skills/job-tracker/pipeline.py fix-dates
 python3 skills/job-connector/network.py --file jobsearch/pipeline.json route --job acme-junior-data-analyst
 python3 skills/job-connector/network.py --file jobsearch/pipeline.json plan --job acme-junior-data-analyst
 python3 skills/job-followup/today.py --file jobsearch/pipeline.json --plan MASTER_PLAN.md --budget 300 --evidence EVIDENCE.md

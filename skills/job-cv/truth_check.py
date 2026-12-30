@@ -5,7 +5,9 @@
 
 FAIL  a number, or a known skill or qualification, that no source contains (exit 1)
 FAIL  'published' for work the evidence calls under review, submitted, a preprint or internal
-FAIL  a mistake the person already corrected (a 'wrong -> right' line in CORRECTIONS.md) is back
+FAIL  a mistake the person already corrected is back, or a phrase they never want used. In
+      CORRECTIONS.md:  wrong -> right ;  Label: "wrong 1", "wrong 2" -> "right" ;  Never say: "phrase"
+FAIL  a fact the evidence marks SUPERSEDED (or strikes through) is used: it no longer counts as evidence
 WARN  an ownership verb stronger than the evidence: the CV says 'led' where the
       matching evidence line says 'contributed to' or 'helped'
 WARN  other new capitalised words to check by hand (names, places, products)
@@ -22,7 +24,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cvtext import AMBIGUOUS, find_terms, load_terms, numbers, read_text
+from cvtext import AMBIGUOUS, find_terms, load_terms, numbers, read_text, split_withdrawn
 
 COMMON = set("""a an and the of to in for on with at by from as or but not is are was were be been this that
 these those it its our your their my we you they i he she his her them us me who whom which what when where why
@@ -108,18 +110,87 @@ def overclaims(draft, sources):
     return fails, warns
 
 
+ARROW = re.compile(r"\s*(?:->|=>|\u2192)\s*")
+QUOTED = re.compile(r'"([^"]+)"')
+NEVER = re.compile(r"^never (?:say|claim|write|use)\b[^:]*:?\s*", re.I)
+
+
+def _plain(s):
+    """Straight quotes, no markdown bold or code marks, single spaces."""
+    s = s.translate({0x201c: '"', 0x201d: '"', 0x201e: '"', 0x2018: "'", 0x2019: "'", 0xa0: " "})
+    return re.sub(r"\s+", " ", re.sub(r"\*\*|`", "", s)).strip()
+
+
+def _phrases(s):
+    """The quoted phrases in s, or its unquoted ones split on ' / ' and ';'."""
+    q = QUOTED.findall(s)
+    return [x.strip(" .,") for x in (q or re.split(r"\s+/\s+|;", s)) if x.strip(" .,")]
+
+
+def read_corrections(text):
+    """[(wrong, right)] from CORRECTIONS.md; right is '' for a phrase never to use.
+
+    Reads  wrong -> right ;  Label: "wrong" -> "right" ;  Label: "wrong 1", "wrong 2" -> "right"
+    and    Never say: "phrase", "phrase"  or bullets under a 'Never say' heading.
+    """
+    out, never = [], False
+    for raw in text.splitlines():
+        if raw.lstrip().startswith("#"):
+            never = bool(NEVER.match(_plain(raw.lstrip("# "))))
+            continue
+        l = re.sub(r"^\s*(?:[-*\u2022]|\d+[.)])\s+", "", raw)
+        l = _plain(l)
+        if not l:
+            continue
+        parts = ARROW.split(l, maxsplit=1)
+        if len(parts) == 2 and all(parts):
+            left, right = parts
+            rq = QUOTED.findall(right)
+            right = rq[0] if rq else right
+            wrongs = _phrases(left)
+            if not QUOTED.search(left):  # 'Job title: Data Scientist' means 'Data Scientist'
+                wrongs = [re.sub(r"^[^:]{1,60}:\s+", "", w) for w in wrongs]
+            out += [(w, right.strip()) for w in wrongs]
+        elif never or NEVER.match(l):
+            out += [(w, "") for w in _phrases(NEVER.sub("", l))]
+    return out
+
+
 def corrections_back(draft, corrections_text):
     out = []
-    low = draft.lower()
-    for l in corrections_text.splitlines():
-        m = re.match(r"\s*[-*]?\s*(.+?)\s*(?:->|=>|→)\s*(.+)$", l)
-        if m and m.group(1).strip().lower() in low:
-            out.append("a corrected mistake is back: '%s' (the person changed it to '%s')" % (m.group(1).strip(), m.group(2).strip()))
+    draft = _plain(draft)
+    for wrong, right in read_corrections(corrections_text):
+        rx = re.compile(r"(?<!\w)%s(?!\w)" % re.escape(wrong), re.I)
+        # The right wording may contain the wrong one ('SQL' -> 'SQL (basic)'): that isn't the mistake.
+        text = re.sub(re.escape(right), " ", draft, flags=re.I) if right and rx.search(right) else draft
+        if rx.search(text):
+            out.append("a corrected mistake is back: '%s' (the person changed it to '%s')" % (wrong, right) if right
+                       else "'%s' is on the never-say list" % wrong)
+    return out
+
+
+def withdrawn_back(draft, live, gone):
+    """Draft lines closest to a SUPERSEDED fact, using words no live fact has."""
+    out = []
+    live_words = content_words(live)
+    live_lines, gone_lines = lines_of(live), lines_of(gone)
+    for line in lines_of(draft):
+        old = best_match(line, gone_lines)
+        if not old:
+            continue
+        words = content_words(line)
+        now = best_match(line, live_lines, need=1)
+        only_old = sorted((words & content_words(old)) - live_words - {"superseded"})
+        if only_old and len(words & content_words(old)) > (len(words & content_words(now)) if now else 0):
+            out.append("a withdrawn fact is back (%s): the evidence marks it SUPERSEDED (%s...)"
+                       % (", ".join(only_old), old[:60]))
     return out
 
 
 def check(draft, sources, allow=(), corrections=""):
     terms = load_terms()
+    pairs = [split_withdrawn(s) for s in sources]
+    sources, gone = [p[0] for p in pairs], "\n".join(p[1] for p in pairs)
     src = "\n".join(sources) + "\n" + "\n".join(allow)
     src_low = src.lower()
     fails, warns = [], []
@@ -138,7 +209,7 @@ def check(draft, sources, allow=(), corrections=""):
                 and w.lower() != "published":
             warns.append("new word '%s': check it's true (a name, place or product?)" % w)
     f2, w2 = overclaims(draft, sources)
-    fails += f2 + corrections_back(draft, corrections or "")
+    fails += f2 + corrections_back(draft, corrections or "") + withdrawn_back(draft, "\n".join(sources), gone)
     warns += w2
     return fails, warns
 
@@ -148,9 +219,15 @@ def main(argv=None):
     p.add_argument("draft")
     p.add_argument("--source", action="append", required=True)
     p.add_argument("--allow", action="append", default=[])
-    p.add_argument("--corrections", help="CORRECTIONS.md: one 'wrong -> right' per line")
+    p.add_argument("--corrections", help="CORRECTIONS.md: 'wrong -> right' lines and a never-say list")
     a = p.parse_args(argv)
-    corr = read_text(a.corrections) if a.corrections and os.path.exists(a.corrections) else ""
+    corr = ""
+    if a.corrections and not os.path.exists(a.corrections):
+        print("WARN  %s not found: past corrections weren't checked" % a.corrections)
+    elif a.corrections:
+        corr = read_text(a.corrections)
+        if corr.strip() and not read_corrections(corr):
+            print("WARN  no corrections could be read from %s: use 'wrong -> right' lines" % a.corrections)
     fails, warns = check(read_text(a.draft), [read_text(s) for s in a.source], a.allow, corr)
     for f in fails:
         print("FAIL  " + f)

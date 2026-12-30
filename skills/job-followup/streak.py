@@ -7,6 +7,8 @@
 MASTER_PLAN.md lines it reads (defaults in brackets):
   Session days: Mon, Tue, Wed, Thu, Fri at 08:30      [weekdays at 08:30]
   Applications a day: 5-10                              [5-10: at least 5, at most 10]
+  Applications a week: 5-10                             [none; sets the week's goal, and the day's
+                                                         maximum when there is no daily line]
   Streak goal: 30                                       [7, then 14, 30, 50, 100]
   Streak start: 2026-11-09                              [the first day with an application]
   Streak pause: 2026-12-20 to 2027-01-04                [none; one line per break: holidays, exams, illness]
@@ -24,7 +26,8 @@ How it counts (lessons from Duolingo's published streak experiments):
 - A perfect streak is one that hasn't used a freeze.
 - Milestones and goals: 7, 14, 30, 50, 100 and every 100 after; the person can
   set their own goal, and a goal they pick beats a pre-set harder one.
-The job list's jobs table is the only source: `applied` dates. Nothing is stored.
+The job list is the only source: a job's `applied` date, or the date its application was
+submitted when the job row has none. Nothing is stored.
 """
 
 import argparse
@@ -47,7 +50,8 @@ def day(s):
 
 def read_plan(text):
     out = {"days": [0, 1, 2, 3, 4], "time": "08:30", "per_day": 10, "per_day_min": 5, "goal": None, "start": None,
-           "pauses": []}
+           "pauses": [], "per_week_min": None, "per_week": None}
+    daily = False
     for line in (text or "").splitlines():
         low = line.lower()
         if re.search(r"session days?|apply(?:ing)? days?|streak days?", low):
@@ -65,6 +69,11 @@ def read_plan(text):
         if m:
             lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
             out["per_day_min"], out["per_day"] = min(lo, hi), max(lo, hi)
+            daily = True
+        m = re.search(r"applications? (?:a|per) week\W*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?", low)
+        if m:
+            lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
+            out["per_week_min"], out["per_week"] = min(lo, hi), max(lo, hi)
         m = re.search(r"streak goal:?\s*(\d+)", low)
         if m:
             out["goal"] = int(m.group(1))
@@ -74,10 +83,27 @@ def read_plan(text):
         m = re.search(r"streak start:?\s*(\d{4}-\d\d-\d\d)", low)
         if m:
             out["start"] = day(m.group(1))
+    if out["per_week"] is not None and not daily:  # spread the week over the session days
+        n = len(out["days"])
+        out["per_day_min"], out["per_day"] = out["per_week_min"] // n, -(-out["per_week"] // n)
     return out
 
 
+def with_applied(data):
+    """Fill a missing applied date from the application record, so a sent application always counts."""
+    sent = {}
+    for a in data.get("applications") or []:
+        d = day(a.get("submitted"))
+        if d and a.get("job_id"):
+            sent[a["job_id"]] = min(d, sent.get(a["job_id"], d))
+    for j in data.get("jobs") or []:
+        if not j.get("applied") and j.get("id") in sent:
+            j["applied"] = sent[j["id"]].isoformat()
+    return data
+
+
 def applied_counts(data):
+    with_applied(data)
     counts = {}
     for j in data.get("jobs", []):
         d = day(j.get("applied"))
@@ -165,8 +191,11 @@ def status(data, plan, today):
     best = max(best, streak)
     monday = today - datetime.timedelta(days=today.weekday())
     week_apps = sum(n for x, n in counts.items() if monday <= x <= today)
-    week_goal = plan.get("per_day_min", plan["per_day"]) * sum(
-        1 for i in range(7) if is_planned(monday + datetime.timedelta(days=i)))
+    open_days = sum(1 for i in range(7) if is_planned(monday + datetime.timedelta(days=i)))
+    if plan.get("per_week_min") is not None:  # a pause in the week lowers the goal in proportion
+        week_goal = -(-plan["per_week_min"] * open_days // max(1, len(planned)))
+    else:
+        week_goal = plan.get("per_day_min", plan["per_day"]) * open_days
     noes = sum(1 for j in data.get("jobs", []) if day(j.get("rejected")) and 0 <= (today - day(j["rejected"])).days < 7)
     resume = next((b for a, b in plan.get("pauses", []) if a and b and a <= today <= b), None)
     return {"streak": streak, "best": best, "freezes": freezes, "perfect": used_in_streak == 0 and streak > 0,

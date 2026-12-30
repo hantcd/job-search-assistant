@@ -67,7 +67,21 @@ def source_of(j):
     return s or "unlabelled"
 
 
+def with_applied(data):
+    """Fill a missing applied date from the application record, so a sent application always counts."""
+    sent = {}
+    for a in data.get("applications") or []:
+        d = day(a.get("submitted"))
+        if d and a.get("job_id"):
+            sent[a["job_id"]] = min(d, sent.get(a["job_id"], d))
+    for j in data.get("jobs") or []:
+        if not j.get("applied") and j.get("id") in sent:
+            j["applied"] = sent[j["id"]].isoformat()
+    return data
+
+
 def app_rows(data):
+    with_applied(data)
     apps = {a.get("job_id"): a for a in data.get("applications", [])}
     rows = []
     for j in data.get("jobs", []):
@@ -265,6 +279,7 @@ def north_star(data, today):
     """The numbers that say whether the system works: interviews a week (the goal), applications to interview
     (quality), and minutes a day the person actually spends (the 5-minute promise), from the sessions table
     ({date, minutes, approved, skipped}) the daily session writes."""
+    with_applied(data)
     apps = [j for j in data.get("jobs", []) if day(j.get("applied"))]
     hit = [j for j in apps if j.get("status") in INTERVIEWED or j.get("interviews")]
     ivs = [day(iv.get("date")) for j in data.get("jobs", []) for iv in j.get("interviews") or [] if day(iv.get("date"))]
@@ -284,6 +299,7 @@ def north_star(data, today):
 def calibrate(data, today, pack_fit, per_day=(5, 10), days=(0, 1, 2, 3, 4), last_change=None):
     out = _calibrate(data, today, pack_fit, per_day, days, last_change)
     # quality guard: with 30+ applications and fewer than 2% reaching interview, more volume won't help
+    with_applied(data)
     apps = [j for j in data.get("jobs", []) if day(j.get("applied"))]
     rate = (sum(1 for j in apps if j.get("status") in INTERVIEWED or j.get("interviews")) / float(len(apps))
             if apps else None)
@@ -302,6 +318,7 @@ def _calibrate(data, today, pack_fit, per_day=(5, 10), days=(0, 1, 2, 3, 4), las
     lo, hi = per_day
     found = [day(j.get("first_found")) for j in data.get("jobs", []) if (j.get("fit") or 0) >= pack_fit]
     found = [d for d in found if d]
+    with_applied(data)
     applied = sorted(d for d in (day(j.get("applied")) for j in data.get("jobs", [])) if d)
     start = applied[0] if applied else None
     if not start or (today - start).days < 7:

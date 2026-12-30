@@ -47,6 +47,9 @@ EXAMPLE_PREFS = {
     "thresholds": {"alert_fit": 60, "pack_fit": 62},
     "max_alerts": 5,
     "packs_per_alert": 2,
+    "triage": {"titles": ["data analyst", "bi analyst"], "exclude_titles": ["senior", "principal", "director"],
+               "locations": ["dublin", "ireland", "remote"], "days": 30,
+               "exclude_companies": [], "exclude_industries": []},
     "_current_job": "optional, for someone in work: {\"career_value\": 64, \"margin\": 5} (their current job "
                     "rated on the same Career Value parts); alerts then only include jobs that beat it by the margin",
 }

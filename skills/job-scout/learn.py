@@ -47,6 +47,19 @@ def day(s):
         return None
 
 
+def with_applied(data):
+    """Fill a missing applied date from the application record, so a sent application always counts."""
+    sent = {}
+    for a in data.get("applications") or []:
+        d = day(a.get("submitted"))
+        if d and a.get("job_id"):
+            sent[a["job_id"]] = min(d, sent.get(a["job_id"], d))
+    for j in data.get("jobs") or []:
+        if not j.get("applied") and j.get("id") in sent:
+            j["applied"] = sent[j["id"]].isoformat()
+    return data
+
+
 def skips(data, today, days=28):
     jobs = {j.get("id"): j for j in data.get("jobs", [])}
     recent = [f for f in data.get("feedback", []) if f.get("kind") == "skip" and day(f.get("date"))
@@ -89,6 +102,7 @@ def band(fit):
 
 
 def patterns(data, min_apps=20):
+    with_applied(data)
     apps = [j for j in data.get("jobs", []) if j.get("applied")]
     if len(apps) < min_apps:
         return {"applications": len(apps), "note": "too few to tell: patterns start at %d applications" % min_apps}

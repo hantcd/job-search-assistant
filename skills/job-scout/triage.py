@@ -9,7 +9,8 @@ these). The scoring JSON's optional "triage" block sets the rules:
   {"titles": ["account executive", "business development"],   # at least one must appear
    "exclude_titles": ["senior", "principal", "director", "intern"],
    "locations": ["dublin", "ireland", "remote"], "days": 30,
-   "exclude_companies": ["Acme"]}
+   "exclude_companies": ["Acme"], "exclude_industries": ["defence"]}
+With no triage block nothing is filtered, and this says so.
 A job already on the job list (by link or reference), a duplicate within the batch, a
 title outside the families or with an excluded word, the wrong place, an ad older than
 `days`, or an excluded company is dropped here, with a count by reason. Only the rest
@@ -49,7 +50,8 @@ def triage(rows, rules, seen=(), today=None):
     titles = [norm(t) for t in rules.get("titles", [])]
     excl = [norm(t) for t in rules.get("exclude_titles", [])]
     places = [norm(p) for p in rules.get("locations", [])]
-    companies = {norm(c) for c in rules.get("exclude_companies", [])}
+    companies = [norm(c) for c in rules.get("exclude_companies", []) if norm(c)]
+    industries = [norm(i).replace("defense", "defence") for i in rules.get("exclude_industries", []) if norm(i)]
     days = rules.get("days")
     keep, dropped, batch = [], {}, set()
 
@@ -65,8 +67,11 @@ def triage(rows, rules, seen=(), today=None):
             drop("already on the job list")
         elif key in batch or dup_key in batch:
             drop("duplicate in this batch")
-        elif norm(r.get("company")) in companies:
+        elif any((norm(r.get("company")) + " ").startswith(c + " ") for c in companies):
             drop("excluded company")
+        elif any(" %s " % i in " %s " % norm(" ".join(str(r.get(k) or "") for k in ("industry", "company", "title")))
+                 .replace("defense", "defence") for i in industries):
+            drop("excluded industry")
         elif titles and not any(" %s " % x in t or x in t for x in titles):
             drop("title outside the role families")
         elif any(" %s " % x in t for x in excl):
@@ -102,7 +107,11 @@ def main(argv=None):
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     rows = json.load(open(a.rows, encoding="utf-8"))
     seen = seen_keys(json.load(open(a.pipeline, encoding="utf-8"))) if a.pipeline else set()
-    out = triage(rows, rules_from(a.prefs), seen, today)
+    rules = rules_from(a.prefs)
+    if not rules:
+        print("WARN  no triage block in %s: nothing was filtered by title, place, age or company. Add one "
+              "(score.py example-prefs shows it)." % (a.prefs or "the preferences (pass --prefs)"), file=sys.stderr)
+    out = triage(rows, rules, seen, today)
     if a.json:
         print(json.dumps(out, indent=1, ensure_ascii=False))
     else:

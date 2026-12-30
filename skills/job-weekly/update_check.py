@@ -39,7 +39,7 @@ import re
 import sys
 import urllib.request
 
-PACK_VERSION = "3.6.1"
+PACK_VERSION = "3.6.2"
 REPO = "hantcd/job-search-assistant"
 MANIFEST_URL = "https://raw.githubusercontent.com/%s/main/updates.json" % REPO
 ROUTES = ("github-auto", "upload", "skills", "claude-code")
@@ -78,6 +78,18 @@ def _bank_from_interviews(data):
 # Each item: id, version, title, helps, needs ('' = nothing from the person), and
 # either 'data' (a job-list change made by `apply`) or 'steps' (what Claude does).
 MIGRATIONS = [
+    {"id": "3.6.2-applied-dates", "version": "3.6.2",
+     "title": "Applications without a date counted again",
+     "helps": "reports, the streak and the limit per company see every application you sent",
+     "needs": "",
+     "steps": "Export a backup of the job list, run job-tracker's pipeline.py fix-dates, write back only the rows it "
+              "changed, and say how many. Never guess a date the records don't hold."},
+    {"id": "3.6.2-triage-block", "version": "3.6.2",
+     "title": "Your exclusions, checked before every application",
+     "helps": "companies and industries you rule out are dropped at the search and stopped again before applying",
+     "needs": "about 1 minute: confirm the list of excluded companies and industries",
+     "steps": "If PREFERENCES_AND_SCORING.md has no 'triage' part in its JSON block, draft one from the role families, "
+              "places and Excluded section (score.py example-prefs shows it), show it, and save it with their yes."},
     {"id": "1.7.0-contacts-checked", "version": "1.7.0",
      "title": "Mark the contacts you've already checked",
      "helps": "Claude stops warning 'unverified' about people you know still work where your list says",

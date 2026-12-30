@@ -132,7 +132,21 @@ def thread_state(o, contact, today):
 GHOST_DAYS = 42  # six weeks of silence after applying: it's over, and following up further only costs time
 
 
+def with_applied(data):
+    """Fill a missing applied date from the application record, so a sent application always counts."""
+    sent = {}
+    for a in data.get("applications") or []:
+        d = day(a.get("submitted"))
+        if d and a.get("job_id"):
+            sent[a["job_id"]] = min(d, sent.get(a["job_id"], d))
+    for j in data.get("jobs") or []:
+        if not j.get("applied") and j.get("id") in sent:
+            j["applied"] = sent[j["id"]].isoformat()
+    return data
+
+
 def application_items(data, today):
+    with_applied(data)
     due, waiting = [], []
     for j in data.get("jobs", []):
         st = j.get("status")

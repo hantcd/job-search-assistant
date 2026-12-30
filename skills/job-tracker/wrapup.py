@@ -40,6 +40,19 @@ def day(s):
         return None
 
 
+def with_applied(data):
+    """Fill a missing applied date from the application record, so a sent application always counts."""
+    sent = {}
+    for a in data.get("applications") or []:
+        d = day(a.get("submitted"))
+        if d and a.get("job_id"):
+            sent[a["job_id"]] = min(d, sent.get(a["job_id"], d))
+    for j in data.get("jobs") or []:
+        if not j.get("applied") and j.get("id") in sent:
+            j["applied"] = sent[j["id"]].isoformat()
+    return data
+
+
 def plan(data, job_id, today):
     jobs = {j.get("id"): j for j in data.get("jobs", [])}
     won = jobs.get(job_id)
@@ -64,6 +77,7 @@ def plan(data, job_id, today):
                                                   "you for your help along the way; it made a difference."
                                                   % (won.get("title"), won.get("company"))}
              for cid, n in sorted(helpers.items(), key=lambda x: str(x[1]))]
+    with_applied(data)
     applied = [j for j in data.get("jobs", []) if j.get("applied")]
     first = min([day(j["applied"]) for j in applied if day(j.get("applied"))], default=today)
     chats = sum(1 for o in data.get("outreach", []) if o.get("chat_held") or o.get("booked"))

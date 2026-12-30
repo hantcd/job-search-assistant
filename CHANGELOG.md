@@ -3,6 +3,25 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## 3.6.2 (2026-12-30)
+Repairs, each one replayed in `tests/test_repairs.py`.
+
+- job-scout `gates.py`: `--years-have` no longer crashes on an ad that states years.
+- A sent application always counts. Reports, streaks and limits use the date on
+  the application record when the job row has none; `pipeline.py validate` makes
+  the missing date an error, and `pipeline.py fix-dates` fills it in.
+- `can-apply` blocks the same job under another id: same title, reference or
+  posting link. It also checks excluded companies and industries, and asks when
+  it couldn't check them.
+- job-cv `truth_check.py` reads corrections with labels, quotes and several wrong
+  versions on a line, plus a "Never say" list. Facts marked SUPERSEDED or struck
+  through no longer count as evidence.
+- job-followup `streak.py` reads "Applications a week".
+- job-scout `triage.py`: industries can be excluded, setup now creates the
+  triage settings, and it says so when there are none.
+- `posting_guard.py`: a lone keyword on an ordinary page is a note, not an alarm.
+- Tests run on every push, and `tools/build_zips.py` keeps the zips in step.
+
 ## 3.6.1 (2026-11-06)
 - Years, skills and education are a guide, not a rule: about half of what's
   asked is enough to apply, counting relevant internships, placements,

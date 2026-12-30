@@ -15,7 +15,8 @@ Commands (all take --file, default jobsearch/pipeline.json; date-dependent ones 
     python3 pipeline.py summary --today 2026-10-19
     python3 pipeline.py stale --today 2026-10-19
     python3 pipeline.py export --what jobs --out jobs.csv
-    python3 pipeline.py can-apply acme-junior-data-analyst --today 2026-10-16 [--cap 2]
+    python3 pipeline.py can-apply acme-junior-data-analyst --today 2026-10-16 [--cap 2] [--prefs PREFERENCES_AND_SCORING.md]
+    python3 pipeline.py fix-dates                        # fill missing applied dates from the application records
     python3 pipeline.py unreachable acme-junior-data-analyst --error "HTTP 503" --now 2026-10-16T08:00
     python3 pipeline.py reachable acme-junior-data-analyst
     python3 pipeline.py contact-check siobhan-kelly-acme [--job acme-junior-data-analyst] --today 2026-10-20
@@ -33,6 +34,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 
 DEFAULT_FILE = os.path.join("jobsearch", "pipeline.json")
 
@@ -107,6 +109,27 @@ def norm(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+def submitted_dates(data):
+    """{job id: the first date its application was submitted}, from the applications table."""
+    out = {}
+    for a in data.get("applications") or []:
+        d = day_or_none(a.get("submitted"))
+        if d and a.get("job_id"):
+            out[a["job_id"]] = min(d, out.get(a["job_id"], d))
+    return out
+
+
+def fix_dates(data):
+    """Copy a missing applied date onto the job row from its application record. Never guesses one."""
+    sent = submitted_dates(data)
+    changed = []
+    for j in data["jobs"]:
+        if not j.get("applied") and j.get("id") in sent:
+            j["applied"] = sent[j["id"]].isoformat()
+            changed.append(j)
+    return changed
+
+
 def empty():
     return {k: [] for k in TABLES}
 
@@ -157,6 +180,7 @@ def validate(data):
         if not DATE_RE.match(str(v)) or day_or_none(v) is None:
             errors.append("%s: bad date %r" % (where, v))
 
+    submitted = submitted_dates(data)
     job_ids = set()
     for i, j in enumerate(data["jobs"]):
         w = "jobs[%d]" % i
@@ -183,8 +207,13 @@ def validate(data):
             errors.append("%s.confidence must be HIGH, MEDIUM or LOW" % w)
         if j.get("route", "") not in ROUTES:
             errors.append("%s.route must be one of %s" % (w, ", ".join(x for x in ROUTES if x)))
-        if j.get("status") in APPLIED_OR_LATER and not j.get("applied") and j.get("status") not in ("withdrawn",):
-            warnings.append("%s (%s): status %s but no applied date" % (w, jid, j.get("status")))
+        sent = submitted.get(jid)
+        if j.get("status") in APPLIED_OR_LATER and not j.get("applied") and (sent or j.get("status") != "withdrawn"):
+            errors.append("%s (%s): status %s but no applied date, so reports and limits miss it (%s)"
+                          % (w, jid, j.get("status"), "run: pipeline.py fix-dates" if sent else "ask the person when"))
+        if sent and j.get("status", "new") in ("new", "open"):
+            errors.append("%s (%s): an application was submitted on %s but the status is still %s"
+                          % (w, jid, sent, j.get("status", "new")))
 
     # one route per role: never through an agency AND directly
     seen = {}
@@ -446,6 +475,8 @@ def queue_list(data):
 def last_activity(data, job):
     dates = [day_or_none(job.get(f)) for f in ("applied", "last_update", "last_reply", "last_follow_up")]
     dates += [day_or_none(iv.get("date")) for iv in job.get("interviews", [])]
+    dates.append(submitted_dates({"applications": [a for a in data.get("applications") or []
+                                                   if a.get("job_id") == job.get("id")]}).get(job.get("id")))
     for o in data["outreach"]:
         if o.get("job_id") == job.get("id"):
             dates += [day_or_none(m.get("date")) for m in o.get("messages", [])]
@@ -470,6 +501,7 @@ def summary(data, today):
     for j in data["jobs"]:
         counts[j.get("status", "new")] = counts.get(j.get("status", "new"), 0) + 1
     week_ago = today - datetime.timedelta(days=7)
+    sent = submitted_dates(data)
     conv = replies = apps = 0
     for o in data["outreach"]:
         got = 0
@@ -481,7 +513,7 @@ def summary(data, today):
         if got:
             conv += 1  # a conversation: someone wrote back this week
     for j in data["jobs"]:
-        d = day_or_none(j.get("applied"))
+        d = day_or_none(j.get("applied")) or sent.get(j.get("id"))
         if d and week_ago < d <= today:
             apps += 1
     line = "This week: %d conversation%s, %d repl%s, %d application%s." % (
@@ -508,28 +540,110 @@ def known_limits(data):
 REAPPLY_DAYS = 183  # the same role at the same company: six months, the usual wait employers state
 
 
-def can_apply(data, job_id, today, cap=LIFETIME_CAP):
+TRACKING = re.compile(r"^(?:utm_\w+|gh_src|source|src|ref|referrer|lever-\w+|trk|trackingid|refid)$", re.I)
+
+
+def link_key(url):
+    """One form of a job link: no tracking tags, no trailing /apply, so the same posting always matches."""
+    u = str(url or "").strip()
+    if not u:
+        return ""
+    parts = urllib.parse.urlsplit(u if "://" in u else "https://" + u)
+    path = re.sub(r"/(?:apply|application)$", "", parts.path.rstrip("/"), flags=re.I).rstrip("/")
+    query = sorted((k, v) for k, v in urllib.parse.parse_qsl(parts.query) if not TRACKING.match(k))
+    host = re.sub(r"^www\.", "", parts.netloc.lower())
+    return host + path.lower() + ("?" + urllib.parse.urlencode(query) if query else "")
+
+
+def names_one_job(key):
+    """True when a link carries a posting's own number, not just a careers page."""
+    return bool(re.search(r"\d{3,}|[0-9a-f]{8}-[0-9a-f]{4}", key.partition("/")[2]))
+
+
+def read_exclusions(path):
+    """What PREFERENCES_AND_SCORING.md rules out: the triage block's lists and any 'Excluded' section."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    m = re.search(r"```json\s*(\{.*?\})\s*```", text, re.S)
+    try:
+        prefs = json.loads(text if path.endswith(".json") else m.group(1) if m else "{}")
+    except ValueError as e:
+        raise PipelineError("the JSON block in %s doesn't parse: %s" % (path, e))
+    rules = prefs.get("triage") or {}
+    prose = "\n".join(x.group(1) for x in re.finditer(r"^#+[^\n]*\bexclu\w*[^\n]*\n(.*?)(?=^#|\Z)", text,
+                                                      re.S | re.M | re.I))
+    return {"companies": rules.get("exclude_companies") or [], "industries": rules.get("exclude_industries") or [],
+            "prose": prose, "set_up": "exclude_companies" in rules or "exclude_industries" in rules}
+
+
+def excluded(data, job, rules):
+    """(block, ask) reasons the person's own exclusions give for this job."""
+    block, ask = [], []
+    spell = lambda s: norm(s).replace("defense", "defence")  # noqa: E731
+    co = norm(job.get("company"))
+    row = next((c for c in data.get("companies") or [] if norm(c.get("company") or c.get("name")) == co), {})
+    if row.get("excluded"):
+        block.append("%s is marked excluded in the companies table" % job.get("company"))
+    for c in rules.get("companies", []):
+        if norm(c) and (co + " ").startswith(norm(c) + " "):
+            block.append("%s is on the excluded companies list" % job.get("company"))
+    kind = " %s " % spell(" ".join(str(x or "") for x in (job.get("industry"), row.get("industry"),
+                                                         job.get("company"), job.get("title"))))
+    notes = " %s " % spell("%s %s" % (job.get("notes") or "", row.get("notes") or ""))
+    for ind in rules.get("industries", []):
+        w = " %s " % spell(ind)
+        if w.strip() and w in kind:
+            block.append("excluded type of company: %s" % ind)
+        elif w.strip() and w in notes:
+            ask.append("the notes mention '%s', which the person excludes: check before applying" % ind)
+    name = str(job.get("company") or "").strip()
+    if not block and name and re.search(r"(?<!\w)%s(?!\w)" % re.escape(name), rules.get("prose", "")):
+        ask.append("%s is named in the Excluded section of the preferences" % name)
+    return block, ask
+
+
+def can_apply(data, job_id, today, cap=LIFETIME_CAP, exclusions=None):
     """Before any application: (verdict, reasons). verdict is OK, ASK (needs the person's yes) or BLOCK."""
     job = next((j for j in data["jobs"] if j.get("id") == job_id), None)
     if not job:
         raise PipelineError("no job with id %r" % job_id)
+    sent = submitted_dates(data)
+    when = lambda j: day_or_none(j.get("applied")) or sent.get(j.get("id"))  # noqa: E731
+    # Sent if there's a date, or a status only an application reaches (even with the date missing).
+    was_sent = lambda j: bool(when(j)) or (j.get("status") in APPLIED_OR_LATER  # noqa: E731
+                                           and j.get("status") != "withdrawn")
     co = norm(job.get("company"))
-    same = [j for j in data["jobs"] if norm(j.get("company")) == co and j.get("id") != job_id]
-    applied = [j for j in same if j.get("status") in APPLIED_OR_LATER and day_or_none(j.get("applied"))]
-    block, ask = [], []
-    if job.get("status") in APPLIED_OR_LATER:
-        block.append("already applied to this role on %s" % job.get("applied"))
+    others = [j for j in data["jobs"] if j.get("id") != job_id]
+    same = [j for j in others if norm(j.get("company")) == co]
+    applied = [j for j in same if was_sent(j)]
+    block, ask = excluded(data, job, exclusions or {})
+    if was_sent(job) or job.get("status") in APPLIED_OR_LATER:
+        block.append("already applied to this role on %s" % (when(job) or "a date nobody recorded"))
     if len(applied) >= cap:
         block.append("%d application(s) to %s already; the cap is %d per company (raise it only if the person says so)"
                      % (len(applied), job.get("company"), cap))
-    if any(day_or_none(j.get("applied")) == today for j in applied):
+    if any(when(j) == today for j in applied):
         block.append("already applied to %s today: one role per company per day" % job.get("company"))
-    for j in same:
-        if norm(j.get("title")) == norm(job.get("title")) and day_or_none(j.get("applied")):
-            gap = (today - day_or_none(j.get("applied"))).days
-            if gap < REAPPLY_DAYS and j.get("status") in ("rejected", "closed", "withdrawn"):
-                block.append("applied to this same role at %s %d days ago (%s); try again after %d days, or a "
-                             "different role there" % (job.get("company"), gap, j.get("status"), REAPPLY_DAYS))
+    links = {link_key(u) for u in [job.get("url")] + list(job.get("other_links") or [])} - {""}
+    for j in others:
+        if not was_sent(j):
+            continue
+        same_co = norm(j.get("company")) == co
+        same_title = same_co and norm(j.get("title")) == norm(job.get("title"))
+        same_ref = same_co and job.get("ref") and str(j.get("ref") or "").strip().lower() == str(job["ref"]).strip().lower()
+        shared = links & {link_key(u) for u in [j.get("url")] + list(j.get("other_links") or [])}
+        same_link = any(names_one_job(k) for k in shared)
+        if not (same_title or same_ref or same_link):
+            if shared:
+                ask.append("shares a link with %s (%s), already applied to: check it isn't the same job"
+                           % (j.get("title"), j.get("id")))
+            continue
+        d = when(j)
+        gap = (today - d).days if d else None
+        if gap is None or gap < REAPPLY_DAYS or j.get("status") in ("screen", "interview", "offer"):
+            block.append("applied to this same role at %s %s (%s, listed as %s); try again after %d days, or a "
+                         "different role there" % (j.get("company"), "%d days ago" % gap if d else "already",
+                                                   j.get("status"), j.get("id"), REAPPLY_DAYS))
     live = [j for j in same if j.get("status") in ("screen", "interview", "offer")]
     if live:
         ask.append("mid-process at %s (%s): a new application there needs the person's yes"
@@ -542,7 +656,7 @@ def can_apply(data, job_id, today, cap=LIFETIME_CAP):
     lim = known_limits(data).get(co)
     if lim:
         since = today - datetime.timedelta(days=int(lim["window_days"]))
-        recent = [j for j in applied if day_or_none(j.get("applied")) and day_or_none(j.get("applied")) > since]
+        recent = [j for j in applied if when(j) is None or when(j) > since]
         if len(recent) >= int(lim["max"]):
             block.append("%s allows %s application(s) per %s days (%s); %d already in that window"
                          % (lim["company"], lim["max"], lim["window_days"], lim.get("scope", ""), len(recent)))
@@ -623,6 +737,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
     sub.add_parser("validate")
+    sub.add_parser("fix-dates", help="fill missing applied dates from the application records")
     a = sub.add_parser("add-job")
     for f in ("company", "title"):
         a.add_argument("--" + f, required=True)
@@ -639,6 +754,7 @@ def main(argv=None):
     c.add_argument("job_id")
     c.add_argument("--today")
     c.add_argument("--cap", type=int, default=LIFETIME_CAP)
+    c.add_argument("--prefs", default="PREFERENCES_AND_SCORING.md", help="for the exclusions")
     u = sub.add_parser("unreachable")
     u.add_argument("job_id")
     u.add_argument("--error", required=True)
@@ -687,6 +803,14 @@ def main(argv=None):
             save(a.file, data)
             print("%s is now %s" % (row["id"], row["status"]))
             return 0
+        if a.cmd == "fix-dates":
+            rows = fix_dates(data)
+            for j in rows:
+                print("%s: applied %s" % (j["id"], j["applied"]))
+            if rows:
+                save(a.file, data)
+            print("filled %d applied date(s) from the application records" % len(rows))
+            return 0
         if a.cmd == "summary":
             counts, line = summary(data, today_from(a.today))
             print(line)
@@ -702,7 +826,13 @@ def main(argv=None):
                 print("nothing stale")
             return 0
         if a.cmd == "can-apply":
-            verdict, reasons = can_apply(data, a.job_id, today_from(a.today), a.cap)
+            rules = read_exclusions(a.prefs) if os.path.exists(a.prefs) else None
+            verdict, reasons = can_apply(data, a.job_id, today_from(a.today), a.cap, rules)
+            if not rules or not rules["set_up"]:  # "couldn't check" is never "fine"
+                reasons.append("exclusions weren't fully checked: %s. Confirm the company isn't one the person rules out"
+                               % ("no exclude_companies list in %s's triage block" % a.prefs if rules
+                                  else "%s not found (pass --prefs)" % a.prefs))
+                verdict = "ASK" if verdict == "OK" else verdict
             print(verdict)
             for r in reasons:
                 print("  - " + r)

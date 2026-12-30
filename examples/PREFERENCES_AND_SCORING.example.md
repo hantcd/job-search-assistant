@@ -30,5 +30,9 @@ Alert at Career Value 70+ and Attainability 40+, at most 5 per alert; automatic 
 {"career_value": {"weights": {"learning": 30, "pay": 20, "people": 15, "responsibility": 15, "stability": 10, "prestige": 10}},
  "attainability": {"weights": {"must_haves_met": 40, "level_fit": 25, "eligibility": 15, "connection": 10, "competition": 10}},
  "thresholds": {"alert_career_value": 70, "alert_attainability": 40, "pack_career_value": 75},
- "max_alerts": 5, "packs_per_alert": 2}
+ "max_alerts": 5, "packs_per_alert": 2,
+ "triage": {"titles": ["data analyst", "bi analyst", "reporting analyst", "graduate analyst", "fp&a analyst"],
+            "exclude_titles": ["senior", "principal", "director", "sales"],
+            "locations": ["dublin", "galway", "ireland", "remote"], "days": 30,
+            "exclude_companies": [], "exclude_industries": ["gambling"]}}
 ```

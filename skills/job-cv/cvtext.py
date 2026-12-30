@@ -84,3 +84,39 @@ def numbers(text):
 
 def number_core(n):
     return re.sub(r"[%xkm]|bn$", "", n)
+
+
+SUPERSEDED = re.compile(r"\bsuperseded\b", re.I)
+_HEAD = re.compile(r"^(#{1,6})\s")
+_BULLET = re.compile(r"^(\s*)(?:[-*\u2022]|\d+[.)])\s")
+
+
+def split_withdrawn(text):
+    """(live, withdrawn): a line marked SUPERSEDED is no longer evidence.
+
+    A marked heading withdraws its whole section, and a marked bullet its indented
+    continuation lines. ~~Struck-through~~ text is withdrawn too.
+    """
+    live, gone = [], []
+    lines = text.splitlines()
+    level, i = 0, 0
+    while i < len(lines):
+        line = lines[i]
+        h = _HEAD.match(line)
+        if h and level and len(h.group(1)) <= level:
+            level = 0
+        if h and not level and SUPERSEDED.search(line):
+            level = len(h.group(1))
+        block = [line]
+        b = _BULLET.match(line)
+        if b:
+            while i + 1 < len(lines) and lines[i + 1].strip() and not _BULLET.match(lines[i + 1]) \
+                    and not _HEAD.match(lines[i + 1]) \
+                    and len(lines[i + 1]) - len(lines[i + 1].lstrip()) > len(b.group(1)):
+                i += 1
+                block.append(lines[i])
+        (gone if level or any(SUPERSEDED.search(x) for x in block) else live).extend(block)
+        i += 1
+    live = "\n".join(live)
+    gone += re.findall(r"~~(.+?)~~", live)
+    return re.sub(r"~~.+?~~", " ", live), "\n".join(gone)

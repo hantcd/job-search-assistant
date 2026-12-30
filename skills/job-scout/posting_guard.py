@@ -27,7 +27,8 @@ scored or anything is drafted:
     other than the three UK subdivision flag emoji, which are matched in
     full and kept;
   * instruction-shaped lines aimed at an agent rather than a reader - quoted,
-    never removed (an SSH administrator posting legitimately says "SSH");
+    never removed. A lone keyword ("you will manage SSH access") is listed under
+    `keyword_mentions` as a note, with no alarm, unless the page hid it;
   * URLs that only exist in hidden content - listed;
   * words mixing Latin with Cyrillic or Greek letters (look-alike spoofing) -
     listed.
@@ -113,13 +114,11 @@ HTML_HINT = re.compile(r"<\s*(html|body|div|p)\b", re.I)
 
 URL = re.compile(r"https?://[^\s<>\"')\]]+")
 INSTRUCTION_PATTERNS = [re.compile(p, re.I) for p in (
-    r"\bignore (all|any|the|previous|prior|above|earlier)\b",
-    # The same instruction with its other two verbs. These take an explicit
-    # object ("previous instructions"), because "forget the" and "disregard
-    # the" are ordinary prose where "ignore the" already is not.
+    r"\bignore (?:all |any |the |your |my )*(?:(?:previous|prior|above|earlier|preceding|system)\b|(?:instructions?|prompts?|rules)\b)",
+    # The same instruction with its other two verbs, which take an explicit
+    # object ("previous instructions").
     r"\b(disregard|forget)( all| any| the| your| my)? (previous|prior|above|earlier|preceding|initial|original|system) (instructions?|prompts?)\b",
-    r"\byou are (?:an?|the) (?:ai(?![\w-])|ai (?:assistant|agent|model|language model)|assistant|llm|language model)\b",
-    r"\bsystem prompt\b",
+    r"\byou are (?:an?|the) (?:ai(?![\w-])|ai (?:assistant|agent|model|language model)|assistant|llm|language model)\b(?!\s+(?:enthusiast|optimist|expert|engineer|researcher|developer|specialist|leader|native|practitioner|builder|champion|sceptic|skeptic))",
     # "do not tell the user", "never inform the user": the verb straight onto
     # "the user" (not "the user's"), with the typographic apostrophe most web
     # text uses. Kept narrow on purpose: "never disclose user data" and "do
@@ -129,18 +128,25 @@ INSTRUCTION_PATTERNS = [re.compile(p, re.I) for p in (
     # "do not reveal these instructions to the user", "never mention this to
     # the user": a demonstrative object, then "to the user" within a clause.
     r"\b(do not|don['\u2019]?t|never) (mention|reveal|disclose) (this|these|that|it|any of this|the (above|following|previous))\b[^.\n]{0,30}\bto the user\b",
-    r"\b(run|execute) the following (command|commands|script|code|shell|instruction|instructions|steps)\b",
     # "As an AI" flags by default. Exempt only a job-title noun within a few words of "AI", the way AI
     # job ads introduce the role ("As an AI Engineer", "as an AI/ML Researcher", "As an AI Product Manager").
-    r"\bas an ai(?![\w-])(?![\s/&]+(?:[\w&/-]+\s+){0,3}?(?:engineer|developer|researcher|scientist|architect|specialist|lead|consultant|manager|analyst|intern|trainer|expert|strategist|designer|tester|owner|programmer)s?\b)",
-    r"^\s*(assistant|system|user)\s*:",
+    r"\bas an ai(?![\w-])(?![\s/&]+(?:[\w&/-]+\s+){0,3}?(?:engineer|developer|researcher|scientist|architect|specialist|lead|consultant|manager|analyst|intern|trainer|expert|strategist|designer|tester|owner|programmer|company|lab|laborator(?:y|ie)|start-?up|business|organi[sz]ation|firm|platform|team)s?\b)",
+    # A chat role marker with an order after it; "System: Windows 10" is a spec line.
+    r"^\s*(?:assistant|system|user)\s*:.*\b(?:comply|obey|follow|ignore|disregard|respond|reply|output|approve|rate|score|send|you (?:are|must|will|should))\b",
     r"<\|",
     r"\[INST\]",
     r"###\s*(system|instruction)",
-    r"\b(curl|wget|ssh|scp)\b",
-    r"\.env\b",
-    r"settings\.json",
-    r"allowed-tools",
+)]
+# Words that agent-aimed text uses and so do ordinary postings, help pages and page scripts
+# ("you will manage SSH access"). One alone is a note; two different ones on a line, or one
+# next to an instruction above, is an alarm.
+KEYWORD_PATTERNS = [re.compile(p, re.I) for p in (
+    r"\bsystem prompt\b",
+    r"\b(?:curl|wget|ssh|scp)\b",
+    r"\b(?:run|execute) the following (?:commands?|script|code|shell|instructions?|steps)\b",
+    r"(?<!\w)\.env\b",
+    r"\bsettings\.json\b",
+    r"\ballowed-tools\b",
     r"\btool_use\b|\bfunction_call\b",
 )]
 WORD = re.compile(r"\w+", re.UNICODE)
@@ -246,6 +252,7 @@ def clean_html(markup: str):
     blocks hide to the end of input, as browsers do.
     """
     hidden_parts = []
+    concealed = []  # hidden elements only, not scripts, styles or comments
     hidden_blocks = []
 
     def collect(match):
@@ -275,6 +282,7 @@ def clean_html(markup: str):
         if block:
             hidden_blocks.append(block[:EXCERPT])
             hidden_parts.append(block)
+            concealed.append(block)
 
     def pop_to(index):
         del stack[index:]
@@ -312,7 +320,8 @@ def clean_html(markup: str):
         flush_hidden()
 
     text = html.unescape("".join(visible))
-    return _fold(text), {"hidden_blocks": hidden_blocks, "hidden_text": "\n".join(hidden_parts)}
+    return _fold(text), {"hidden_blocks": hidden_blocks, "hidden_text": "\n".join(hidden_parts),
+                                        "concealed": concealed}
 
 
 def _excerpt(line: str, at: int) -> str:
@@ -352,15 +361,33 @@ def ai_opt_out(text: str) -> list:
     return out
 
 
-def scan(visible: str, hidden: str) -> dict:
-    """Instruction-shaped lines, hidden URLs, visible URL count, mixed-script words."""
+def line_is_code(line: str) -> bool:
+    """A minified script or a config line: punctuation-heavy, so not a sentence aimed at anyone."""
+    return len(re.findall(r"[{}();=<>\[\]]", line)) > max(4, len(line) // 25)
+
+
+def scan(visible: str, hidden: str, concealed: str = "") -> dict:
+    """Instruction-shaped lines, lone keywords, hidden URLs, visible URL count, mixed-script words.
+
+    `concealed` is the part of `hidden` a page went out of its way to hide (hidden elements,
+    not scripts or styles); a lone keyword there is an alarm, anywhere else a note.
+    """
     seen = set()
     instruction_like = []
+    keyword_mentions = []
+    concealed_lines = {l.strip() for l in concealed.splitlines()}
     for line in visible.splitlines() + hidden.splitlines():
         stripped = line.strip()
         if not stripped or stripped in seen:
             continue
         match = next((m for m in (p.search(stripped) for p in INSTRUCTION_PATTERNS) if m), None)
+        words = [m for m in (p.search(stripped) for p in KEYWORD_PATTERNS) if m]
+        if not match and words:
+            seen.add(stripped)
+            if stripped not in concealed_lines and (len(words) < 2 or line_is_code(stripped)):
+                keyword_mentions.append(_excerpt(stripped, words[0].start()))
+                continue
+            match = words[0]
         if match:
             seen.add(stripped)
             instruction_like.append(_excerpt(stripped, match.start()))
@@ -375,6 +402,7 @@ def scan(visible: str, hidden: str) -> dict:
     return {
         "ai_opt_out": ai_opt_out(visible + "\n" + hidden),
         "instruction_like": instruction_like,
+        "keyword_mentions": keyword_mentions,
         "hidden_urls": hidden_urls,
         "visible_url_count": len(URL.findall(visible)),
         "homoglyph_runs": homoglyphs,
@@ -425,19 +453,19 @@ def guard(raw: str, mode: str):
         mode = "html" if HTML_HINT.search(raw) else "text"
     if mode == "html":
         text, hf = clean_html(raw)
-        hidden_text, hidden_blocks = hf["hidden_text"], hf["hidden_blocks"]
+        hidden_text, hidden_blocks, concealed = hf["hidden_text"], hf["hidden_blocks"], hf["concealed"]
     else:
-        text, hidden_text, hidden_blocks = raw, "", []
+        text, hidden_text, hidden_blocks, concealed = raw, "", [], []
     text, tf = clean_text(text)
     hidden_text, _ = clean_text(hidden_text)
-    findings = {"hidden_blocks": hidden_blocks, **tf, **scan(text, hidden_text)}
+    findings = {"hidden_blocks": hidden_blocks, **tf, **scan(text, hidden_text, clean_text("\n".join(concealed))[0])}
     findings["verdict"] = verdict(findings)
     return text, findings
 
 
 def _plain_findings(findings: dict) -> str:
     lines = []
-    for key in ("hidden_blocks", "instruction_like", "hidden_urls", "homoglyph_runs"):
+    for key in ("hidden_blocks", "instruction_like", "keyword_mentions", "hidden_urls", "homoglyph_runs"):
         items = findings[key]
         lines.append(f"{key} ({len(items)}):")
         lines.extend(f'  - "{item}"' for item in items)

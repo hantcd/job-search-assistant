@@ -199,6 +199,10 @@ def main(argv=None):
         print(json.dumps({"found": found, "skip": skip}, indent=1, ensure_ascii=False))
         return 1 if skip else 0
     for k, items in found.items():
+        if k == "YEARS_FIT":
+            for it in items:
+                print("%-12s asks %d+, the person has %g: %s" % (k, it["need"], it["have"], it["verdict"]))
+            continue
         for it in items:
             tag = " (looks like a bio, not a requirement)" if it.get("bio") else ""
             if k == "ELIGIBILITY":
