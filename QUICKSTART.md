@@ -25,6 +25,31 @@ Job ad:
 [paste the job ad here]
 ```
 
+## No CV, or no idea what job you want?
+
+You need to be 18 or over to use Claude. Paste this into a new chat instead,
+with nothing attached. Tap the microphone and talk; rambling is fine.
+
+```text
+Help me work out what kind of work might suit me. I may not have a CV. Go one step at a time and wait for me after each question.
+
+1. Ask me 6-8 questions, one at a time: what I lose track of time doing, what people ask me to help with, what I'd never do again, and what must be true about money, place and hours. School, clubs, caring for someone and casual work all count. If I say "I don't know", give me two examples to react to.
+2. Read back what you heard in 3-4 sentences starting "You said...", and let me correct it. Don't give me a personality type.
+3. Show me 5 kinds of work: one safe, one that's a stretch and one I wouldn't expect. For each: why, in my own words; how people get in; a normal day; the hard part; and pay and demand in my country, looked up now, with a link and a date. If you can't find a figure, say so. Don't promise me anything.
+4. Ask which 2 I'd like to try. For each, give me one real person type to talk to with a 3-line message I can send, and one small task I can try this week.
+5. End with a one-page summary I can take to a careers adviser, leaving out anything private.
+
+Don't choose for me, and don't send anything.
+```
+
+A free careers adviser is worth an hour as well: your school or college's
+service, or in Ireland [CareersPortal](https://careersportal.ie) and Citizens
+Information (0818 07 4000), and in England the
+[National Careers Service](https://nationalcareers.service.gov.uk)
+(0800 100 900).
+
+## About the score
+
 The score is an estimate to guide your edits, not the employer's real
 screening result. Read every line before you use it: you know what's true
 about you.

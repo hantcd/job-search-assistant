@@ -12,10 +12,11 @@ Each question gets one of:
   STORY      something that happened to the person ("your most memorable cold call"). Never drafted from
              nothing: use the saved story that fits (--bank's story_grid), or ask for it in a five-minute
              interview, once, and save it
-  YOU        only the person answers: eligibility and sponsorship, salary history,
+  YOU        only the person answers: the right to work and sponsorship, salary history,
              expected pay (Claude may suggest a market-based range), diversity and
-             equality questions, health, criminal record, age or date of birth,
-             references' contact details, legal declarations and consent boxes
+             equality questions, health and adjustments, criminal record, age or date
+             of birth, references' contact details, ID and bank numbers, legal
+             declarations and consent boxes
   SKIP-PASSWORD  never typed by Claude: the person logs in themselves
 
 Consent questions get a note: a marketing or talent-pool consent (sharing your
@@ -52,23 +53,57 @@ import json
 import re
 import sys
 
+# Only the person answers these, and a saved answer is never reused for them: the right answer
+# depends on the country, the job and the day.
+ELIGIBILITY = (r"right to (?:live|work)|work(?:ing)? (?:permit|authori[sz]ation|permission|rights|visa)|visa|sponsor|"
+               r"stamp ?\d|eligib|(?:authori[sz]ed|entitled|permitted|allowed|permission) to (?:\w+ and )?(?:legally )?work|"
+               r"legally (?:work|able|allowed|permitted|entitled)|citizen|nationality|immigration|"
+               r"(?:employment|residence|residency|skills) permit|settled status|security clearance")
+DIVERSITY = (r"gender|\bsex\b|pronoun|ethnic|\brac(?:e|ial)\b|hispanic|latin[oax]\b|religio|belief|sexual orientation|"
+             r"sexuality|lgbt|transgender|disab|neurodiver|marital|civil (?:status|partner)|family status|traveller|"
+             r"veteran|\bage\b|how old|(?:over|under|at least) (?:16|18|21)\b|date of birth|\bdob\b|pregnan|"
+             r"caring responsib|carer|socio-?economic")
+HEALTH = (r"health|medical|criminal|convict|offence|garda vett|background check|\bdbs\b|"
+          r"reasonable adjustment|adjustments? (?:for|to|during)|(?:need|require|request)\w* .{0,30}(?:accommodation|adjustment)")
+DECLARATION = (r"i (?:agree|consent|confirm|declare|certify|understand|accept|authori[sz]e)\b|\bconsent\b|opt[- ](?:in|out)|"
+               r"terms and conditions|privacy (?:notice|policy)|declaration|signature|by submitting|acknowledg|"
+               r"data (?:protection|transfer|processing)|gdpr|export control|sanction|embargo|"
+               r"previously (?:worked|been employed)|worked for .* before|non-?(?:compete|solicit)|restrictive covenant|"
+               r"agreement with (?:your|a|any) (?:current|former|previous)|"
+               r"conflicts? of interest|(?:dismissed|fired|terminated) from|"
+               r"(?:relative|family member|relation)s?\b.{0,40}(?:work|employ)")
+IDENTITY = (r"\bpps\b|national insurance|social security|\bssn\b|passport|driving licen[cs]e number|tax (?:number|id)|"
+            r"bank (?:account|details)|\biban\b")
+MARKETING = (r"(?:receive|subscribe|opt|agree|consent|like to|send (?:me|you))\b.{0,60}marketing|"
+             r"marketing (?:consent|communications?|e-?mails?|preferences|purposes)|newsletter|talent (?:community|pool)|(?:email|contact|notify) me about|"
+             r"future (?:job |roles|opportunities|openings|vacancies)")
+PAY = (r"salar|remunerat|compensation|\bpay (?:expect|require|range|rate)|(?:expected|desired|current|minimum|target) pay|"
+       r"(?:current|expected|desired) (?:package|base|ote)\b|\bote\b|(?:day|hourly|daily) rate")
+CREDENTIALS = (r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|\bdid you graduate\b|"
+               r"have you graduated|highest (?:level of )?(?:education|qualification)|driving licen[cs]e|driver'?s licen[cs]e")
+AI_USE = (r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|"
+          r"\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b")
+STORY = (r"a time (?:when|you|that)|most memorable|proudest|example of (?:a|when|how you|something you)|"
+         r"(?:frustrated|angry|difficult) (?:customer|client|colleague)|best (?:month|quarter|deal)|"
+         r"biggest (?:win|failure|mistake|achievement)|"
+         r"tell us about (?:a|an|something) (?:\w+ ){0,3}(?:you|achievement|deal|project)")
+PAST_PAY = r"(?:current|previous|past|last|present|history).{0,20}(?:salar|pay\b|compensation|package|base\b|ote\b)|salary history"
+
 RULES = [
     ("SKIP-PASSWORD", r"password|passcode|security question|one-time code|otp\b|verification code"),
-    ("YOU", r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b"),
-    ("YOU", r"agreement with (?:your|a|any) (?:current|former|previous)|non-?compete|non-?solicit|restrictive covenant|conflicts? of interest"),
-    ("YOU", r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|\bdid you graduate\b|have you graduated|highest (?:level of )?(?:education|qualification)"),
-    ("YOU", r"driving licen[cs]e|driver'?s licen[cs]e"),
-    ("YOU", r"right to work|work permit|visa|sponsor|stamp \d|eligib|authori[sz]ed to work|citizenship|nationality"),
-    ("YOU", r"current salary|salary history|previous salary|past salary|current (?:pay|compensation|package)|last salary"),
-    ("YOU", r"expected salary|salary expectation|desired (?:salary|pay)|compensation expectation|expected pay"),
-    ("YOU", r"gender|\bsex\b|pronoun|ethnic|\brace\b|religio|belief|sexual orientation|disabilit|marital|civil status|family status|traveller|veteran|\bage\b|how old|date of birth|\bdob\b|pregnan"),
-    ("YOU", r"health|medical|criminal|conviction|offence|garda vett|background check consent"),
-    ("YOU", r"i (?:agree|consent|confirm|declare|certify)|\bconsent\b|opt[- ](?:in|out)|terms and conditions|privacy (?:notice|policy)|declaration|signature"),
-    ("YOU", r"referee|reference (?:name|email|phone|contact)"),
-    ("YOU", r"marketing|newsletter|talent (?:community|pool)|(?:email|contact|notify) me about|future (?:job |roles|opportunities|openings|vacancies)"),
-    ("YOU", r"export control|sanction|embargo|previously (?:worked|been employed)|worked for .* before"),
-    ("YOU", r"acknowledg|data (?:protection|transfer|processing)|gdpr"),
-    ("STORY", r"a time (?:when|you|that)|most memorable|proudest|example of (?:a|when|how you|something you)|(?:frustrated|angry|difficult) (?:customer|client|colleague)|best (?:month|quarter|deal)|biggest (?:win|failure|mistake|achievement)|tell us about (?:a|an|something) (?:\w+ ){0,3}(?:you|achievement|deal|project)"),
+    # Something that happened to them is a story, even when it mentions health, pay or disability.
+    ("STORY", STORY),
+    ("DRAFT", r"^(?:please )?(?:describe|tell us about) your (?:\w+ ){0,2}experience"),
+    ("YOU", AI_USE),
+    ("YOU", ELIGIBILITY),
+    ("YOU", PAY + "|" + PAST_PAY),
+    ("YOU", DIVERSITY),
+    ("YOU", HEALTH),
+    ("YOU", DECLARATION),
+    ("YOU", CREDENTIALS),
+    ("YOU", IDENTITY),
+    ("YOU", r"referee|reference(?:'s|s')? (?:name|email|phone|contact)"),
+    ("YOU", MARKETING),
     ("DRAFT", r"why (?:do you|are you|this)|tell us|describe|cover letter|motivation|what interests|additional information|anything else|example of|a time when|competenc"),
     ("FILL", r"how did you hear|hear about (?:this|us)|(?:current|most recent|previous) (?:company|employer)|name|email|phone|mobile|address|city|location|linkedin|github|portfolio|website|degree|university|college|school|graduat|qualification|employer|job title|start date|notice period|availability|relocat|language|years of experience|cv|resume|résumé"),
 ]
@@ -79,6 +114,11 @@ NOTES = [
      "consent beyond this application: not a condition; the privacy-preserving answer is fine"),
     (r"record(?:ed|ing)? (?:the |your )?interview|interview.{0,20}record", "interview recording: the person's choice"),
 ]
+
+
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
 
 
 def note(label):
@@ -104,73 +144,99 @@ def classify(label):
     return "DRAFT"
 
 
-NEVER_BANK = re.compile(r"eligib|authori[sz]ed|sponsor|visa|citizenship|consent|declar|confirm|certify|agree|"
-                        r"gender|ethnic|disabilit|health|criminal|conviction|religio|orientation|age\b|birth",
-                        re.I)
+NEVER_BANK = re.compile("|".join((ELIGIBILITY, DIVERSITY, HEALTH, DECLARATION, IDENTITY, MARKETING, PAST_PAY,
+                                  r"declar|confirm|certify|agree|referee|reference")), re.I)
+
+# Words that make a question about someone or something else: a saved 'Name' is never the answer to
+# 'Current company name', nor 'Email' to 'Manager's email'.
+OTHERS = set("""company employer employers organisation organization business manager supervisor referrer referred
+referral reference references recruiter emergency relative relatives friend spouse partner parent guardian school
+university college institution user username account preferred former previous before middle maiden team colleague
+employee""".split())
 
 
 def bank_answer(label, bank):
+    """A saved answer to the same question, or None. Never for eligibility, declarations, health, diversity or IDs."""
     if NEVER_BANK.search(label or ""):
         return None
     stop = {"what", "are", "your", "the", "you", "for", "this", "role", "job", "have", "with", "does", "did", "how",
-            "please", "state", "give", "our", "any", "would", "will", "can"}
+            "please", "state", "give", "our", "any", "would", "will", "can", "about", "and", "current"}
     words = set(re.findall(r"[a-z]{3,}", (label or "").lower())) - stop
     best, score = None, 0
     for row in bank or []:
-        if not row.get("reuse"):
+        saved = str(row.get("question") or "")
+        if not row.get("reuse") or NEVER_BANK.search(saved):
             continue
-        q = set(re.findall(r"[a-z]{3,}", str(row.get("question", "")).lower())) - stop
-        overlap = len(words & q) / float(len(q) or 1)
+        q = set(re.findall(r"[a-z]{3,}", saved.lower())) - stop
+        if (words ^ q) & OTHERS:
+            continue
+        overlap = min(len(words & q) / float(len(q) or 1), 2 * len(words & q) / float(len(words) or 1))
         if overlap > score:
             best, score = row, overlap
     return best if score >= 0.6 else None
 
 
+# Each topic is one question with one answer. "Have the right to work" and "need sponsorship" have
+# opposite answers, so they are two topics, and a question that asks both goes to the person.
+SPONSOR = r"sponsor|(?:need|require|obtain)\w*\b.{0,30}\b(?:visa|work permit)|visa support"
 STANDING = {
-    "right to work": r"right to work|work permit|authori[sz]ed to work|eligible to work|visa|sponsor",
+    "right to work": r"right to (?:live and )?work|(?:authori[sz]ed|eligible|entitled|permitted|allowed|permission) to "
+                     r"(?:legally )?work|legally (?:able|allowed|permitted|entitled) to work",
+    "sponsorship": SPONSOR,
     "notice": r"notice period|when (?:can|could) you start|start date|earliest start",
     "relocation": r"relocat|willing to move",
     "licence": r"driving licen[cs]e|driver'?s licen[cs]e",
-    "education": r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|did you graduate|have you graduated|highest (?:level of )?(?:education|qualification)",
+    "education": r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|did you graduate|have you graduated",
+    "highest education": r"highest (?:level of )?(?:education|qualification)",
     "pay": r"(?:expected|desired) (?:salary|pay|compensation)|(?:salary|compensation|pay) expectation",
-    "marketing consent": r"marketing|newsletter|talent (?:community|pool)|future (?:roles|opportunities|openings|vacancies)",
-    "privacy notice": r"privacy (?:notice|policy)|data (?:protection|processing)|gdpr",
+    "marketing consent": r"\b(?:receive|send|subscribe|opt|agree|consent|join|like to|keep|contact)\b.{0,60}(?:marketing|newsletter|"
+                         r"talent (?:community|pool)|future (?:roles|opportunities|openings|vacancies))",
+    "privacy notice": r"(?:accept|agree|read|consent|acknowledge)\b.{0,60}(?:privacy (?:notice|policy)|data (?:protection|processing)|gdpr)",
     "recording": r"record(?:ed|ing)?\b.{0,30}interview|interview.{0,20}record",
     "diversity": r"gender|\bsex\b|pronoun|ethnic|\brace\b|sexual orientation|disabilit|veteran|religio|traveller",
-    "ai use": r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b",
+    "ai use": AI_USE,
     "video": r"(?:record|send|submit|provide|share|upload|link to).{0,30}\b(?:video|loom)\b",
 }
 NEVER_STANDS = re.compile(r"criminal|conviction|offence|garda vett|medical|\bhealth\b|i (?:certify|declare|confirm)|declaration|"
-                          r"signature|date of birth|\bage\b", re.I)
-COUNTRY = re.compile(r"\b(uk|united kingdom|us|usa|united states|eu|european union|ireland|canada|australia|germany|france|"
+                          r"signature|date of birth|\bage\b|\b(?:describe|explain|why|tell us|experience)\b", re.I)
+PER_COUNTRY = ("right to work", "sponsorship")
+COUNTRY = re.compile(r"\b(uk|united kingdom|usa|united states|eu|european union|ireland|canada|australia|germany|france|"
                      r"netherlands|spain|switzerland|singapore|india)\b", re.I)
 SAME = {"united kingdom": "uk", "usa": "us", "united states": "us", "european union": "eu"}
 IN_EU = {"ireland", "germany", "france", "netherlands", "spain"}
+DECLINES = re.compile(r"prefer not|rather not|not to (?:say|answer|disclose)|decline|don['\u2019]?t wish", re.I)
+
+
+def countries(text):
+    """The countries a question names. 'US' counts only in capitals: 'work for us' names none."""
+    return ({SAME.get(x.lower(), x.lower()) for x in COUNTRY.findall(text or "")}
+            | ({"us"} if re.search(r"\bUS\b|\bU\.S\.", text or "") else set()))
 
 
 def standing_answer(label, rows, today):
     """The person's settled answer for this question, or None."""
-    low = (label or "").lower()
-    if NEVER_STANDS.search(low):
-        return None
-    for topic, rx in STANDING.items():
-        if not re.search(rx, low):
+    label = label or ""
+    topics = [t for t, rx in STANDING.items() if re.search(rx, label, re.I)]
+    if len(topics) != 1 or NEVER_STANDS.search(label):
+        return None  # nothing settled, or two questions in one
+    topic = topics[0]
+    for r in rows or []:
+        if str(r.get("topic", "")).lower() != topic or not str(r.get("answer") or "").strip():
             continue
-        for r in rows or []:
-            if str(r.get("topic", "")).lower() != topic or not str(r.get("answer") or "").strip():
-                continue
-            try:
-                age = (today - datetime.date.fromisoformat(str(r.get("confirmed"))[:10])).days
-            except ValueError:
-                continue
-            if not 0 <= age <= 180:
-                continue
-            if topic == "right to work":
-                scope = {SAME.get(x.strip().lower(), x.strip().lower()) for x in r.get("scope") or []}
-                asked = {SAME.get(x.lower(), x.lower()) for x in COUNTRY.findall(low)}
-                if not asked or not all(c in scope or ("eu" in scope and c in IN_EU) for c in asked):
-                    continue  # no country named, or one it doesn't cover: the person answers
-            return r
+        try:
+            age = (today - datetime.date.fromisoformat(str(r.get("confirmed"))[:10])).days
+        except ValueError:
+            continue
+        if not 0 <= age <= 180:
+            continue
+        if topic == "diversity" and not DECLINES.search(str(r["answer"])):
+            continue  # one answer can't fit gender, race and disability, unless it's "prefer not to say"
+        if topic in PER_COUNTRY:
+            scope = {SAME.get(x.strip().lower(), x.strip().lower()) for x in r.get("scope") or []}
+            asked = countries(label)
+            if not asked or not all(c in scope or ("eu" in scope and c in IN_EU) for c in asked):
+                continue  # no country named, or one it doesn't cover: the person answers
+        return r
     return None
 
 
@@ -191,7 +257,7 @@ def main(argv=None):
     p.add_argument("filled", nargs="?")
     p.add_argument("--bank", help="the job list (its answers_bank table)")
     a = p.parse_args(argv)
-    joblist = json.load(open(a.bank, encoding="utf-8")) if a.bank else {}
+    joblist = json.load(open(a.bank, encoding="utf-8"), object_hook=filled) if a.bank else {}
     bank, today = joblist.get("answers_bank", []), datetime.date.today()
     if a.form == "lengths":
         bad = lengths(json.load(open(a.filled, encoding="utf-8")))
@@ -205,7 +271,7 @@ def main(argv=None):
         label = q if isinstance(q, str) else q.get("label", "")
         req = (not isinstance(q, str)) and bool(q.get("required"))
         kind = classify(label)
-        fixed = standing_answer(label, joblist.get("standing_answers"), today) if kind in ("YOU", "FILL", "DRAFT") else None
+        fixed = standing_answer(label, joblist.get("standing_answers"), today) if kind in ("YOU", "FILL") else None
         if fixed:
             print("%-13s %s  [settled %s: %s]" % ("STANDING", label, fixed["confirmed"], fixed["answer"]))
             continue

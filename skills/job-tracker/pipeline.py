@@ -34,13 +34,13 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import urllib.parse
 
 DEFAULT_FILE = os.path.join("jobsearch", "pipeline.json")
 
 STATUSES = ("new", "open", "applied", "screen", "interview", "offer", "accepted",
             "rejected", "withdrawn", "closed", "ignored")
-ACTIVE = ("new", "open", "applied", "screen", "interview", "offer")
 APPLIED_OR_LATER = ("applied", "screen", "interview", "offer", "accepted", "rejected", "withdrawn")
 LEGITIMACY = ("HIGH CONFIDENCE", "PROCEED WITH CAUTION", "SUSPICIOUS", "")
 CONFIDENCE = ("HIGH", "MEDIUM", "LOW", "")
@@ -58,15 +58,26 @@ TEAM_WINDOW = 14
 REJECTION_WINDOW = 180  # days a rejection at a company is worth a warning before writing to its recruiters
 TABLES = ("jobs", "applications", "contacts", "outreach", "run_log", "email_log")
 # Free-form tables the skills also keep (checked only for being lists):
-OTHER_TABLES = ("hidden", "form_notes", "approvals", "today", "sessions", "answers_bank", "companies", "events", "offers", "feedback", "story_grid",
+OTHER_TABLES = ("hidden", "job_sites", "form_notes", "approvals", "today", "sessions", "answers_bank", "companies", "events", "offers", "feedback", "story_grid",
                 "keyword_bank", "watched", "network", "signals", "reddit", "linkedin_ids",
                 "question_bank", "updates", "tasks", "receipts", "standing_answers", "proof")
+
+# Fields that must have one shape, or every report that reads them stops.
+SHAPES = {"jobs": {"interviews": list, "other_links": list, "company": str, "title": str},
+          "applications": {"contacts": list, "screening_weights": dict},
+          "contacts": {"email": str, "name": str}, "outreach": {"messages": list}, "run_log": {"coverage": dict}}
+ROWS = ("interviews", "messages")
 
 STALE_DAYS = 28  # 'stale' after 4 weeks with no news
 LIFETIME_CAP = 2  # applications to one company, ever, unless the person raises it
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
 
 
 class PipelineError(Exception):
@@ -102,11 +113,19 @@ def slug(*parts):
     return s or "item"
 
 
+def fold(s):
+    """Lower case, accents off, '&' as 'and', any alphabet kept: 'Nestlé' = 'Nestle', and '楽天' is still a name."""
+    s = unicodedata.normalize("NFKD", str(s or "")).casefold()
+    s = re.sub("[\u0300-\u036f'\u2019]", "", s).replace("&", " and ")
+    s = s.translate({0xf8: "o", 0x142: "l", 0x111: "d", 0xe6: "ae", 0x153: "oe"})
+    return " ".join(re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s)).split())
+
+
 def norm(s):
     """Loose form of a company or title for duplicate checks."""
-    s = re.sub(r"\(.*?\)", " ", str(s or "").lower())
-    s = re.sub(r"\b(ltd|limited|inc|plc|llc|gmbh|dac|teoranta)\b", " ", s)
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    whole = fold(s)
+    short = fold(re.sub(r"\(.*?\)", " ", str(s or "")))
+    return " ".join(re.sub(r"\b(ltd|limited|inc|plc|llc|gmbh|dac|teoranta)\b", " ", short).split()) or whole
 
 
 def submitted_dates(data):
@@ -141,7 +160,7 @@ def load(path, must_exist=True):
         return empty()
     try:
         with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
+            data = json.load(fh, object_hook=filled)
     except json.JSONDecodeError as e:
         raise PipelineError("%s is not valid JSON: %s" % (path, e))
     if not isinstance(data, dict):
@@ -171,6 +190,17 @@ def validate(data):
     for k in TABLES + OTHER_TABLES:
         if k in data and not isinstance(data[k], list):
             errors.append("%s must be a list" % k)
+    for k in TABLES:
+        errors += ["%s[%d] must be a row of named fields" % (k, i) for i, r in enumerate(data.get(k) or [])
+                   if not isinstance(r, dict)]
+    if errors:
+        return errors, warnings
+    for k, i, r in ((k, i, r) for k in TABLES for i, r in enumerate(data.get(k) or [])):
+        for f, kind in SHAPES.get(k, {}).items():
+            v = r.get(f)
+            if v not in (None, "") and not (isinstance(v, kind) and (f not in ROWS or all(isinstance(x, dict) for x in v))):
+                errors.append("%s[%d].%s must be %s, got %r" % (k, i, f, "a list of rows" if f in ROWS else
+                              {list: "a list", dict: "named values", str: "text"}[kind], v))
     if errors:
         return errors, warnings
 
@@ -322,7 +352,7 @@ def find_duplicate(data, company, title, url=None, ref=None):
             return j
         if url and (j.get("url") == url or url in (j.get("other_links") or [])):
             return j
-        if norm(j.get("company")) == norm(company) and norm(j.get("title")) == norm(title) \
+        if norm(company) and norm(j.get("company")) == norm(company) and norm(j.get("title")) == norm(title) \
                 and j.get("status") not in ("closed", "rejected", "withdrawn", "ignored") \
                 and not variants(j, {"title": title, "url": url}):
             return j
@@ -380,7 +410,7 @@ def rejected_on(data, job):
     return last_activity(data, job)
 
 
-def contact_check(data, contact_id, today, job_id=None):
+def contact_check(data, contact_id, today, job_id=None, own=()):
     """Run before drafting or sending anything to one person.
 
     Returns (verdict, reasons): STOP (never contact), CHECK (tell the person each
@@ -394,6 +424,9 @@ def contact_check(data, contact_id, today, job_id=None):
     stop, check = [], []
     if c.get("do_not_contact"):
         stop.append("%s asked not to be contacted: never again, on any channel" % name)
+    if works_at(company, own):
+        check.append("%s works where the person works now, or in the same group: a message about jobs could tell their "
+                     "employer they're looking. Only if they trust this person with that" % name)
     if not c.get("employer_checked"):
         check.append("UNVERIFIED: search results go out of date. Open %s's profile and check they still work at %s"
                      % (name, company or "this company"))
@@ -593,7 +626,21 @@ def read_exclusions(path):
     prose = "\n".join(x.group(1) for x in re.finditer(r"^#+[^\n]*\bexclu\w*[^\n]*\n(.*?)(?=^#|\Z)", text,
                                                       re.S | re.M | re.I))
     return {"companies": rules.get("exclude_companies") or [], "industries": rules.get("exclude_industries") or [],
+            "own": own_employer(prefs),
             "prose": prose, "set_up": "exclude_companies" in rules or "exclude_industries" in rules}
+
+
+def own_employer(prefs):
+    """The person's current employer and its group, from current_job {employer, group: [...]}. Nothing goes there."""
+    cur = prefs.get("current_job") if isinstance(prefs.get("current_job"), dict) else {}
+    group = cur.get("group") or []
+    return [str(c) for c in [cur.get("employer")] + (group if isinstance(group, list) else [group]) if norm(c)]
+
+
+def works_at(company, own):
+    """The company is the person's own employer or in its group ('Acme Ireland' and 'Acme' match 'Acme Ltd')."""
+    co = norm(company)
+    return bool(co) and any((co + " ").startswith(norm(c) + " ") or (norm(c) + " ").startswith(co + " ") for c in own)
 
 
 def excluded(data, job, rules):
@@ -604,9 +651,17 @@ def excluded(data, job, rules):
     row = next((c for c in data.get("companies") or [] if norm(c.get("company") or c.get("name")) == co), {})
     if row.get("excluded"):
         block.append("%s is marked excluded in the companies table" % job.get("company"))
+    if works_at(job.get("company"), rules.get("own", [])):
+        block.append("%s is where the person works now, or part of the same group: an application there isn't private"
+                     % job.get("company"))
+    if rules.get("own") and job.get("route") == "agency":
+        ask.append("an agency holds this one: ask which company it is, and that the CV goes nowhere without the "
+                   "person's yes, so it can't land at their own employer")
     for c in rules.get("companies", []):
         if norm(c) and (co + " ").startswith(norm(c) + " "):
             block.append("%s is on the excluded companies list" % job.get("company"))
+        elif co and norm(c).startswith(co + " "):
+            ask.append("the excluded companies list has %s: check this isn't the same company" % c)
     kind = " %s " % spell(" ".join(str(x or "") for x in (job.get("industry"), row.get("industry"),
                                                          job.get("company"), job.get("title"))))
     notes = " %s " % spell("%s %s" % (job.get("notes") or "", row.get("notes") or ""))
@@ -634,11 +689,21 @@ def can_apply(data, job_id, today, cap=LIFETIME_CAP, exclusions=None):
                                            and j.get("status") != "withdrawn")
     co = norm(job.get("company"))
     others = [j for j in data["jobs"] if j.get("id") != job_id]
-    same = [j for j in others if norm(j.get("company")) == co]
+    same = [j for j in others if co and norm(j.get("company")) == co]
     applied = [j for j in same if was_sent(j)]
     block, ask = excluded(data, job, exclusions or {})
-    if was_sent(job) or job.get("status") in APPLIED_OR_LATER:
+    if job.get("status") == "withdrawn" and not was_sent(job):
+        ask.append("this job was withdrawn before applying: check it's wanted again")
+    elif was_sent(job):
         block.append("already applied to this role on %s" % (when(job) or "a date nobody recorded"))
+    if not co:
+        ask.append("this job has no company name, so the limits per company couldn't be checked")
+    if job.get("status", "new") not in STATUSES:
+        block.append("unknown status %r: fix the row first (pipeline.py validate)" % job.get("status"))
+    elif job.get("status") in ("closed", "ignored"):
+        ask.append("this job is marked %s: check it's open and still wanted" % job["status"])
+    if job.get("legitimacy") == "SUSPICIOUS":
+        ask.append("this job is marked SUSPICIOUS: check it's real before sending any details")
     if len(applied) >= cap:
         block.append("%d application(s) to %s already; the cap is %d per company (raise it only if the person says so)"
                      % (len(applied), job.get("company"), cap))
@@ -648,7 +713,7 @@ def can_apply(data, job_id, today, cap=LIFETIME_CAP, exclusions=None):
     for j in others:
         if not was_sent(j):
             continue
-        same_co = norm(j.get("company")) == co
+        same_co = bool(co) and norm(j.get("company")) == co
         same_title = same_co and norm(j.get("title")) == norm(job.get("title"))
         same_ref = same_co and job.get("ref") and str(j.get("ref") or "").strip().lower() == str(job["ref"]).strip().lower()
         shared = links & job_links(j)
@@ -794,6 +859,7 @@ def main(argv=None):
     cc = sub.add_parser("contact-check")
     cc.add_argument("contact_id")
     cc.add_argument("--job")
+    cc.add_argument("--prefs", default="PREFERENCES_AND_SCORING.md", help="for the person's current employer")
     cc.add_argument("--today")
     e = sub.add_parser("export")
     e.add_argument("--what", default="jobs", choices=TABLES + OTHER_TABLES)
@@ -845,7 +911,7 @@ def main(argv=None):
         if a.cmd == "stale":
             rows = stale(data, today_from(a.today))
             for j, n in rows:
-                print("STALE %s (%s, %s): no news for %d days" % (j["id"], j["company"], j["title"], n))
+                print("STALE %s (%s, %s): no news for %d days" % (j.get("id"), j.get("company"), j.get("title"), n))
             if not rows:
                 print("nothing stale")
             return 0
@@ -897,7 +963,8 @@ def main(argv=None):
             print("%s %s the apply list" % (a.job_id, "added to" if a.action == "add" else "removed from"))
             return 0
         if a.cmd == "contact-check":
-            verdict, reasons = contact_check(data, a.contact_id, today_from(a.today), a.job)
+            own = read_exclusions(a.prefs)["own"] if os.path.exists(a.prefs) else ()
+            verdict, reasons = contact_check(data, a.contact_id, today_from(a.today), a.job, own)
             print(verdict)
             for r in reasons:
                 print("  - " + r)

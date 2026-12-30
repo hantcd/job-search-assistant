@@ -18,7 +18,8 @@ fill   opens the form in a visible browser on the person's computer, fills it
 answers.json: [{"label": "First name", "answer": "Aoife"}, ...]. An answer to a
 YOU question (eligibility, sponsorship, salary, diversity, health, declarations:
 see answers.py) is filled only if the row says "from_person": true, meaning the
-person gave that exact answer. Questions with no answer are left empty.
+person gave that exact answer, and only to the same question word for word.
+Questions with no answer, or only an unsure match, are left empty.
 
 Custom drop-downs (Greenhouse's newer forms, Ashby) are filled by typing to
 filter and clicking the matching option; a file field labelled only 'Attach'
@@ -115,7 +116,8 @@ COLLECT = r"""
 
 CAPTCHA = re.compile(r"recaptcha|hcaptcha|turnstile|challenges\.cloudflare|captcha", re.I)
 FILE_CV = re.compile(r"resume|résumé|\bcv\b|curriculum", re.I)
-FILE_LETTER = re.compile(r"cover", re.I)
+FILE_LETTER = re.compile(r"cover|motivation", re.I)
+FILE_ANY = re.compile(r"^\W*(?:attach|upload|choose|browse|add|drop)?\W*(?:a |your )?(?:file|document|attachment)?s?\W*$", re.I)
 YES = re.compile(r"^(yes|true|y|1|checked|agree)$", re.I)
 
 
@@ -126,9 +128,24 @@ def norm(s):
 FULL_NAME = {"name", "full name", "your name", "full legal name", "legal name", "candidate name"}
 
 
+EXTRA_WORDS = 3  # a label with more words than this beyond the answer's own is a different question
+
+
+def same_question(a, b):
+    """True when one label is the other plus a few harmless words ('Email', 'Email address')."""
+    short, long = sorted((a.split(), b.split()), key=len)
+    if len(" ".join(short)) < 4 or not re.search(r"\b%s\b" % re.escape(" ".join(short)), " ".join(long)):
+        return False
+    extra = list(long)
+    for w in short:
+        extra.remove(w)
+    return len(extra) <= max(EXTRA_WORDS, len(short)) and not (answer_rules.OTHERS | {"contact", "project"}) & set(extra)
+
+
 def match(label, answers):
     """The answer row for this field's label, or None. A single 'Full name' field
-    (Lever, Ashby) takes the first and last name answers joined."""
+    (Lever, Ashby) takes the first and last name answers joined. Only a label that asks the
+    same thing matches; a YOU question needs the exact wording. When unsure, the field stays empty."""
     n = norm(label)
     if not n:
         return None
@@ -140,11 +157,10 @@ def match(label, answers):
     for a in answers:
         if norm(a.get("label")) == n:
             return a
-    for a in answers:
-        al = norm(a.get("label"))
-        if al and (al in n or n in al) and min(len(al), len(n)) >= 4:
-            return a
-    return None
+    if category(label) == "YOU":  # eligibility, salary, diversity, declarations: the exact question only
+        return None
+    near = [a for a in answers if norm(a.get("label")) and same_question(norm(a.get("label")), n)]
+    return near[0] if len({str(a.get("answer")) for a in near}) == 1 else None
 
 
 def category(label):
@@ -200,8 +216,10 @@ def fill(page, answers, cv=None, letter=None):
         if f["type"] != "file":
             continue
         label = f["label"]
-        path = letter if FILE_LETTER.search(label) else cv
-        if path:
+        path = letter if FILE_LETTER.search(label) else cv if FILE_CV.search(label) or FILE_ANY.match(label) else None
+        if path is None and not FILE_LETTER.search(label) and not FILE_CV.search(label) and cv:
+            report.append(("BY HAND", label, "asks for something else, not the CV: attach it by hand"))
+        elif path:
             page.set_input_files(f["sel"], path)
             report.append(("FILLED", label, os.path.basename(path)))
         else:

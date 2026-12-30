@@ -1,6 +1,6 @@
 ---
 name: posting-reader
-description: Reads one job ad already cleaned by job-scout's posting check and returns its facts with exact quotes. Use for every job ad, so the agent that can send, write or browse never reads ad text.
+description: "Reads one job ad already cleaned by job-scout's posting check and returns its facts with exact quotes. Use for every job ad, so the agent that can send, write or browse never reads ad text."
 tools: Read, Grep
 ---
 

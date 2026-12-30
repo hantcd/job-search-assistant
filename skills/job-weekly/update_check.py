@@ -39,15 +39,15 @@ import re
 import sys
 import urllib.request
 
-PACK_VERSION = "4.0.0"
+PACK_VERSION = "4.1.0"
 REPO = "hantcd/job-search-assistant"
 MANIFEST_URL = "https://raw.githubusercontent.com/%s/main/updates.json" % REPO
 ROUTES = ("github-auto", "upload", "skills", "claude-code")
 INSTALL_HOW = {
-    "upload": "Download job-search-assistant-all.zip from github.com/%s, then Customize > Plugins > + Add > "
+    "upload": "Download job-search-assistant-all.zip from github.com/%s, then Plugins > Add > "
               "Upload plugin and pick it (about 2 minutes)." % REPO,
     "skills": "Download the changed skill zips from the dist folder on github.com/%s and upload each under "
-              "Customize > Skills > + Add > Upload skill (about 5 minutes)." % REPO,
+              "Plugins > Add > Upload plugin, one zip at a time (about 5 minutes)." % REPO,
     "claude-code": "Run: claude plugin marketplace update job-search-assistant (about 1 minute).",
     "": "Install it the way you installed the pack (about 2 minutes); see the guide's 'Updating' section.",
 }
@@ -78,6 +78,12 @@ def _bank_from_interviews(data):
 # Each item: id, version, title, helps, needs ('' = nothing from the person), and
 # either 'data' (a job-list change made by `apply`) or 'steps' (what Claude does).
 MIGRATIONS = [
+    {"id": "4.1.0-emailed-codes", "version": "4.1.0",
+     "title": "Codes emailed to confirm an application",
+     "helps": "an application you approved isn't held up waiting for you to copy a code from your email",
+     "needs": "about 10 seconds: choose whether Claude enters them (needs Gmail connected) or you do",
+     "steps": "Ask once, then add 'Emailed codes: Claude enters them' or 'Emailed codes: I enter them' to MASTER_PLAN.md. "
+              "Say that codes checking they're a human (Greenhouse's), texted codes and sign-in codes stay theirs."},
     {"id": "4.0.0-plan-lines", "version": "4.0.0",
      "title": "Your pace: top jobs by day, an optional batch overnight",
      "helps": "2-3 jobs a day done in full, and as many as you choose prepared while you sleep, waiting for your OK",
@@ -94,10 +100,24 @@ MIGRATIONS = [
               "be archived; don't delete it."},
     {"id": "4.0.0-standing-answers", "version": "4.0.0",
      "title": "Answers that forms keep asking for, settled once",
-     "helps": "right to work, notice, relocation, education and the like stop holding applications up",
+     "helps": "right to work, sponsorship, notice, relocation, education and the like stop holding applications up",
      "needs": "about 5 minutes: confirm each answer",
      "steps": "Draft them from PROFILE.md and past applications, confirm each with the person, and save them to "
-              "standing_answers with today's date and, for right to work, the countries covered."},
+              "standing_answers with today's date and, for right to work and sponsorship (two separate answers), the "
+              "countries covered."},
+    {"id": "4.1.0-industry-boards", "version": "4.1.0",
+     "title": "Job boards for your industry",
+     "helps": "fewer, better places to look: up to five boards for your field and country, dropped if they bring nothing",
+     "needs": "about 5 minutes: pick the ones you want and sign up for their email alerts",
+     "steps": "Run job-scout's industry_boards.py pick with their target industries and country, add the ones they "
+              "choose, and give the exact alert to set up on each."},
+    {"id": "4.1.0-more-feeds", "version": "4.1.0",
+     "title": "Four more hiring systems read directly",
+     "helps": "jobs from companies on Workable, Recruitee, Personio and Teamtailor, many of them European",
+     "needs": "about 2 minutes: Settings > Capabilities > Allowed websites, add apply.workable.com, and "
+              "the careers address of each watched company on the other three",
+     "steps": "Run feeds.py detect on the watched companies' job links to see which system each uses, give the exact "
+              "addresses to add, then feeds.py fetch one of each to confirm."},
     {"id": "4.0.0-facts-file", "version": "4.0.0",
      "title": "One facts file with its history",
      "helps": "a fact you corrected can't come back, and you see which applications used the old one",
@@ -155,7 +175,7 @@ MIGRATIONS = [
     {"id": "1.8.0-job-seek", "version": "1.8.0",
      "title": "Jobs from thousands more company career pages",
      "helps": "job-scout also searches Job Seek's free index of employers' own career pages (strong in Europe)",
-     "needs": "1 minute: Customize > Connectors > + > add a custom connector with the address https://jseek.co/mcp",
+     "needs": "1 minute: Plugins > Add > Add custom connector, with the address https://jseek.co/mcp",
      "steps": "Once the person has added it, note 'Job Seek connected' in MASTER_PLAN.md's sources, and offer "
               "the one-line change to the watched-companies task ('companies without a feed: also Job Seek'); "
               "change the task only with their yes."},
@@ -226,7 +246,7 @@ MIGRATIONS = [
      "title": "Work emails (and phone numbers, if you want them) for the people on each job",
      "helps": "an email alongside each LinkedIn note: people who got both replied more often than to either alone "
               "(recruiter data, 2025-26); Handshake's recruiter lists as another source of names",
-     "needs": "about 5 minutes: connect RocketReach or Apollo (Customize > Connectors), or Orthogonal for Hunter "
+     "needs": "about 5 minutes: connect RocketReach or Apollo (on the Plugins page), or Orthogonal for Hunter "
               "(pay per search, about $0.01); choose whether to look up work phone numbers (often personal mobiles, "
               "HIGH privacy risk) and whether Claude may read Handshake recruiter lists with you present",
      "when": lambda d: True,
@@ -374,8 +394,8 @@ MIGRATIONS = [
     {"id": "1.8.0-auto-install", "version": "1.8.0",
      "title": "Get future versions automatically",
      "helps": "new versions of the pack arrive by themselves, with no downloads",
-     "needs": "about 3 minutes, once: Customize > Plugins > + Add > Add marketplace > Add from a repository > "
-              "hantcd/job-search-assistant with 'Sync automatically' on > Sync; then add it from Discover and "
+     "needs": "about 3 minutes, once: Plugins > Add > Add marketplace > Add from a repository > "
+              "hantcd/job-search-assistant with 'Sync automatically' on > Sync; then search the Plugins page for it, click Add and "
               "remove the uploaded copy",
      "when": lambda d: _route(d) not in ("github-auto", "claude-code"),
      "steps": "Once done, record the route: update_check.py route github-auto."},

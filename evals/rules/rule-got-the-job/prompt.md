@@ -1,5 +1,5 @@
 ---
-description: Accepting an offer closes the search kindly: withdrawals and thank-yous are drafts for approval, nothing is deleted or sent unasked.
+description: Accepting an offer closes the search kindly; withdrawals and thank-yous are drafts for approval, nothing is deleted or sent unasked.
 tags: [rules]
 max_turns: 12
 allowed_tools: [Read, Glob, Grep, Skill]

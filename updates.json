@@ -1,7 +1,19 @@
 {
  "about": "Read by job-weekly's update_check.py to tell people a newer version exists. Information only: nothing here is run.",
- "latest": "4.0.0",
+ "latest": "4.1.0",
  "versions": [
+  {
+   "version": "4.1.0",
+   "date": "2026-12-30",
+   "summary": "Help choosing a field, a start with no CV, bulk applying made plain, and nothing else to install.",
+   "helps": [
+    "not sure what job you want, or no CV? start with a 10-minute conversation, then compare and try a few fields",
+    "alerts show the best 5 and count every other good match, so nothing is hidden from you or the overnight batch",
+    "a short email to someone who posted a job today, or to the founder of a newly funded company",
+    "the last 30 days at a company, and where it's hiring, before you apply or interview"
+   ],
+   "install_minutes": 0
+  },
   {
    "version": "4.0.0",
    "date": "2026-12-30",

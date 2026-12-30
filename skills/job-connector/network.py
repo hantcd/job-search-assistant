@@ -24,6 +24,9 @@ route: REFERRAL FIRST or APPLY NOW + REACH OUT for one job, with the dates.
                   applied there in the last 6 months: ask today, apply after at most 2 working
                   days whatever happens (the referral should go in before the application,
                   since many systems credit whichever came first), one nudge, then stop.
+  DIRECT TO POSTER  a hiring post from the last day (source 'fresh-post'): one short email to
+                  the poster, apply within 2 working days
+  FOUNDER NOTE    a newly funded company (source 'funding'): apply today, one email to the founder
   APPLY NOW + REACH OUT  everything else: apply today, then the same day one message each
                   to the 2-3 people best for the role (rank), one nudge after 5 working days,
                   then stop. A referral after applying can still help as a word to the recruiter.
@@ -82,11 +85,22 @@ SENIOR = re.compile(r"\b(?:manager|head|lead|director|vp|vice president|chief|fo
 SUFFIX = re.compile(r"\b(?:ltd|limited|inc|plc|llc|gmbh|dac|teoranta|corp|corporation|co|group|holdings|ireland|uk|emea)\b")
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
+def fold(s):
+    """Lower case, accents off, '&' as 'and', any alphabet kept: 'Nestlé' = 'Nestle', and '楽天' is still a name."""
+    s = unicodedata.normalize("NFKD", str(s or "")).casefold()
+    s = re.sub("[\u0300-\u036f'\u2019]", "", s).replace("&", " and ")
+    s = s.translate({0xf8: "o", 0x142: "l", 0x111: "d", 0xe6: "ae", 0x153: "oe"})
+    return " ".join(re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s)).split())
+
+
 def norm_company(s):
-    s = re.sub(r"\(.*?\)", " ", str(s or "").lower())
-    s = re.sub(r"[^a-z0-9& ]+", " ", s)
-    s = SUFFIX.sub(" ", s)
-    return " ".join(s.split())
+    whole = fold(s)
+    return " ".join(SUFFIX.sub(" ", fold(re.sub(r"\(.*?\)", " ", str(s or "")))).split()) or whole
 
 
 def same_company(job_company, conn_company):
@@ -133,6 +147,9 @@ def score(conn, job_funcs, today):
 def contact_id(conn, company):
     s = unicodedata.normalize("NFKD", "%s %s" % (conn.get("name", ""), company))
     s = s.encode("ascii", "ignore").decode("ascii")
+    if not re.search(r"[A-Za-z]", unicodedata.normalize("NFKD", str(conn.get("name", "")))):
+        s = fold("%s %s" % (conn.get("name", ""), company))  # a name in another alphabet keeps its own letters
+        return s.replace(" ", "-")
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
 
@@ -257,6 +274,16 @@ def knows_them(c):
     return bool(tie) and tie.lower() not in ("unknown", "weak", "none", "no") and bool(WARM.search(tie))
 
 
+def fresh_post(job, today):
+    """The post is from today or yesterday (posted_at, else posted). With no date it isn't treated as fresh."""
+    for k in ("posted_at", "posted"):
+        try:
+            return 0 <= (today - datetime.date.fromisoformat(str(job.get(k))[:10])).days <= 1
+        except ValueError:
+            continue
+    return False
+
+
 def route(data, job_id, today=None):
     today = today or datetime.date.today()
     job = next((j for j in data.get("jobs", []) if j.get("id") == job_id), None)
@@ -303,6 +330,16 @@ def route(data, job_id, today=None):
                        % (", ".join(warm[:3]), "s" if len(warm) == 1 else ""),
                 "ask_on": today.isoformat(), "apply_by": add_working_days(today, 2).isoformat(),
                 "nudge_on": add_working_days(today, 2).isoformat(), "warm": warm}
+    source = str(job.get("source") or "").strip().lower()
+    if source == "fresh-post" and not recent and fresh_post(job, today):
+        return {"route": "DIRECT TO POSTER", "why": "a hiring post from the last day: one short email to the person "
+                "who posted, then apply by the date below", "ask_on": today.isoformat(),
+                "apply_by": min(add_working_days(today, 2), closes or datetime.date.max).isoformat(),
+                "nudge_on": add_working_days(today, 5).isoformat(), "warm": warm}
+    if source == "funding" and not recent:
+        return {"route": "FOUNDER NOTE", "why": "a newly funded company: apply today, and one short email to the founder "
+                "or hiring lead", "ask_on": today.isoformat(), "apply_by": today.isoformat(),
+                "nudge_on": add_working_days(today, 5).isoformat(), "warm": warm}
     return {"route": "APPLY NOW + REACH OUT", "why": "; ".join(why) or "apply early",
             "ask_on": today.isoformat(), "apply_by": today.isoformat(),
             "nudge_on": add_working_days(today, 5).isoformat(), "warm": warm}
@@ -389,7 +426,7 @@ def main(argv=None):
         q.add_argument("--today")
     a = p.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if getattr(a, "today", None) else datetime.date.today()
-    data = json.load(open(a.file, encoding="utf-8"))
+    data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
     if a.cmd == "companies":
         for g in companies(data, a.min, a.top):
             print("%-30s %3d people, %d who know you%s" % (g["company"][:30], g["people"], g["know_you"],
@@ -428,4 +465,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (ValueError, OSError) as e:
+        print("error: %s" % e, file=sys.stderr)
+        sys.exit(2)

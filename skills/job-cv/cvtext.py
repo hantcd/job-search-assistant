@@ -82,8 +82,29 @@ def numbers(text):
     return out
 
 
-def number_core(n):
-    return re.sub(r"[%xkm]|bn$", "", n)
+_ONES = dict((w, i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+    "eighteen nineteen".split()))
+_ONES.update((w, 10 * i) for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2))
+_BIG = {"hundred": 100, "thousand": 1000, "million": 1000000}
+_WORD = "(?:%s)" % "|".join(sorted(list(_ONES) + list(_BIG), key=len, reverse=True))
+SPELLED_RE = re.compile(r"\b(?:an? (?=hundred|thousand|million))?%s(?:(?:[\s-]+(?:and\s+)?)%s)*\b(\s*per ?cent)?" % (_WORD, _WORD), re.I)
+
+
+def spelled(text):
+    """{number: the words}: 'two hundred' -> '200', 'twelve per cent' -> '12%'."""
+    out = {}
+    for m in SPELLED_RE.finditer(text):
+        total = part = 0
+        for w in re.findall(_WORD, m.group(0).lower()):
+            if w in _ONES:
+                part += _ONES[w]
+            elif w == "hundred":
+                part = (part or 1) * 100
+            else:
+                total, part = total + (part or 1) * _BIG[w], 0
+        out[str(total + part) + ("%" if m.group(1) else "")] = m.group(0)
+    return out
 
 
 SUPERSEDED = re.compile(r"\bsuperseded\b", re.I)

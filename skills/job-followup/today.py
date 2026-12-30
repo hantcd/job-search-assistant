@@ -54,6 +54,11 @@ DONE = ("applied", "screen", "interview", "offer", "accepted", "rejected", "clos
 LINKEDIN_PER_JOB = 2
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def _who(o, contacts):
     c = contacts.get(o.get("contact_id"), {})
     return c.get("name") or o.get("contact_id") or "someone"
@@ -74,9 +79,13 @@ def bundles(data, today):
         dl = day(j.get("deadline"))
         soon = dl is not None and 0 <= (dl - today).days <= 3
         q = q if isinstance(q, dict) else {}
+        posted = day(j.get("posted_at") or j.get("posted"))  # a hiring post is worth most in its first day
+        fresh = j.get("source") == "fresh-post" and posted is not None and 0 <= (today - posted).days <= 1
         b = {"job_id": j.get("id"), "label": "%s, %s%s" % (j.get("company"), j.get("title"),
-                                                         " (closes %s)" % dl if soon else ""),
-             "value": VALUE["APPLY"] + (25 if soon else 0) + int((j.get("fit") or j.get("career_value") or 0) / 10),
+                                                         " (closes %s)" % dl if soon else
+                                                         " (posted %s)" % ("today" if posted == today else "yesterday")
+                                                         if fresh else ""),
+             "value": VALUE["APPLY"] + (25 if soon else 0) + (30 if fresh else 0) + int((j.get("fit") or j.get("career_value") or 0) / 10),
              "person_submits": bool(q.get("person_submits")), "streak_keeper": bool(q.get("streak_keeper")),
              "readiness": (q.get("readiness") or {}).get("colour"),
              "emails": [], "linkedin": [], "invites": [], "comment": None}
@@ -249,10 +258,10 @@ def main(argv=None):
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     if a.decided:
         with open(a.decided, encoding="utf-8") as fh:
-            print(json.dumps(decisions(json.load(fh), today), indent=1, ensure_ascii=False))
+            print(json.dumps(decisions(json.load(fh, object_hook=filled), today), indent=1, ensure_ascii=False))
         return 0
     with open(a.file, encoding="utf-8") as fh:
-        data = json.load(fh)
+        data = json.load(fh, object_hook=filled)
     settings = None
     if a.plan and os.path.exists(a.plan):
         import streak  # noqa: E402
@@ -268,6 +277,8 @@ def main(argv=None):
         ready = ("Your %d job%s ready: about %s minutes, %d taps in the chat and %d clicks on the page. Say Go."
                  % (r["jobs"], " is" if r["jobs"] == 1 else "s are", r["minutes"], r["approve_in_chat"],
                     r["on_the_page"]) if r["jobs"] else
+                 "No application is ready yet: a message, a chat or a finished story counts today too."
+                 if settings.get("counts") == "steps" else
                  "No application is ready yet: say Go and Claude finds one to keep your streak.")
         r["streak"] = s
         r["welcome"] = streak.welcome(s, ready)

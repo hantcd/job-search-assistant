@@ -1,8 +1,8 @@
 {
   "name": "job-search-assistant",
   "displayName": "Job Search Assistant",
-  "description": "17 Claude skills for a careful, personal job search: find and score jobs, true tailored CVs and letters, a portfolio site, career switches, a route per job (referral first or apply now), outreach with privacy checks and stop rules, follow-ups, interviews and offers. Claude submits and sends only on your one-click approval for each item. Plus read-only reviewer agents and hooks that ask before every send.",
-  "version": "4.0.0",
+  "description": "18 Claude skills for a careful, personal job search: find and score jobs, true tailored CVs and letters, a portfolio site, career guidance and switches, a route per job (referral first or apply now), outreach with privacy checks and stop rules, follow-ups, interviews and offers. Claude submits and sends only on your one-click approval for each item. Plus read-only reviewer agents and hooks that ask before every send.",
+  "version": "4.1.0",
   "author": {
     "name": "Job Search Assistant authors"
   },
@@ -25,6 +25,12 @@
       "type": "boolean",
       "title": "Ask before sending",
       "description": "Ask you before Claude sends, replies, forwards or posts from your mail and chat apps in any session while this plugin is on (one click to approve), and never in LinkedIn, Reddit or X. Turn off only if you don't want to be asked for other work.",
+      "default": true
+    },
+    "block_leaks": {
+      "type": "boolean",
+      "title": "Keep assistant-sounding text out of forms",
+      "description": "Stop Claude typing text that reads as the assistant (\"as an AI model\", \"here's a draft\") or a posting's trap word into a web form. True statements about your own work with AI are fine. Turn off only if it blocks text you want.",
       "default": true
     }
   },

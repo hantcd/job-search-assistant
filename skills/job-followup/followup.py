@@ -50,6 +50,11 @@ STOP_WORDS = ("not interested", "no thanks", "no thank you", "please stop", "sto
               "position has been filled", "no openings", "not right now", "not at this time")
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def day(s):
     try:
         return datetime.date.fromisoformat(str(s)[:10]) if s else None
@@ -258,10 +263,10 @@ def main(argv=None):
     rj = sub.add_parser("after-rejection", help="what to do about a no: usually nothing")
     rj.add_argument("job_id")
     a = p.parse_args(argv)
-    today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-    data = json.load(open(a.file, encoding="utf-8"))
+    today = datetime.date.fromisoformat(a.today) if getattr(a, "today", None) else datetime.date.today()
+    data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
     if a.cmd == "after-rejection":
-        job = next((j for j in with_applied(data)["jobs"] if j.get("id") == a.job_id), None)
+        job = next((j for j in with_applied(data).get("jobs", []) if j.get("id") == a.job_id), None)
         if job is None:
             print("no job with id %r" % a.job_id)
             return 2

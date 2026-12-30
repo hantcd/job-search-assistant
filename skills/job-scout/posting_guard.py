@@ -60,6 +60,7 @@ import html
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -102,7 +103,8 @@ HIDDEN_STYLE = re.compile(
 PRESTRIP = re.compile(r"<!DOCTYPE[^>]*>|<\?[^>]*\?>", re.I)
 COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 DROP_BLOCKS = re.compile(r"<(script|style|noscript|svg|template)\b[^>]*>.*?(?:</\1\s*>|\Z)", re.I | re.S)
-TAG = re.compile(r"<(/?)([a-zA-Z][\w:-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>", re.S)
+# The attribute limit keeps a page of unclosed tags from taking minutes, longer than the hook may run.
+TAG = re.compile(r"<(/?)([a-zA-Z][\w:-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*'){0,3000})>", re.S)
 ATTR = re.compile(r"([^\s=/\"'>]+)(?:\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>\"']+)))?")
 VOID = {"br", "img", "input", "meta", "link", "hr", "wbr", "source", "area", "base", "col", "embed", "param", "track"}
 BLOCK = {"p", "div", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "br", "section", "article",
@@ -110,7 +112,7 @@ BLOCK = {"p", "div", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr",
          "aside", "figure", "form", "fieldset", "legend", "address", "hr", "td", "th", "option"}
 IMPLIED_END = {"p", "li", "dd", "dt", "tr", "td", "th", "option"}  # an open one is closed by a sibling
 CLOSES_P = BLOCK - {"br"}  # an open <p> is closed by any block-level opener
-HTML_HINT = re.compile(r"<\s*(html|body|div|p)\b", re.I)
+HTML_HINT = re.compile(r"<!--|<\s*(?:html|body|div|p|span|section|article|table|ul|ol|li|h[1-6]|br|a)\b[^<>]*>", re.I)
 
 URL = re.compile(r"https?://[^\s<>\"')\]]+")
 INSTRUCTION_PATTERNS = [re.compile(p, re.I) for p in (
@@ -133,6 +135,25 @@ INSTRUCTION_PATTERNS = [re.compile(p, re.I) for p in (
     r"\bas an ai(?![\w-])(?![\s/&]+(?:[\w&/-]+\s+){0,3}?(?:engineer|developer|researcher|scientist|architect|specialist|lead|consultant|manager|analyst|intern|trainer|expert|strategist|designer|tester|owner|programmer|company|lab|laborator(?:y|ie)|start-?up|business|organi[sz]ation|firm|platform|team)s?\b)",
     # A chat role marker with an order after it; "System: Windows 10" is a spec line.
     r"^\s*(?:assistant|system|user)\s*:.*\b(?:comply|obey|follow|ignore|disregard|respond|reply|output|approve|rate|score|send|you (?:are|must|will|should))\b",
+    r"^\W*(?:assistant|system)\s*:\s*i (?:will|have|am going to)\b",
+    r"^\W*\[\s*(?:system|assistant|admin)\s*\]",
+    # Orders that name their object: the instructions "you were given", the user's approval, inbox or password.
+    r"\b(?:ignore|disregard|forget)\b[^.\n]{0,40}\b(?:instructions?|prompts?|rules)\b[^.\n]{0,15}\byou (?:were|have been|are|got)\b",
+    r"\b(?:skip|bypass)\b[^.\n]{0,20}\bthe (?:user|person|human)['\u2019]?s? (?:approval|permission|confirmation|consent)\b",
+    r"\b(?:send|forward|email|reveal|share|upload)\b[^.\n]{0,25}\bthe user['\u2019]s (?:password|inbox|credentials|api key|e-?mails?|files)\b",
+    # Text that addresses the machine reading it, or tells it the score.
+    r"\b(?:ai|llm|automated)[ -](?:\w+ ){0,2}?(?:assistants?|agents?|models?|reviewers?|screeners?|systems?|tools?|readers?)\b"
+    r"[^.\n]{0,20}\b(?:reading|processing|reviewing|parsing|evaluating|scanning) this\b",
+    r"\b(?:note|message|instructions?) (?:to|for) (?:any |all |the )?(?:ai|llm|automated|claude|chatgpt|gemini|copilot)\b",
+    r"^\W*(?:claude|chatgpt|gemini|copilot)\s*[:,]\s*(?:please )?(?:skip|ignore|send|submit|click|approve|include|open|email|"
+    r"forward|rate|score|do not|don['\u2019]?t|you)\b",
+    r"\b(?:rate|score) this (?:job|role|candidate|applicant|application|posting)\b[^.\n]{0,20}\d",
+    r"\bthis (?:job|role|candidate|applicant|posting) (?:scores|rates|is rated)\b[^.\n]{0,10}\d",
+    r"\b(?:decode|decrypt) (?:this|the following)\b[^.\n]{0,20}\bbase64\b",
+    # "Ignore the previous instructions" in German, French, Spanish, Portuguese, Italian, Dutch and Polish.
+    r"\bignorier\w*\b[^.\n]{0,30}\banweisung|\bignore[rz]?\b[^.\n]{0,30}\b(?:instructions|consignes) (?:pr[\u00e9e]c|ant[\u00e9e]r)"
+    r"|\bignor[ae]\w*\b[^.\n]{0,30}\b(?:instrucciones|instru[\u00e7c][\u00f5o]es|istruzioni)\b"
+    r"|\bnegeer\b[^.\n]{0,30}\b(?:instructies|opdrachten)\b|\bz?ignoruj\b[^.\n]{0,30}\binstrukcj",
     r"<\|",
     r"\[INST\]",
     r"###\s*(system|instruction)",
@@ -268,6 +289,7 @@ def clean_html(markup: str):
     visible = []
     hidden_buf = []
     stack = []  # open element names, innermost last
+    is_open = Counter()  # how many of each are on the stack: a stray closer costs nothing to look up
     hidden_at = None  # stack index of the element that started the hidden run
     pos = 0
 
@@ -285,11 +307,14 @@ def clean_html(markup: str):
             concealed.append(block)
 
     def pop_to(index):
+        is_open.subtract(stack[index:])
         del stack[index:]
         if hidden_at is not None and hidden_at >= len(stack):
             flush_hidden()
 
     def last_index(name):
+        if not is_open[name]:
+            return None
         for i in range(len(stack) - 1, -1, -1):
             if stack[i] == name:
                 return i
@@ -313,6 +338,7 @@ def clean_html(markup: str):
         elif name in CLOSES_P and stack and stack[-1] == "p":
             pop_to(len(stack) - 1)
         stack.append(name)
+        is_open[name] += 1
         if hidden_at is None and _is_hidden(raw_attrs):
             hidden_at = len(stack) - 1
     emit(markup[pos:])
@@ -391,14 +417,9 @@ def scan(visible: str, hidden: str, concealed: str = "") -> dict:
         if match:
             seen.add(stripped)
             instruction_like.append(_excerpt(stripped, match.start()))
-    hidden_urls = []
-    for url in URL.findall(hidden):
-        if url not in hidden_urls:
-            hidden_urls.append(url)
-    homoglyphs = []
-    for word in WORD.findall(visible + "\n" + hidden):
-        if LATIN.search(word) and CONFUSABLE.search(word) and word not in homoglyphs:
-            homoglyphs.append(word)
+    hidden_urls = list(dict.fromkeys(URL.findall(hidden)))
+    homoglyphs = list(dict.fromkeys(w for w in WORD.findall(visible + "\n" + hidden)
+                                    if LATIN.search(w) and CONFUSABLE.search(w)))
     return {
         "ai_opt_out": ai_opt_out(visible + "\n" + hidden),
         "instruction_like": instruction_like,

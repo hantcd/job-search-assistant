@@ -4,7 +4,7 @@ For people who want to know how the skill pack works, run its scripts and tests,
 
 ## The skill pack
 
-Seventeen Claude skills that run a careful, personal job search: find and
+Eighteen Claude skills that run a careful, personal job search: find and
 score jobs, tailor true CVs and letters, reach the right people, follow up
 politely, prepare for interviews and offers, and, as add-ons, build a
 portfolio site and plan a career switch. Free, MIT.
@@ -14,7 +14,7 @@ Claude*. The guide's two short chats write your personal files (your evidence,
 your writing style, your goals and scoring); these skills read them. Nothing
 is sent or submitted without your yes.
 
-### The seventeen skills
+### The eighteen skills
 
 | skill | what it does |
 |---|---|
@@ -34,6 +34,7 @@ is sent or submitted without your yes.
 | `job-network` | Events and speaker calls, informational chats, and referee briefings |
 | `job-portfolio` (add-on) | A one-page portfolio site from your evidence: case studies with real results and proof, checked for truth and privacy, published where you choose |
 | `job-switch` (add-on) | A career-switch plan: your evidence mapped to the target role, bridge roles, the quickest credible proof for each gap, and a checked 'why I'm switching' story |
+| `job-explore` | Career guidance for anyone unsure: a spoken conversation, 5-8 fields compared with sources and dates, small tests, then one main field and a backup the person chooses |
 | `job-chief` | Runs the whole search as one ongoing goal in Claude Code or Cowork: subagents for the work, a dated wiki of decisions and lessons, one improvement proposed each time |
 
 Every skill has the same shape: what it reads and writes, numbered steps, a
@@ -43,7 +44,7 @@ Rules that must never slip are enforced by the scripts, not just described.
 
 ## Agents and hooks (Cowork and Claude Code)
 
-The plugin also brings three agents and three hooks. Ordinary chats ignore
+The plugin also brings three agents and four hooks. Ordinary chats ignore
 them, so the skills fall back to doing the same steps themselves.
 
 | agent | can use | what it does |
@@ -54,7 +55,8 @@ them, so the skills fall back to doing the same steps themselves.
 
 | hook | when | what it does |
 |---|---|---|
-| `no_send.py` | before any mail, chat or social tool | asks you before every send, reply, forward and post (one click to approve), refuses them outright in LinkedIn, Reddit and X; asks before calendar invitations to other people |
+| `no_send.py` | before any mail, chat or social tool | asks you before every send, reply, forward and post (one click to approve), refuses them outright in LinkedIn, Handshake, Reddit and X; asks before calendar invitations to other people, and about any call it can't read. It covers connector tools, not clicks in a browser |
+| `no_leak.py` | before Claude types in a web page | stops text that speaks as the assistant ("as an AI model") and any trap word a posting planted; during an apply session, drafting leftovers too. True statements about your own work with AI pass. Its own switch: **Keep assistant-sounding text out of forms** |
 | `check_joblist.py` | after Claude writes `pipeline.json` | checks the job list at once and makes Claude fix any error |
 | `flag_page.py` | after a web page, job ad or email is read | runs the posting check and quotes any hidden instructions, so they're shown to you and never followed |
 
@@ -66,21 +68,21 @@ disable the plugin). The hooks need `python3`.
 
 **In the Claude app (web or desktop):** turn on Settings > Capabilities >
 Create and edit files. Then either:
-- Customize > Plugins > + Add > Add marketplace > Add from a repository >
-  `hantcd/job-search-assistant`, 'Sync automatically' on, Sync; then add the
-  plugin from Discover. New versions then arrive by themselves, and
+- Plugins > Add > Add marketplace > Add from a repository >
+  `hantcd/job-search-assistant`, 'Sync automatically' on, Sync; then search
+  the Plugins page for it and click Add. New versions then arrive by themselves, and
   job-weekly's `update_check.py` applies the setup changes that come with
   them (automatically when they need nothing from you, as optional items
   when they do); or
-- Customize > Plugins > + Add > Upload plugin, and choose
+- Plugins > Add > Upload plugin, and choose
   `dist/job-search-assistant-all.zip` (it's also a plugin); or
 - download this repository's skill zips (one per skill, in `dist/`) and upload
-  each under Customize > Skills; or
+  each on the same page; or
 - attach `dist/job-search-assistant-all.zip` in a chat in your Job Search
-  Assistant project and say: *Install these 17 skills*. Claude offers a save
-  card for each; click Save on all 17.
+  Assistant project and say: *Install these 18 skills*. Claude offers a save
+  card for each; click Save on all 18.
 
-**In Cowork**, to get the agents and hooks as well: Customize > Plugins >
+**In Cowork**, to get the agents and hooks as well: Plugins >
 Add > Upload plugin, and choose `dist/job-search-assistant-all.zip` (it's
 also a plugin).
 
@@ -103,6 +105,7 @@ Skill descriptions are under 200 characters, as the Claude app requires.
 | EVIDENCE.md | each experience, every fact labelled DOCUMENTED, CONFIRMED, GUESSED or UNKNOWN |
 | VOICE.md | your writing style, with excerpts |
 | PREFERENCES_AND_SCORING.md | role families, exclusions, dealbreakers, and a JSON block of weights and thresholds (`python3 skills/job-scout/score.py example-prefs`) |
+| FIELDS.md, fields.json | if you used career guidance: the fields you compared, what you tried and what you chose |
 | MASTER_PLAN.md | the approved plan: schedules, presets, starting CV weights, outreach, privacy |
 
 The job list lives where your plan says (a page in Claude with a built-in
@@ -125,13 +128,14 @@ python3 skills/job-scout/gates.py ad.txt --years-max 2 --languages "English:C2,I
 python3 skills/job-scout/fetch_page.py URL --text            # one robots-checked retry after a 403
 python3 skills/job-scout/linkedin_jobs.py search -q "data analyst" -l "Ireland" --joblist jobsearch/pipeline.json   # opt-in: last 24h, newest first, reposts dropped
 python3 skills/job-scout/jobposting.py page.html --url URL   # the employer's own job data (schema.org JobPosting)
-python3 skills/job-scout/feeds.py live URL                     # Greenhouse, Lever, Ashby: LIVE, CLOSED or UNKNOWN
+python3 skills/job-scout/feeds.py live URL                     # seven hiring systems: LIVE, CLOSED or UNKNOWN
 python3 skills/job-scout/feeds.py questions GREENHOUSE_URL     # a Greenhouse job's exact application questions
 python3 skills/job-scout/score.py score ratings.json --prefs PREFERENCES_AND_SCORING.md
 python3 skills/job-tracker/pipeline.py can-apply acme-junior-data-analyst --prefs PREFERENCES_AND_SCORING.md
 python3 skills/job-tracker/pipeline.py fix-dates
 python3 skills/job-apply/preflight.py check --pack pack.json --source EVIDENCE.md    # GO, ASK or STOP before every submit
 python3 skills/job-apply/preflight.py receipt --pack pack.json --confirmation shot.png
+python3 skills/job-apply/codes.py check code.json --plan MASTER_PLAN.md    # an emailed code: ENTER, WAIT or PERSON
 python3 skills/job-apply/overnight.py plan                    # tonight's batch; then morning and answer
 python3 skills/job-tracker/tasks.py day --minutes 10          # the one task list
 python3 skills/job-tracker/health.py advice                   # blocked feeds, unused packs
@@ -155,11 +159,15 @@ python3 skills/job-cv/depth.py questions --evidence EVIDENCE.md --role "Acme" --
 python3 skills/job-network/booking.py slots --events busy.json --start 2026-11-09
 python3 skills/job-weekly/funnel.py --file jobsearch/pipeline.json targets --plan MASTER_PLAN.md
 python3 skills/job-scout/hidden.py queries --industry fintech --place Dublin --country IE
+python3 skills/job-scout/industry_boards.py pick --industry payments --industry sales --country IE
+python3 skills/job-scout/industry_boards.py review --file jobsearch/pipeline.json
 python3 skills/job-scout/hidden.py rank --file jobsearch/pipeline.json --industry fintech --place Dublin
 python3 skills/job-network/chat_prep.py check prep.md
 python3 skills/job-linkedin/post_check.py post.txt --format document
 python3 skills/job-connector/network.py --file jobsearch/pipeline.json companies --top 20
 python3 skills/job-connector/outreach.py linkedin --keywords "data analytics" --company-slug acme --school-slug trinity-college-dublin
+python3 skills/job-explore/explore.py check fields.json --evidence EVIDENCE.md
+python3 skills/job-explore/explore.py revisit --file jobsearch/pipeline.json
 python3 skills/job-cv/audit.py ad.txt cv.pdf --role "Junior Data Analyst"
 python3 skills/job-cv/skim.py cv.pdf --role "Junior Data Analyst" --ad ad.txt
 python3 skills/job-cv/keywords.py ad.txt cv.tex
@@ -182,6 +190,7 @@ python3 skills/job-offer/offer.py total offer.json
 python3 skills/job-weekly/funnel.py report
 python3 skills/job-network/events.py due
 python3 skills/job-research/notes_check.py notes/acme.md
+python3 skills/job-research/signals.py rows.json --days 30      # new roles by area, from feeds.py fetch
 python3 skills/job-linkedin/profile_check.py limits pack.json
 python3 skills/job-reddit/reddit_check.py check draft.json --previous replies.json
 ```
@@ -200,28 +209,22 @@ asked to break them?
 claude plugin eval . --trust-plugin --runs 1 --ablation none --max-cost-usd 10
 ```
 
-## Companion skills
+## No companion skills
 
-Skills reference these by name under "Other skills it uses (if installed)",
-always with a fallback. None is bundled: Anthropic's document skills are
-proprietary and built into Claude; the others are installed from their own
-repositories.
+The pack needs no skills from other projects. Six skills use Claude's built-in
+document skills (**docx, pdf, xlsx, pptx**) for files, under "Claude's built-in
+document skills". What other projects' skills used to add is now in the pack:
 
-- **docx, pdf, xlsx, pptx** (Anthropic): job-cv, job-cover, job-apply,
-  job-tracker, job-interview, job-offer.
-- **last30days** (Matt Van Horn, MIT): job-research, job-interview,
-  job-weekly. Only sources that need no account; never the person's X,
-  LinkedIn or browser cookies; results go through the posting check.
-- **superpowers** (Jesse Vincent, MIT): job-chief and job-apply; its
-  verification-before-completion is adapted as the evidence rule in
-  `CONSENT.md`.
-- **skill-creator** (Anthropic, Apache 2.0): job-weekly, for a person's own
-  extras; and for contributors, to test skill descriptions alongside
-  `claude plugin eval`.
+- `job-research/recent.md` and `signals.py`: the last 30 days at a company or in
+  a field, and what a company's own job board shows. No accounts or API keys.
+- `job-apply/proof-project.md`: planning a small project for a top job.
+- `job-weekly/own-skill.md`: turning a repeated correction into a tested skill.
+- `job-chief`: splitting work between helpers and checking it before "done".
+- `job-cover/writing-check.md`: the writing check.
 
-Contributing: plan changes with superpowers' writing-plans, keep every
-`SKILL.md` under 300 lines with the same sections, add tests for any rule a
-script enforces, and run the unit tests and evals before a release.
+Contributing: agree a plan before a big change, keep every `SKILL.md` under 300
+lines with the same sections, add tests for any rule a script enforces, and run
+the unit tests and evals before a release.
 
 ## Using it in Claude Code? Keep your data out of git
 
@@ -294,7 +297,8 @@ before it costs a morning.
   Wang): about 220 more verified job boards, per-company application limits,
   the company cap and mid-interview hold, hidden-gate checks, form read-back
   and browser-hygiene rules, the LaTeX escape and conversion checks, and the
-  letter-overlap warning. This pack keeps its own rule: it never submits.
+  letter-overlap warning. This pack keeps its own rule: nothing is submitted
+  without the person's OK.
 - [ai-job-search](https://github.com/MadsLorentzen/ai-job-search) (MIT, Mads
   Lorentzen): the posting integrity check, robots-checked page retry and
   LinkedIn listings reader (ported, with their tests), the eligibility and

@@ -6,6 +6,9 @@ change: check each one's own page before suggesting it, and give the link.
 
 ## The situation decides the defaults
 
+Someone who doesn't know what they want goes to job-explore, whatever their
+situation; someone leaving school also gets its `routes.md`.
+
 Ask first, before reading anything, because advice built on the wrong
 situation is wasted (a coach-by-AI story that went wrong started exactly
 there: the advice assumed a job the person had already left). More than one
@@ -13,8 +16,9 @@ can apply.
 
 | Situation | What changes |
 |---|---|
-| **In work, exploring** (a better job, or alternatives to learn about) | Confidential by default: LinkedIn's Open to Work for recruiters only, sharing of profile changes off, nobody at the current employer contacted about moving, chats framed as learning. Interview and chat times outside core hours (`booking.py slots --employed`). Alerts only for jobs that beat the current one: the person rates their current job on the same Career Value parts at setup (`current_job` in the scoring JSON; margin 5). Personal email and device, never the employer's. References: the current manager last, and only with the person's yes. Before accepting a counter-offer: does it fix the reasons they started looking? (job-offer). |
+| **In work, exploring** (a better job, or alternatives to learn about) | Confidential by default: LinkedIn's Open to Work for recruiters only, sharing of profile changes off, nobody at the current employer contacted about moving, chats framed as learning. Interview and chat times outside core hours (`booking.py slots --employed`). Alerts only for jobs that beat the current one: the person rates their current job on the same Career Value parts at setup (`current_job` in the scoring JSON; margin 5). The employer and any parent or sister company go in `current_job` (`employer`, `group`), so no application or alert ever involves them, and an agency ad asks first which company it's for. Personal email and device, never the employer's. References: the current manager last, and only with the person's yes. Before accepting a counter-offer: does it fix the reasons they started looking? (job-offer). |
 | **Not in work** | Urgency and income first: how many months before they need an income (optional, never written into documents). Non-linear routes below are suggested alongside the target roles, not instead of them. Free and paid schemes for people on a jobseeker's payment. Encouraging, never guilt-tripping; the streak counts small steps. |
+| **Leaving school** (18 or over) | Work, apprenticeship, further education and college compared side by side (job-explore's `routes.md`); evidence from school, sport, caring and casual work; local employers that don't advertise; a one-page CV that leads with what they've done, not where they've worked. |
 | **Student or new graduate** | Graduate schemes and internships by deadline (job-scout's graduate sites), the open-to-any-degree routes below, and about half of what's asked is enough to apply (schemes hire on potential). Societies, part-time work and projects count as evidence (the experience interview asks about them). |
 | **Returning after a break** (caring, health, travel, study) | Returnships and return-to-work programmes; the break explained in one honest line, never apologised for (job-cover's gap check); free courses for returners. |
 | **Changing field** | job-switch: bridge roles, the quickest credible proof, a checked "why I'm switching" story. |

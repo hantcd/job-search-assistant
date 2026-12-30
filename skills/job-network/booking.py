@@ -57,8 +57,14 @@ CANCEL = re.compile(r"\b(?:cancel\w*|call off|won'?t be able to (?:meet|chat|mak
 NO = re.compile(r"\b(?:not (?:able|in a position|hiring)|can'?t help|no longer|unfortunately|not the right time|"
                 r"too busy|please don'?t|unsubscribe|not interested|decided (?:not|to move forward with other))\b", re.I)
 
+FIRM_NO = re.compile(r"\b(?:move|moving|proceed\w*|go(?:ing)?|progress\w*) (?:forward )?with (?:other|another)|regret to inform|"
+                     r"not (?:been |be |to )?(?:successful|progress\w*|proceed\w*|taking (?:your|this)|moving forward)|"
+                     r"won'?t be (?:progressing|proceeding|moving|taking)|unsuccessful|please don'?t contact|unsubscribe|"
+                     r"not interested\b", re.I)
+
 
 def intent(text):
+    text = str(text or "").translate({0x2018: "'", 0x2019: "'"})
     if CANCEL.search(text or "") and not RESCHEDULE.search(text or ""):
         return "CANCEL", ""
     if RESCHEDULE.search(text or ""):
@@ -67,8 +73,10 @@ def intent(text):
     m = LINK.search(text or "")
     if m:
         return "THEIR_LINK", m.group(0)
-    if NO.search(text or "") and not BOOK.search(text or ""):
+    if FIRM_NO.search(text or ""):
         return "NO", ""
+    if NO.search(text or "") and not BOOK.search(text or "") and not INTERVIEW.search(text or ""):
+        return "NO", ""  # 'unfortunately Monday is a holiday' in an invitation isn't a no
     if INTERVIEW.search(text or ""):
         return "INTERVIEW", ""
     if BOOK.search(text or ""):
@@ -83,6 +91,25 @@ def _dt(s, tz):
     return d.astimezone(tz)
 
 
+def busy_times(events, tz):
+    """[(start, end)] from calendar events, flat or as Google gives them ({"start": {"dateTime": ...}}).
+
+    An event that can't be read raises an error: skipping it would offer a time the person doesn't have."""
+    if isinstance(events, dict):
+        events = events.get("events") or events.get("items") or []
+    out = []
+    for e in events or []:
+        if e.get("status") == "cancelled" or e.get("transparency") == "transparent":
+            continue
+        when = [v.get("dateTime") or v.get("date") if isinstance(v, dict) else v for v in (e.get("start"), e.get("end"))]
+        try:
+            out.append((_dt(when[0], tz), _dt(when[1], tz)))
+        except ValueError:
+            raise ValueError("can't read the time of %r (%s to %s), so free times can't be worked out"
+                             % (e.get("summary") or "an event", when[0], when[1]))
+    return out
+
+
 EMPLOYED_WINDOWS = ((8.0, 9.0), (12.5, 13.5), (17.5, 18.5))  # before work, lunch, after work
 
 
@@ -90,13 +117,8 @@ def free_slots(busy, start, days=5, length=30, zone="Europe/Dublin", count=3, no
                work=(9.0, 17.5), prefer=(10.0, 16.0), buffer=15, windows=None):
     tz = ZoneInfo(zone) if ZoneInfo else datetime.timezone.utc
     now = now or datetime.datetime.now(tz)
-    blocks = []
-    for e in busy or []:
-        try:
-            blocks.append((_dt(e["start"], tz) - datetime.timedelta(minutes=buffer),
-                           _dt(e["end"], tz) + datetime.timedelta(minutes=buffer)))
-        except (KeyError, ValueError):
-            continue
+    pad = datetime.timedelta(minutes=buffer)
+    blocks = [(s - pad, e + pad) for s, e in busy_times(busy, tz)]
     out, d, seen_days, used_w = [], start, 0, set()
     while len(out) < count and seen_days < days * 3:
         seen_days += 1
@@ -189,8 +211,12 @@ def main(argv=None):
         print(kind + (" " + link if link else ""))
     elif a.cmd == "slots":
         busy = json.load(open(a.events, encoding="utf-8"))
-        slots = free_slots(busy, datetime.date.fromisoformat(a.start), a.days, a.length, a.zone,
-                           windows=EMPLOYED_WINDOWS if a.employed else None)
+        try:
+            slots = free_slots(busy, datetime.date.fromisoformat(a.start), a.days, a.length, a.zone,
+                               windows=EMPLOYED_WINDOWS if a.employed else None)
+        except ValueError as e:
+            print("error: %s" % e, file=sys.stderr)
+            return 2
         print(json.dumps([x.isoformat() for x in slots], indent=1))
     elif a.cmd == "reply":
         tz = ZoneInfo(a.zone) if ZoneInfo else datetime.timezone.utc

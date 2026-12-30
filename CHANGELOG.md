@@ -3,6 +3,112 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## Unreleased: audit repairs (30 December 2026)
+Found by attacking, fuzzing and cross-checking 3.6.2, 4.0 and the branches after it.
+Each repair has a test.
+
+**Job boards for your industry**
+- `industry_boards.py pick` gives up to five checked boards for an industry and
+  country (Ireland and the UK so far), saying which send email alerts and which
+  you open yourself. It covers investor boards such as Y Combinator's and a16z's,
+  used to find companies whose own job feeds are then read. An industry with no
+  checked board says so and gives a search to run.
+- The weekly check counts the jobs, applications and interviews from each board,
+  and suggests dropping one that brings nothing in four weeks. You decide.
+- `hidden.py` gave wrong feed addresses for Recruitee, Personio and Teamtailor, and
+  couldn't record them or Workable.
+
+**Could have sent something wrong**
+- The send block missed Slack's send tool, `create_post` in LinkedIn, `create_tweet`
+  in X, connectors listed only by an id, and any call it couldn't read. It now asks
+  or refuses for all of them, and still leaves reading and drafting alone.
+- Forms: "Are you entitled to work in the UK?", pay, ID and many diversity questions
+  are the person's; a saved answer goes only to the same question ("Name" no longer
+  fills "Current company name"); a CV goes only where a CV is asked for.
+- Standing answers: needing sponsorship is its own answer, never the same "Yes" as
+  the right to work, and right-to-work answers are asked per place.
+- `truth_check.py` catches numbers in words, rankings, "over 180", praise, and a
+  figure the evidence uses for something else.
+- A message or email with "[Name]" still in it fails its check.
+- `codes.py` leaves "log into", "verify it's you", new-profile, WhatsApp and phone
+  codes to the person, as its rule always said.
+
+**Could have lost a job or a reply**
+- Company names match with or without accents and "&", in any alphabet. Before, all
+  names in another alphabet counted as one company.
+- A company "trading for 10 years", or "the UK or Ireland", no longer drops a job.
+- An invitation that says "unfortunately Monday is a holiday" isn't read as a no, and
+  Google Calendar's own event format blocks its time.
+- Two long or non-Latin tasks no longer overwrite each other.
+- `invite.py` reads Outlook's time zones, says when it can't, and spots a cancellation.
+
+**Other**
+- `feeds.py` also reads Workable, Recruitee, Personio and Teamtailor, each checked
+  against a live board. SmartRecruiters is left out: its robots.txt says no.
+- `posting_guard.py`: attacks in eight languages, and no page can stall it.
+- Empty or wrong cells in the job list no longer crash reports; `validate` names them.
+- Less text to load: a shorter shared safety section, and repeated steps cut from the
+  longest skills, with every rule kept. Skill headers are valid strict YAML.
+
+## 4.1.0 (2026-12-30)
+Help choosing a field, a start with no CV, bulk applying made plain, and nothing else to install.
+
+**Applying in bulk, and no outside skills**
+- The alert's limit of 5 is about reading, not applying: every other good match is
+  saved, counted in one line and, with the overnight batch on, in line for it.
+- The README says how bulk applying works, how a batch is approved, which emailed
+  codes Claude may enter, and what the check before each submit covers.
+- No skills from other projects are used or suggested. In their place:
+  job-research `recent.md` and `signals.py` (the last 30 days, and new roles by area
+  from a company's own board), job-apply `proof-project.md`, job-weekly
+  `own-skill.md`. Claude's built-in document skills are still used for files.
+
+**Help choosing, and a start with no CV**
+- **New skill, job-explore**: career guidance for anyone unsure. A spoken
+  conversation, 5-8 fields compared, two or three small tests, then one main field
+  and a backup the person chooses. `explore.py` fails a shortlist without a safe, a
+  stretch and a surprise option, a reason that isn't the person's own, a pay or
+  demand figure without a link and a date, and any promise.
+- Setup and the quick start work with no documents. People leaving school get
+  questions about real life, the routes after school compared, a script for local
+  employers and a one-page CV layout for someone with no formal job.
+- Setup says early that Claude is for people aged 18 or over, and where younger
+  people can get free help.
+- A page to take to a careers adviser, or to show family, with private things out.
+- `explore.py revisit`: 30 quiet applications in one field, or several interviews
+  for jobs they didn't want, and the weekly check asks whether it's the right field.
+- job-interview: tests, video interviews and assessment centres (`formats.md`), a
+  first interview ever, and asking for adjustments without disclosing more than the
+  person wants.
+- job-offer: a first job explained before signing, and a one-page first 90 days.
+- For someone in work: their employer and its group (`current_job`) are dropped by
+  the first filter and blocked before submit, an agency ad asks who it's for, and
+  `contact-check` flags a colleague before any message about jobs.
+- job-followup: the streak can count any useful step instead of only applications
+  ('Streak counts: any useful step'). Off unless the person chooses it.
+- job-network: who to ask when you think you know nobody.
+- CV and letter checks no longer fail on a curled apostrophe (O'Brien, Supermac's),
+  and an excluded "Acme Ltd" matches "Acme" in the first filter.
+- The guide now matches Claude's Plugins page, which replaced Customize (and sits under
+  Explore in Claude's new look).
+
+**Direct routes, a typing guard and emailed codes**
+- job-connector: two direct routes, set by `network.py route`. DIRECT TO POSTER
+  emails the person who posted a job in the last day; FOUNDER NOTE writes to one
+  person at a newly funded company. Both count inside the week's five messages.
+- job-scout: fresh hiring posts and newly funded companies as sources; a fresh
+  post opens the day's list.
+- job-cover: the direct note, five lines or fewer.
+- A typing guard (`hooks/no_leak.py`): text that speaks as the assistant, and trap
+  words planted in postings, stay out of forms. The November draft also blocked
+  true answers such as "I built this with Claude"; this one doesn't.
+- job-apply `apply-run.md`: working through an approved batch, crash recovery, what
+  stops one form without stopping the rest, and clean tabs at the end.
+- Codes emailed to confirm an application can be entered by Claude, if the person
+  chooses it ('Emailed codes: Claude enters them'). `codes.py` decides each one.
+  Codes that check a human is applying (Greenhouse's), texted codes and sign-in
+  codes stay with the person.
+
 ## 4.0.0 (2026-12-30)
 Rules that used to be instructions are now checks.
 

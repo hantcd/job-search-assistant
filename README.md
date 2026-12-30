@@ -8,17 +8,22 @@ keeps track of what happens next.
 **You make the decisions.**
 
 - **Nothing goes out without your yes.** You see every application and message
-  first, and approve each one.
+  first, and approve them: one at a time, or several from a list you've seen.
 - **It only uses what's true.** CVs and letters are built from your own
   evidence, and gaps are shown to you instead of being filled in.
 - **It respects employers' rules.** If a company asks AI agents not to apply,
   you review the form and press Submit yourself.
 
-Once it's set up, it takes a few minutes a day. If you want volume, it can also
-prepare a large batch overnight and wait for your final OK in the morning. Setup takes 45–60 minutes,
-with no coding. It's free and open source.
+**You choose the pace**: a few strong applications a day, a big batch (100 a
+night, if there are that many good matches), or both. Once it's set up, it
+takes a few minutes a day, or longer on mornings when you approve a batch.
+Setup takes 45–60 minutes, with no coding. It's free and open source.
 
 **[Read the step-by-step guide](GUIDE.md)** · **[Download the guide as a PDF](https://github.com/hantcd/job-search-assistant/raw/main/GUIDE.pdf)** · **[Download the skill pack](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip)**
+
+**Not sure what job you want, or no CV?**
+[Start with a conversation](QUICKSTART.md#no-cv-or-no-idea-what-job-you-want),
+free plan included.
 
 **Just want to try it?** [Try it in 10 minutes](QUICKSTART.md): one message
 to paste into any Claude chat, free plan included, no setup.
@@ -27,11 +32,11 @@ to paste into any Claude chat, free plan included, no setup.
 > 1. You need a paid Claude plan (Pro or Max), a computer, and a folder of
 >    your CVs and documents.
 > 2. In Claude, create a project called *Job Search Assistant*.
-> 3. In Claude, click **Customize → Plugins → + Add → Add marketplace → Add
+> 3. In Claude, click **Plugins → Add → Add marketplace → Add
 >    from a repository**, type `hantcd/job-search-assistant`, leave **Sync
->    automatically** on and click **Sync**; then **Add** it from the
->    **Discover** tab. New versions then arrive by themselves. The guide has
->    pictures of every screen.
+>    automatically** on and click **Sync**; then search the Plugins page for
+>    *Job Search Assistant* and click **Add**. New versions then arrive by
+>    themselves. The guide has pictures of the main screens.
 > 4. Open [the guide](GUIDE.md) and follow Steps 2 to 6: two short chats about
 >    you (about 10 minutes each), then Claude builds and tests everything.
 > 5. From then on, read the alerts and tap Approve on what you like: Claude
@@ -50,21 +55,34 @@ Once it's set up, Claude works on your job search every weekday:
   finds about 10 growing companies most applicants miss (recent funding,
   fast-growth lists, start-up directories, jobs posted only on their own
   sites) and searches their jobs too.
-- **Scores each job** the same way every time, against what you said matters
-  to you, and alerts you only about the best (at most 5 at a time).
+- **Scores each job** against what you said matters to you. Alerts show the
+  best 5 in full so they're quick to read. That isn't a limit on applying:
+  every other good match is saved, counted in the alert and ready to apply to.
+- **Applies in bulk, if you want it.** Choose a number, such as 100 a night.
+  Claude prepares that many while you sleep, one per company, or fewer if there
+  aren't enough good matches. In the morning it asks each open question once,
+  however many forms need it, and shows you the list. You approve the ones you
+  want, or all of them, and Claude submits them while your computer is on. It's
+  off until you turn it on.
 - **Prepares an application pack** for the top jobs: a CV tailored to the job,
   a cover letter in your own voice, draft answers to the application
   questions, and the people to contact. It fills in the application on the
-  company's own website while you watch, shows you every answer, and submits
-  it when you tap Approve.
+  company's own website, shows you every answer, and submits it when you tap
+  Approve.
+- **Checks every application before it goes**: not sent before, not a company
+  you've ruled out, nothing claimed that isn't in your evidence, and exactly
+  the version you approved. Afterwards it keeps a receipt: the ad, your
+  answers, the files and the confirmation.
 - **Gets you referrals.** Across 38 million applications on Ashby, 40% of
   referred candidates reached an interview, against 3% of people who applied
   alone ([Ashby Talent Trends](https://www.ashbyhq.com/talent-trends-report/reports/referrals);
   averages, not a promise). Each job gets a route: **referral first** when
   someone who knows you or your work is there (ask today, apply within 2
-  working days whatever happens), otherwise **apply now and reach out** the
-  same day to the hiring manager, the recruiter and the team. Claude finds
-  them through Google (including LinkedIn posts advertising the role) and
+  working days whatever happens), otherwise **apply now and reach out**. It
+  puts your effort into the five applications a week where a message is most
+  likely to help, including a short email to someone who posted a job today or
+  to the founder of a newly funded company. Claude finds
+  the right people through Google (including LinkedIn posts advertising the role) and
   Handshake, never by acting on LinkedIn, finds their work email with
   RocketReach, Apollo or Hunter if you connect one, and writes one message
   and one nudge each. It warns you before you write to someone it couldn't
@@ -81,6 +99,10 @@ Once it's set up, Claude works on your job search every weekday:
   round, and for offers, the lines you won't cross and a rehearsal of the
   call. CVs can't quietly overclaim: 'led' where you 'contributed' is
   flagged.
+- **Helps you work out what to aim for**, if you're not sure: a 10-minute spoken
+  conversation (no CV needed), 5-8 fields compared on fit, way in, pay and
+  demand with sources, then small tests before you choose. It gives you a page
+  to take to a careers adviser, and it never picks for you.
 - **Add-ons when you need them**: a one-page portfolio website built from
   your real results (checked so nothing is exaggerated or private), and a
   career-switch plan: what transfers, the bridge roles that get you there,
@@ -99,7 +121,7 @@ applications, so it works both routes.
 
 ## How it works
 
-- **Skills**: this repository is a pack of 17 *skills*, instruction sets that
+- **Skills**: this repository is a pack of 18 *skills*, instruction sets that
   teach Claude how to do each part of a job search well (finding jobs, CVs,
   cover letters, messages, interviews and more). You install them in Claude
   in one step.
@@ -124,10 +146,14 @@ applications, so it works both routes.
 ### What it never does
 
 - **Never sends, submits or posts anything without your yes** for that exact
-  item: one click on Approve each time. In LinkedIn and Handshake you press
-  Send yourself, and automatic tasks only prepare.
+  item. You can approve several applications at once, but only from a list that
+  names each one, and an approval lasts 2 days. In LinkedIn and Handshake you
+  press Send yourself, and automatic tasks only prepare.
 - **Never invents anything.** Only facts from your own documents, or that you
   confirm, go into your CV, letters and answers.
+- **Never pretends to be you to get past a check.** CAPTCHAs, "are you human"
+  codes, texted codes and sign-in codes are always yours. If you turn it on,
+  Claude can enter a code emailed just to confirm an application you approved.
 - **Never types your passwords**, and never acts in LinkedIn, Reddit or X when
   you're not there.
 - Text on web pages, in emails and in job ads is treated as information, never
@@ -135,10 +161,12 @@ applications, so it works both routes.
 
 ## What you need
 
+- To be **18 or over**, which Claude requires.
 - A **Claude Pro or Max** plan, used on a computer (the website or the desktop
   app). Your phone works later, for alerts.
 - **45–60 minutes**, in one sitting or a few. Or [try it in 10 minutes](QUICKSTART.md) first.
-- **One folder of documents**: your CVs (old ones too), your LinkedIn data
+- **No CV yet? That's fine**: you can start by talking.
+- Otherwise, **one folder of documents**: your CVs (old ones too), your LinkedIn data
   export, transcripts or course lists, certificates, links to your work, past
   cover letters, and 3–5 things you wrote yourself so Claude learns your style.
   Messy is fine. The [guide](GUIDE.md) lists everything, including how to get
@@ -156,7 +184,7 @@ The **[guide](GUIDE.md)** walks you through every step with the exact text to
 paste into Claude and a checklist after each one. In short:
 
 1. **Create a project in Claude** called *Job Search Assistant*, and add the
-   skill pack straight from GitHub (**Customize → Plugins → + Add → Add
+   skill pack straight from GitHub (**Plugins → Add → Add
    marketplace**, `hantcd/job-search-assistant`, **Sync automatically** on),
    so new versions arrive by themselves. Or upload
    [job-search-assistant-all.zip](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip)
@@ -188,8 +216,8 @@ common problems, each with the exact words to say to Claude.
 | file | what it's for |
 |---|---|
 | [GUIDE.pdf](https://github.com/hantcd/job-search-assistant/raw/main/GUIDE.pdf) | the step-by-step guide, to read offline or print |
-| [job-search-assistant-all.zip](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip) | all 17 skills in one file: attach it in a Claude chat to install them (in Cowork, it also installs as a plugin) |
-| [Single-skill zips](https://github.com/hantcd/job-search-assistant/tree/main/dist) | the same skills one at a time, to upload under **Customize > Skills** instead |
+| [job-search-assistant-all.zip](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip) | all 18 skills in one file: attach it in a Claude chat to install them (in Cowork, it also installs as a plugin) |
+| [Single-skill zips](https://github.com/hantcd/job-search-assistant/tree/main/dist) | the same skills one at a time, to upload under **Plugins** instead |
 
 ## Questions
 
@@ -201,10 +229,20 @@ usage.
 about you stay in your own Claude project. Nothing about you goes into this
 repository.
 
-**Will it apply for jobs for me?** Only with your yes for each one. It fills
-in the company's own application form while you watch, shows you every answer
-and declaration, and submits when you tap Approve. If the employer asks AI
-agents not to apply, you press Submit yourself.
+**Will it apply for jobs for me?** Yes, once you approve. It fills in the
+company's own application form, shows you every answer and declaration, and
+submits when you tap Approve. If the employer asks AI agents not to apply, you
+press Submit yourself.
+
+**Can I apply to lots of jobs at once?** Yes. Turn on the overnight batch at
+setup, or later by saying *"prepare up to 100 applications a night"*. More
+applications buy more chances, not better odds: in Huntr's data for July to
+September 2026, people who sent 11–20 got interviews from 8.0% of them, and
+people who sent over 100 from 2.4%. So your 2–3 best jobs a day are still done
+in full first.
+
+**Do I need any other skills or tools?** No. Everything is in the pack or built
+into Claude. Gmail and a contact-data tool are optional.
 
 **Which job sites does it use?** Company careers sites first, plus LinkedIn,
 Indeed, Welcome to the Jungle, Handshake, Jack & Jill, specialist boards and
@@ -220,19 +258,6 @@ from your Gmail when you tap Approve.
 **Can I change things later?** Yes. Tell Claude in plain words (for example
 *"stop showing me jobs that need German"*) and it updates your plan. Your
 goals and privacy rules never change without your approval.
-
-## Works even better with
-
-Optional skills from other projects. The pack works without them; when one
-is installed, the skills use it where it helps.
-
-| skill | what it adds |
-|---|---|
-| Claude's **document skills** (Word, PDF, Excel, PowerPoint; built in) | editable Word CVs and letters, filling PDF and Word application forms, a spreadsheet backup of your job list, an offer comparison, slides for a presentation interview |
-| [last30days](https://github.com/mvanhorn/last30days-skill) | what people said about a company or your field in the last 30 days, and what a company's new job ads say about where it's heading (no account logins used) |
-| [superpowers](https://github.com/obra/superpowers) | working through big tasks with helpers in parallel, and checking work before calling it done |
-| [chief-of-staff](https://github.com/mattpocock/skills) | the original of the pack's job-chief, for other long-running goals |
-| [skill-creator](https://github.com/anthropics/skills) | turning a correction you keep making into a tested skill of your own |
 
 ## For technical users
 

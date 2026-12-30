@@ -91,6 +91,11 @@ BANDS = {"morning": ("08:00", "11:00"), "afternoon": ("14:00", "17:00"), "early"
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def sentences(text):
     return [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
 
@@ -105,12 +110,18 @@ STOCK_KEEN = re.compile(r"sincerest enthusiasm|express my (?:sincere |sincerest 
                         r"perfect fit|thank you in advance|very interested in the work|passionate about|dream (?:job|role)", re.I)
 
 
+GAP = re.compile(r"\[[A-Za-z][^\]\n]{0,40}\](?!\()|\{[a-z_ ]{2,30}\}|<[a-z][a-z ]{1,30}>|\bXX+\b|\bTODO\b|\bTBD\b", re.I)
+
+
 def check(channel, text, subject="", role="", stage="", ref=""):
     res = []
 
     def add(name, status, detail):
         res.append((name, status, detail))
 
+    gaps = sorted({m.group(0) for m in GAP.finditer("%s\n%s" % (subject, text))})
+    if gaps:
+        add("gaps to fill", "FAIL", "still has %s" % ", ".join(gaps))
     words = len(re.findall(r"[A-Za-z0-9'’-]+", text))
     if channel == "comment":
         add("length", "PASS" if len(text) <= 300 else "WARN", "%d characters (under 300)" % len(text))
@@ -476,7 +487,7 @@ def main(argv=None):
         return 0
     if a.cmd == "linkedin-replies":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-        data = json.load(open(a.file, encoding="utf-8"))
+        data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
         out = linkedin_replies(data, open(a.subjects, encoding="utf-8").read().splitlines(), today)
         with open(a.file, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=1, ensure_ascii=False)
@@ -484,7 +495,7 @@ def main(argv=None):
         return 0
     if a.cmd == "accepted":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-        data = json.load(open(a.file, encoding="utf-8"))
+        data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
         names = accepted(data, open(a.subjects, encoding="utf-8").read().splitlines(), today)
         with open(a.file, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=1, ensure_ascii=False)
@@ -492,7 +503,7 @@ def main(argv=None):
         return 0
     if a.cmd == "invites":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-        print(json.dumps(invite_budget(json.load(open(a.file, encoding="utf-8")), today), indent=1))
+        print(json.dumps(invite_budget(json.load(open(a.file, encoding="utf-8"), object_hook=filled), today), indent=1))
         return 0
     if a.cmd == "linkedin":
         print(json.dumps(linkedin_steps(a.keywords, a.company_slug, a.school_slug, a.city), indent=1))

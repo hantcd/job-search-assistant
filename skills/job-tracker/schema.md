@@ -9,6 +9,7 @@ marked * are checked by `pipeline.py validate`.
 |---|---|
 | id* | `company-title`, e.g. `acme-junior-data-analyst` |
 | company*, title*, location, remote | as on the official posting |
+| source, posted_at | where it was found; `fresh-post` (someone at the company posted that they're hiring; posted_at is the post's time) and `funding` (a newly funded company) set the route |
 | url | the official link (the company's own page or ATS) |
 | other_links | copies elsewhere (LinkedIn, job sites) |
 | ref | the posting's reference number |
@@ -27,7 +28,7 @@ marked * are checked by `pipeline.py validate`.
 | route* | portal, agency, referral or direct; agency also records the agency |
 | alerted* | date the person was alerted |
 | last_reply, last_follow_up | dates, for follow-ups by stage |
-| interviews | [{date, stage, format, questions, feedback, thank_you_sent}] |
+| interviews | [{date, stage, format, questions, feedback, thank_you_sent, wants_job (yes, unsure or no: would they take it?)}] |
 | rejected | date the application was rejected (set by `move`) |
 | notes | dated lines, e.g. `2026-10-16: open -> applied` |
 | fetch_attempts, first_unreachable, last_fetch_error | failed page loads (closed as unreachable after 3 tries over 48+ hours) |
@@ -41,7 +42,7 @@ job_id*, pack_made*, base_cv, entries_used, answers [{question, answer}] and
 confirmation (a screenshot or the confirmation email) once submitted, and the
 archive: posting_text (as posting_guard cleaned it), cv_sent and letter_sent
 (the exact files), screening_weights* {search, scan,
-read} totalling 100, timing_call (REFERRAL FIRST, APPLY NOW + REACH OUT or
+read} totalling 100, timing_call (REFERRAL FIRST, DIRECT TO POSTER, FOUNDER NOTE, APPLY NOW + REACH OUT or
 ALREADY APPLIED, from job-connector's `network.py route`), documents (links), edits (what the person changed),
 submitted*, outcome.
 
@@ -58,7 +59,10 @@ status (open, done, failed, dropped, expired), closed. Kept by `tasks.py`.
 
 ## standing_answers
 Settled once by the person: topic, answer, confirmed (date), scope (for right to
-work: the countries it covers). Used by job-apply's `answers.py` for 180 days, and
+work and sponsorship: the countries it covers). Topics: right to work, sponsorship
+("do you need a visa or sponsorship?", the opposite question, so its own answer),
+notice, relocation, licence, education, highest education, pay, marketing consent,
+privacy notice, recording, diversity ("prefer not to say" only), ai use, video. Used by job-apply's `answers.py` for 180 days, and
 always shown before sending. Never a legal declaration, health or criminal record.
 
 ## contacts
@@ -76,7 +80,8 @@ contacted again), notes.
 
 Before any draft or send to a contact, `pipeline.py contact-check` returns
 STOP, CHECK or OK: CHECK lists an unverified employer, a link to a rejected
-application, or a recruiter at a company that rejected the person in the last
+application, a colleague at their current employer or its group, or a recruiter
+at a company that rejected the person in the last
 180 days, each said to the person before they decide.
 
 ## outreach
@@ -87,7 +92,7 @@ subject}, approval {reply, date, hash} (the person's exact yes),
 booking (what to offer: 'chat, 3 slots' or 'interview times'), booked (the
 date a time was confirmed), accepted (the date a connection request was
 accepted), draft_needed, chat_held; stage* (ask and nudge for a job's route; note, thanks and chat for building
-a network without a job in mind), route (referral_first or apply_now, from
+a network without a job in mind), route (referral_first, apply_now or founder_note, from
 `network.py route`: sets when the one nudge is due), invite_pending (a
 LinkedIn invitation: no follow-up), suggested_other (a
 second person suggested after 3 working days), next_followup*, booked {when,
@@ -124,7 +129,8 @@ resets when a company limits applications per person), events, offers, feedback,
 ({name, link, what it shows}: things worth opening),
 keyword_bank, watched, network, signals, form_notes (site, quirk, handling, date: job-apply's form
 memory), hidden (job-scout's `hidden.py`: growing companies most applicants miss, with source,
-funding date, size, feed and status), approvals (today's items for the job list page's Today
+funding date, size, feed and status), job_sites (job-scout's `industry_boards.py`: {name, url,
+read: alert or hand, added, status: active or dropped}), approvals (today's items for the job list page's Today
 panel: {id, date, order, kind, item, job_id, preview, readiness, choices, status: waiting,
 approved, skipped, done, failed or expired, version (the exact pack approved), accepted
 (points the person settled), closed_at, choice (Send as is, Make suggested changes, or Make suggested

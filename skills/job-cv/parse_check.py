@@ -30,6 +30,11 @@ from cvtext import read_text  # noqa: E402
 LIGATURES = "ﬀﬁﬂﬃﬄﬅﬆ"
 
 
+def straight(s):
+    """PDFs turn ' into a curly quote, so O'Brien must match either way."""
+    return str(s or "").translate({0x2018: "'", 0x2019: "'", 0x201c: '"', 0x201d: '"'})
+
+
 def check(text, name="", email="", phone="", headings=(), terms=()):
     res = []
 
@@ -45,7 +50,8 @@ def check(text, name="", email="", phone="", headings=(), terms=()):
         "none" if not (cid or bad or pua) else "%d (cid:) markers, %d replacement characters, %d icon-font glyphs" % (cid, bad, pua))
     lig = sum(text.count(c) for c in LIGATURES)
     add("no ligature glyphs", not lig, "none" if not lig else "%d ligature glyph(s): add \\input{glyphtounicode} and \\pdfgentounicode=1" % lig)
-    flat = re.sub(r"\s+", " ", text)
+    flat = straight(re.sub(r"\s+", " ", text))
+    name, headings, terms = straight(name), [straight(h) for h in headings], [straight(t) for t in terms]
     if name:
         i = flat.lower().find(name.lower())
         add("name at the top", 0 <= i < 200, "found at character %d" % i if i >= 0 else "not found as text")

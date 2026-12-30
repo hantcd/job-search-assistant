@@ -17,11 +17,11 @@ More on step 2 of job-scout's checklist. Which sites may be read, and how: `acce
   their own Indeed profile, and anything in it that isn't in EVIDENCE.md is
   shown to them to confirm before it's used.
 - **Job Seek** (jseek.co), if the person added it as a custom connector
-  (Customize > Connectors > + > `https://jseek.co/mcp`; free, no account):
+  (Plugins > Add > custom connector: `https://jseek.co/mcp`; free, no account):
   jobs gathered from thousands of employers' own career pages, searchable
   by keywords, location, seniority, technology, work mode and salary, with
   the date each job was first seen. It widens watched companies beyond
-  Greenhouse, Lever and Ashby, and is strong on European employers.
+  the hiring systems `feeds.py` reads, and is strong on European employers.
   Tested from Dublin on 2026-11-04: 'data analyst' in Dublin returned 7
   companies. Its links are Job Seek pages, so each job is still checked on
   the employer's own site. Use only its search and job tools: never its
@@ -59,10 +59,30 @@ More on step 2 of job-scout's checklist. Which sites may be read, and how: `acce
   and scores it. Any reply to Jack is a draft for the person to send.
   Signing up shares their CV with Jack & Jill: the person's choice.
 - **More places to look** (checked by hand, one page at a time where their
-  robots.txt allows): Workable's public search (jobs.workable.com), Y
-  Combinator's Work at a Startup, a16z's portfolio job board, and curated
+  robots.txt allows): Workable's public search (jobs.workable.com) and curated
   start-up lists the person already uses. Each job is confirmed on the
   employer's own page.
+- **Boards for the person's industry** (`industry_boards.py`, list in
+  `industry_boards.json`): `pick` gives up to five for their industries and
+  country, `add` records the ones they want, and the weekly check's `review`
+  suggests dropping any that bring nothing in four weeks. Investor boards
+  (Y Combinator, a16z, Sequoia, Index, Accel) are for finding companies: run
+  `feeds.py detect` on a job link the person found there, watch that company,
+  and read its own feed from then on.
 - **Languages as a strength**: each language in PROFILE.md at B1 or above gets
   its own search ("Korean speaking" with the role family). It finds jobs with
   few applicants, not only jobs that rule people out.
+- **Fresh hiring posts**: someone at the company saying "we're hiring", under 24
+  hours old and with few reactions (under about 100). They come from keyword
+  alerts, email alerts and links the person pastes; public LinkedIn pages only
+  as MASTER_PLAN.md allows, never X or a logged-in page. Save the job with
+  source `fresh-post`, the post's link and time (`posted_at`) and the poster as
+  a contact, and alert the same day: `network.py route` gives DIRECT TO POSTER.
+  The post still goes through the posting check, and the company and role must
+  be real before anything is written.
+- **Newly funded companies**: a seed or early round in the last 30 days, from
+  funding news and start-up directories, checked with the weekly hidden-company
+  search (daily only if the person asks). Save to the `hidden` table; an open job
+  there is saved with source `funding`, and `network.py route` gives FOUNDER
+  NOTE. Note what the company does and where the person could help, with the
+  source link.

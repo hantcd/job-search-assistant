@@ -217,14 +217,17 @@ def questions(evidence_text, role, families=(), terms=(), today=None, cap=12):
             plan.append({"id": "gap", "ask": "Jobs you're going for ask for %s. Did you do any of that in this role? "
                          "Tell me about one time." % t, "why": "A requirement in your target ads with no evidence "
                          "yet."})
+    fams = families_for(families, (sec or {}).get("heading", role), bank)
+    skip = set(bank["families"][fams[0]].get("skip_core", ())) if fams else set()
     core = bank["core"]
     for q in core:
+        if q["id"] in skip:
+            continue
         if q.get("only_if") == "ended" and not ended:
             continue
         if q["covered"] and re.search(q["covered"], body, re.I):
             continue
         plan.append({"id": q["id"], "ask": q["ask"], "why": q["why"]})
-    fams = families_for(families, (sec or {}).get("heading", role), bank)
     fam_qs = [[{"id": "family:" + f, "ask": a, "why": "What %s hiring managers look for." % f.replace("_", " ")}
                for a in bank["families"][f]["asks"]] for f in fams]
     # Gaps from the ads, three core questions, the main family's, two more core, the second family's first two,
