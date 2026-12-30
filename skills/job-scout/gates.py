@@ -55,7 +55,9 @@ NUMWORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "sev
             "nine": 9, "ten": 10}
 YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|plus)?\s*(?:-|–|to)?\s*(\d{1,2})?\s*\+?\s*years?\b"
                    r"|\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*\(?(\d{0,2})\)?\s*\+?\s*years?\b", re.I)
-BIO = re.compile(r"\b(spent|founded|founder|ceo|our team has|combined|history|since|over the past|for the past)\b", re.I)
+BIO = re.compile(r"\b(spent|founded|founder|ceo|our team has|combined|history|since|over the past|for the past"
+                 r"|trading|in business|established|celebrat\w+|been (?:helping|building|serving|making|running|operating)|years? (?:old|ago)"
+                 r"|(?:next|last|coming|first) (?:\w+ )?years?|contract|fixed[- ]term|vesting|vest)\b", re.I)
 REQ = re.compile(r"\b(experience|require|minimum|at least|must|you have|you've|qualification)\b", re.I)
 SENIOR = re.compile(r"\b(senior|staff[- ]level|principal|lead (?:engineer|analyst)|proven track record|track record"
                     r"|at (?:\w+ )?scale|expert(?:ise)? in|on-call rotations?|seasoned|extensive experience)\b", re.I)
