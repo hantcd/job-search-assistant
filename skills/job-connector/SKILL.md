@@ -146,12 +146,9 @@ true. Run
 
 ## The route for each job
 
-Evidence (2026-11-06 research pass): referrals carry weight when the referrer
-knows the person's work and adds a note to the recruiter; a "soft" portal
-referral from a stranger mostly gets the CV read. Applying in the first few
-days seems to help (vendor surveys only, but they agree). Many systems credit
-whichever came first, the referral or the application, and many companies
-won't credit a referral within 3-12 months of an earlier application. So the
+Referrals carry weight when the referrer knows the person's work and adds a
+note to the recruiter. Applying in the first few days seems to help, and many
+systems credit whichever came first, the referral or the application. So the
 referral wait is short, and the default is to apply.
 
 `network.py route` decides, and job-apply follows it:

@@ -217,29 +217,20 @@ dates) rather than the CV.
    for what's true (REWORD), and ask about MISSING terms; a no stays a gap.
 4. **Truth check**: `truth_check.py` must say CLEAN. An invented number or
    skill is removed, or confirmed by the person and added to EVIDENCE.md.
-   Check each new capitalised word it lists by hand. It also catches
-   overclaiming: 'published' for work the evidence says is under review,
-   submitted or internal fails, and a verb stronger than the evidence ('led'
-   where EVIDENCE.md says 'contributed to' or 'helped') is flagged; use the
-   evidence's verb unless the person confirms more, then update EVIDENCE.md.
+   Check by hand each point it warns about: a new name, a verb stronger than the
+   evidence, a number used for something else, praise nobody gave. Use the
+   evidence's own wording unless the person confirms more, then update
+   EVIDENCE.md. 'Published' for work under review fails.
    Every correction the person makes to a fact goes into CORRECTIONS.md as
    one `wrong -> right` line, and a correction that comes back fails.
    Ideas from claude-resume-kit (ARPeeketi); none of its text is used.
 5. **Escapes, then layout.** Before compiling, `tex_check.py escapes`: an
    unescaped `%` silently deletes the rest of its line, so a number can vanish
-   from the PDF without any error. Then the **layout check**, by script on the compiled PDF and the LaTeX log, for the
-   CV and the cover letter: within the page limit; no overfull lines; margins
-   of at least 0.4in; body text 10pt or larger and nothing under 8.5pt;
-   content reaching the bottom 15% of the page; no gap of more than about
-   three lines; no bullet whose last line holds only 1-2 words; no heading in
-   the bottom 10% of the page; on longer CVs, no earlier page ending well short
-   and no entry title left at the foot of a page with its bullets on the next;
-   fonts embedded. Then the **parse check** (`parse_check.py`), which reads the
-   PDF the way an ATS does: enough text, no garbled or icon-font glyphs, no
-   ligature glyphs, the name at the top, the email and phone as plain text (not
-   only an icon or a link), headings present and in order, and the job's
-   must-have terms present. If a check fails, fix the content, not the layout,
-   and never shrink fonts or margins below these floors or use spacing hacks.
+   from the PDF without any error. Then `layout_check.py` on the compiled PDF and its log, for the CV
+   and the cover letter (page limit, margins, type size, gaps, stray lines and
+   headings), and `parse_check.py`, which reads the PDF the way an ATS does.
+   Each prints what failed. Fix the content, not the layout: never shrink fonts
+   or margins below their floors or use spacing hacks.
    **Choosing what to cut**: score each candidate line on relevance to this
    job, whether it repeats something said elsewhere on the CV, and whether the
    cover letter relies on it; cut or shorten the line that scores lowest, never
