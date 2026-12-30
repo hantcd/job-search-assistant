@@ -74,7 +74,8 @@ DECLARATION = (r"i (?:agree|consent|confirm|declare|certify|understand|accept|au
                r"(?:relative|family member|relation)s?\b.{0,40}(?:work|employ)")
 IDENTITY = (r"\bpps\b|national insurance|social security|\bssn\b|passport|driving licen[cs]e number|tax (?:number|id)|"
             r"bank (?:account|details)|\biban\b")
-MARKETING = (r"marketing|newsletter|talent (?:community|pool)|(?:email|contact|notify) me about|"
+MARKETING = (r"(?:receive|subscribe|opt|agree|consent|like to|send (?:me|you))\b.{0,60}marketing|"
+             r"marketing (?:consent|communications?|e-?mails?|preferences|purposes)|newsletter|talent (?:community|pool)|(?:email|contact|notify) me about|"
              r"future (?:job |roles|opportunities|openings|vacancies)")
 PAY = (r"salar|remunerat|compensation|\bpay (?:expect|require|range|rate)|(?:expected|desired|current|minimum|target) pay|"
        r"(?:current|expected|desired) (?:package|base|ote)\b|\bote\b|(?:day|hourly|daily) rate")
@@ -188,7 +189,7 @@ STANDING = {
     "education": r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|did you graduate|have you graduated",
     "highest education": r"highest (?:level of )?(?:education|qualification)",
     "pay": r"(?:expected|desired) (?:salary|pay|compensation)|(?:salary|compensation|pay) expectation",
-    "marketing consent": r"\b(?:receive|send|subscribe|opt|agree|consent|join|like|keep|contact)\b.{0,60}(?:marketing|newsletter|"
+    "marketing consent": r"\b(?:receive|send|subscribe|opt|agree|consent|join|like to|keep|contact)\b.{0,60}(?:marketing|newsletter|"
                          r"talent (?:community|pool)|future (?:roles|opportunities|openings|vacancies))",
     "privacy notice": r"(?:accept|agree|read|consent|acknowledge)\b.{0,60}(?:privacy (?:notice|policy)|data (?:protection|processing)|gdpr)",
     "recording": r"record(?:ed|ing)?\b.{0,30}interview|interview.{0,20}record",

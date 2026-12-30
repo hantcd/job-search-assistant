@@ -20,7 +20,7 @@ Tell us about a project you are proud of|Describe your experience with accessibi
 Do you have experience managing data pipelines?|Describe a time you managed a package of work
 Tell us about your experience with payments and exchange rates|Percentage of quota achieved
 Which stage are you at in your studies?|Tell us about a time you improved a health product
-Message to the hiring manager|Are you able to work from our Dublin office?|How many people have you managed?""".replace("\n", "|").split("|")
+Message to the hiring manager|What marketing tools have you used?|Are you able to work from our Dublin office?|How many people have you managed?""".replace("\n", "|").split("|")
 
 
 def rows(**kw):
