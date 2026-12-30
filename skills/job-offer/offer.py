@@ -16,7 +16,8 @@ offer toolkit's stop-lines (yanliudesign); none of its text is used.
 offer.json (only what the offer says; leave out what it doesn't):
   {"company", "role", "currency": "EUR", "base": 52000,
    "bonus_target_pct": 10, "bonus_reliability": "high|medium|low|unknown",
-   "commission_ote": 0, "sign_on": 3000,
+   "ote": 70000 (on-target earnings: base included, as sales offers state it) or "commission_ote": 28000 (the
+   commission alone), "sign_on": 3000,
    "equity": {"grant_value": 20000, "vesting": [25, 25, 25, 25], "cliff_months": 12, "kind": "RSU|options"},
    "pension_employer_pct": 5, "health_value": 1200, "other_benefits_value": 0,
    "notes": "..."}
@@ -34,6 +35,15 @@ import json
 import sys
 
 
+def commission(o):
+    """Commission at target. OTE normally includes the base, so only the part above it is commission."""
+    if o.get("ote"):
+        if o["ote"] < o.get("base", 0):
+            raise ValueError("OTE includes the base, so it can't be below it: check the offer")
+        return o["ote"] - o.get("base", 0)
+    return o.get("commission_ote", 0)
+
+
 def years_table(o, years=4):
     rows = []
     eq = o.get("equity") or {}
@@ -45,7 +55,7 @@ def years_table(o, years=4):
         guaranteed = base + (o.get("sign_on", 0) if y == 1 else 0)
         pension = base * o.get("pension_employer_pct", 0) / 100.0
         benefits = pension + o.get("health_value", 0) + o.get("other_benefits_value", 0)
-        variable = base * o.get("bonus_target_pct", 0) / 100.0 + o.get("commission_ote", 0)
+        variable = base * o.get("bonus_target_pct", 0) / 100.0 + commission(o)
         equity = eq.get("grant_value", 0) * (vest[y - 1] / 100.0 if y <= len(vest) else 0)
         rows.append({"year": y, "guaranteed": round(guaranteed), "benefits": round(benefits),
                      "variable_target": round(variable), "equity": round(equity),
@@ -63,6 +73,8 @@ def show(o, years):
                                                  f"{r['variable_target']:,}", f"{r['equity']:,}",
                                                  f"{r['total_if_targets_met']:,}"))
     print("  * variable pay at target; reliability: %s" % o.get("bonus_reliability", "unknown"))
+    if not o.get("ote") and o.get("commission_ote", 0) > o.get("base", 0) > 0:
+        print("  CHECK: the commission is more than the base. If the offer said OTE, that includes the base: use \"ote\"")
     eq = o.get("equity") or {}
     if eq:
         print("  ** %s, vesting %s%s" % (eq.get("kind", "equity"), "/".join(str(v) for v in eq.get("vesting", [])),

@@ -3,6 +3,8 @@
 import json
 import os
 import re
+import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -11,12 +13,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 AMBIGUOUS = {"R", "Go", "Word", "Spring", "Sage", "Swift", "Rust", "Node", "React", "Oracle", "lean",
              "tax", "audit", "validation", "Workday", "AI", "UI", "UX", "AP", "AR", "QA", "QC", "ML", "JS",
              "TS", "Git", "Irish", "French", "German", "Spanish", "Italian", "Polish", "Chinese", "Japanese",
-             "Arabic", "Portuguese", "Scrum", "Agile", "ERP", "CAD", "PLC", "SEM", "B2B", "B2C"}
+             "Arabic", "Portuguese", "Scrum", "Agile", "ERP", "CAD", "PLC", "SEM", "B2B", "B2C", "Outreach", "Gong", "Apollo", "POS"}
 
 
 def load_terms(path=None):
     with open(path or os.path.join(HERE, "terms.json"), encoding="utf-8") as fh:
         return [t for t in json.load(fh)["terms"]]
+
+
+def pdftotext(path):
+    """A PDF's text without PyMuPDF, from the pdftotext command most systems have."""
+    try:
+        r = subprocess.run(["pdftotext", path, "-"], capture_output=True, text=True, encoding="utf-8")
+    except OSError:
+        sys.exit("Can't read PDFs here: pip install pymupdf")
+    if r.returncode:
+        sys.exit("Can't read %s: %s" % (path, r.stderr.strip()))
+    return r.stdout
 
 
 def read_text(path):
@@ -25,7 +38,7 @@ def read_text(path):
         try:
             import pymupdf as fitz
         except ImportError:
-            import fitz
+            return pdftotext(path)
         doc = fitz.open(path)
         return "\n".join(p.get_text() for p in doc)
     text = open(path, encoding="utf-8").read()
@@ -46,6 +59,15 @@ def tex_to_text(s):
     s = re.sub(r"\\[a-zA-Z@]+\*?(\[[^\]]*\])?", " ", s)
     s = s.replace("{", " ").replace("}", " ").replace("$|$", " | ").replace("~", " ")
     return re.sub(r"[ \t]+", " ", s)
+
+
+# "Could we talk for 15 minutes?" asks for time; it claims nothing.
+CALL_LENGTH = re.compile(r"\b(?:\d+|[a-z]+teen|ten|twenty|thirty)(?:\s?(?:-|\u2013|to)\s?(?:\d+|twenty|thirty))?[\s-]min(?:ute)?s?\b(?=[^.!\n]*\?)"
+                         r"|\b(?:\d+|[a-z]+teen|ten|twenty|thirty)[\s-]min(?:ute)?s?[\s-](?:call|chat|conversation)\b", re.I)
+
+
+def without_call_length(text):
+    return CALL_LENGTH.sub("a few minutes", text)
 
 
 def term_regex(word):

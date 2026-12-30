@@ -244,7 +244,8 @@ class CV(unittest.TestCase):
     def test_ad_wording_preferred(self):
         r = self.k.compare(self.read("ad.txt"), self.read("cv_good.md"), self.c.load_terms())
         self.assertIn("MS Excel", r["covered"])
-        self.assertIn("Tableau", r["missing"])
+        self.assertNotIn("Tableau", r["missing"])  # "Power BI or Tableau": one is enough
+        self.assertIn("dbt", r["missing"])
 
     def test_reword_detected(self):
         r = self.k.compare("Requirements: Golang", "Built services in Go.", self.c.load_terms())

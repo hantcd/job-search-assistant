@@ -22,11 +22,10 @@ employer publishes its formula.
 import argparse
 import json
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cvtext import find_terms, load_terms, read_text, term_regex  # noqa: E402
+from cvtext import load_terms, read_text, term_regex  # noqa: E402
 from keywords import compare  # noqa: E402
 from skim import must_section, skim  # noqa: E402
 
@@ -46,16 +45,6 @@ def audit(ad, cv, role="", terms=None, bank=None, this_year=2026, graduate=False
         if t in nice_set and t not in must_set:
             return 0.5
         return 1.0
-
-    # "Power BI or Tableau": one of them is enough, so the others aren't counted as missing
-    shown = set(whole["covered"]) | {x for x, _ in whole["reword"]}
-    either = set()
-    for line in ad.splitlines():
-        if re.search(r"\bor\b|/", line):
-            on_line = set(find_terms(line, terms).values())
-            if on_line & shown:
-                either |= on_line - shown
-    whole = dict(whole, missing=[t for t in whole["missing"] if t not in either])
 
     got = sum(weight(t) for t in whole["covered"]) + sum(weight(a) * 0.5 for a, _ in whole["reword"])
     total = sum(weight(t) for t in whole["covered"] + whole["missing"] + [a for a, _ in whole["reword"]])

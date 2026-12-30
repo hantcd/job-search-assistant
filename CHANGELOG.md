@@ -18,6 +18,37 @@ Each repair has a test.
 - `hidden.py` gave wrong feed addresses for Recruitee, Personio and Teamtailor, and
   couldn't record them or Workable.
 
+**A clearer list of what to bring**
+- The guide says what each document is for, with examples. Old emails, school essays
+  and long messages count as writing samples; they needn't be about work.
+- Waiting for LinkedIn's download no longer holds you up: copy your profile page
+  (Ctrl + A, Ctrl + C) and paste it into the first chat.
+
+**Found by running the whole pack for an invented job seeker, on live jobs**
+- Saving one Stripe job hid every other one: Stripe gives all its jobs the same
+  reference text, and Intercom reuses numbers. A reference now counts only if it's
+  that job's own.
+- `feeds.py --title "sales, account executive"` found nothing. Commas now work.
+- `gates.py` missed "Bilingual in French" and a language named only in the title
+  (`--title`), and skipped a job asking for "Polish or Romanian" for someone who
+  speaks only Romanian. "No sponsorship is available" was read as a welcome.
+- `apply_form.py` didn't list Yes/No questions built from buttons (Ashby), so a
+  required sponsorship question could be missed. It also lost the question above a
+  list of tick boxes, and crashed when a form wouldn't open.
+- A settled sponsorship answer now works when the question names no country and the
+  job's own location does (`answers.py --where`).
+- CVs in Charter, Times, Helvetica or Palatino reached some readers as
+  "E XPERIENCE". One added line fixes it, and `parse_check.py` now tries a second
+  reader. PDFs are read without PyMuPDF too.
+- "Could we talk for 15 minutes?" no longer fails as an invented number.
+- `keywords.py` knows sales terms (prospecting, cold calling, quota, MEDDIC and
+  more), and counts "Spanish or Italian" as met by one of them.
+- `offer.py` takes OTE with the base included (`ote`). Entered as commission, a
+  42,000 base with 70,000 OTE came out as 114,100.
+- The weekly targets use the plan's own pace ('Top jobs a day: 2-3') instead of
+  assuming 5 applications a week, and `reddit_check.py` accepts plain text.
+- A receipt needs a confirmation file that exists before a job is marked applied.
+
 **Could have sent something wrong**
 - The send block missed Slack's send tool, `create_post` in LinkedIn, `create_tweet`
   in X, connectors listed only by an id, and any call it couldn't read. It now asks

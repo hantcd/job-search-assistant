@@ -112,7 +112,7 @@ def skim(cv, role="", ad="", this_year=2026):
         hit = [w for w in role_words if re.search(r"\b%s" % re.escape(w), top, re.I)]
         if role_words and len(hit) < max(1, len(role_words) // 2 + len(role_words) % 2):
             flags.append((3, "The top third doesn't say you're a %s: add a headline that names the role." % role))
-    if not re.search(r"\d+\s?(?:%|per ?cent|x|k\b|m\b|hours?|days?|weeks?|people|managers|users|customers|clients)|[€$£]\s?\d", top, re.I):
+    if not re.search(r"\d+\s?(?:%|per ?cent|x|k\b|m\b|hours?|days?|weeks?|people|managers|users|customers|clients|\w* ?meetings|deals|calls|accounts|sales|orders|staff|students|patients|projects)|[€$£]\s?\d", top, re.I):
         flags.append((3, "No result with a number in the top third: lead with your strongest true result."))
     bs = bullets(cv)
     if bs:

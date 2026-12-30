@@ -26,7 +26,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cvtext import AMBIGUOUS, find_terms, load_terms, numbers, read_text, spelled, split_withdrawn
+from cvtext import AMBIGUOUS, find_terms, load_terms, numbers, read_text, spelled, split_withdrawn, without_call_length
 
 COMMON = set("""a an and the of to in for on with at by from as or but not is are was were be been this that
 these those it its our your their my we you they i he she his her them us me who whom which what when where why
@@ -195,7 +195,7 @@ def loose_claims(draft, src):
         for part in re.split(r"(?<=[.!?;])\s+", line):
             have = content_words(part)
             for n in sorted(numbers(part) | set(spelled(part))):
-                if len(n) < 2 or not have:
+                if len(n) < 2 or not have or re.fullmatch(r"(?:19|20)\d\d", n):
                     continue
                 homes = [(w, l) for ns, w, l in by if n in ns]
                 if homes and not any(have & w for w, _ in homes):
@@ -235,6 +235,7 @@ def withdrawn_back(draft, live, gone):
 
 
 def check(draft, sources, allow=(), corrections=""):
+    draft = without_call_length(draft)
     terms = load_terms()
     pairs = [split_withdrawn(s) for s in sources]
     sources, gone = [p[0] for p in pairs], "\n".join(p[1] for p in pairs)

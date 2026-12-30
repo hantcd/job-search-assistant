@@ -47,9 +47,14 @@ def words(text):
     return re.findall(r"[A-Za-z0-9'’-]+", text)
 
 
+# "Could we talk for 15 minutes?" asks for time; it claims nothing.
+CALL_LENGTH = re.compile(r"\b\d+(?:\s?(?:-|\u2013|to)\s?\d+)?[\s-]min(?:ute)?s?\b(?=[^.!\n]*\?)"
+                         r"|\b\d+[\s-]min(?:ute)?s?[\s-](?:call|chat|conversation)\b", re.I)
+
+
 def numbers(text):
     out = set()
-    for m in re.finditer(r"(?<![\w.])[€$£]?\d[\d,]*(?:\.\d+)?\s?(?:%|per ?cent|k|m|bn)?", text, re.I):
+    for m in re.finditer(r"(?<![\w.])[€$£]?\d[\d,]*(?:\.\d+)?\s?(?:(?:%|per ?cent)|(?:k|m|bn)\b)?", CALL_LENGTH.sub(" ", text), re.I):
         n = re.sub(r"(per ?cent)$", "%", m.group(0).strip(), flags=re.I)
         out.add(re.sub(r"[€$£,\s]", "", n).lower())
     return out

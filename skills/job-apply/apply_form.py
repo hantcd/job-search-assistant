@@ -26,7 +26,10 @@ filter and clicking the matching option; a file field labelled only 'Attach'
 is told apart by its id (resume or cover letter). Checked on a live Greenhouse
 form on 2026-11-03.
 
-What it never does: click Submit or any other button, press Enter, type into a
+Yes/No questions built from two buttons (Ashby) are listed as "yesno" and answered by clicking
+Yes or No, unless that button could send the form: then they're listed for the person.
+
+What it never does: click Submit or any button but those, press Enter, type into a
 password field, solve or get round a CAPTCHA, or leave the company's own site.
 If the page asks for a login, it stops and asks the person to log in in the
 open window (the browser profile keeps them logged in for next time). Custom
@@ -74,6 +77,42 @@ COLLECT = r"""
   const out = [];
   const seen = new Set();
   const textOf = el => (el ? el.innerText || el.textContent || '' : '').replace(/\s+/g, ' ').trim();
+  // The question above a field or a group of choices that isn't tied to it in the page's code (Ashby).
+  function nearLabel(el) {
+    for (let p = el.parentElement, n = 0; p && n < 4; p = p.parentElement, n++) {
+      const own = Array.from(p.querySelectorAll('legend, label')).filter(l => !l.contains(el) && textOf(l)
+        && !(l.htmlFor && document.getElementById(l.htmlFor) && document.getElementById(l.htmlFor) !== el
+             && !el.contains(document.getElementById(l.htmlFor))) && !l.querySelector('input'));
+      const free = own.filter(l => !el.contains(l));
+      if (free.length === 1) return textOf(free[0]);
+      if (free.length > 1) return '';  // more than one question here: unsure
+    }
+    return '';
+  }
+  const groupOf = el => el.closest('fieldset, [role="group"], [role="radiogroup"]');
+  const groupLabel = g => { const l = g && g.querySelector('legend'); if (l) return textOf(l);
+    if (!g) return ''; if (g.getAttribute('aria-label')) return g.getAttribute('aria-label');
+    const by = g.getAttribute('aria-labelledby'); if (by) return textOf(document.getElementById(by.split(/\s+/)[0]));
+    const q = Array.from(g.querySelectorAll('label')).find(x => textOf(x) && !x.querySelector('input')
+      && !(x.htmlFor && g.querySelector('#' + CSS.escape(x.htmlFor))));
+    return q ? textOf(q) : nearLabel(g); };
+  const starred = t => /[*\u2731]\s*$/.test(t);
+  // Yes/No questions built from two buttons instead of a field
+  const inButtons = new Set();
+  let b = 0;
+  document.querySelectorAll('button').forEach(yes => {
+    if (!/^yes$/i.test(textOf(yes))) return;
+    const box = yes.parentElement, pair = Array.from(box.querySelectorAll('button'));
+    if (pair.length !== 2 || !/^no$/i.test(textOf(pair[1]))) return;
+    box.querySelectorAll('input').forEach(x => inButtons.add(x));
+    const label = groupOf(box) ? groupLabel(groupOf(box)) || nearLabel(box) : nearLabel(box);
+    pair.forEach(x => x.setAttribute('data-jsa', 'b' + b++));
+    const on = x => x.getAttribute('aria-pressed') === 'true' || x.getAttribute('aria-checked') === 'true'
+      || /(^|[\s_-])(active|selected|checked)([\s_-]|$)/i.test(x.className || '');
+    out.push({key: 'yn' + b, label: label || 'a Yes/No question with no label', type: 'yesno', required: starred(label), sel: null,
+              submits: pair.some(x => x.form && x.type === 'submit'),
+              options: pair.map(x => ({text: textOf(x), sel: '[data-jsa="' + x.getAttribute('data-jsa') + '"]', on: on(x)}))});
+  });
   function labelFor(el) {
     if (el.getAttribute('aria-label')) return el.getAttribute('aria-label');
     const by = el.getAttribute('aria-labelledby');
@@ -81,11 +120,13 @@ COLLECT = r"""
     if (el.id) { const l = document.querySelector('label[for="' + CSS.escape(el.id) + '"]'); if (l) return textOf(l); }
     const wrap = el.closest('label'); if (wrap) return textOf(wrap);
     const fs = el.closest('fieldset'); if (fs && fs.querySelector('legend')) return textOf(fs.querySelector('legend'));
+    const near = nearLabel(el); if (near) return near;
     return el.getAttribute('placeholder') || el.getAttribute('name') || '';
   }
   const els = document.querySelectorAll('input, select, textarea');
   els.forEach((el, i) => {
     const type = (el.tagName === 'SELECT') ? 'select' : (el.tagName === 'TEXTAREA') ? 'textarea' : (el.type || 'text');
+    if (inButtons.has(el)) return;
     if (['hidden', 'submit', 'button', 'reset', 'image'].includes(type)) return;
     el.setAttribute('data-jsa', String(i));
     let label = labelFor(el);
@@ -93,20 +134,22 @@ COLLECT = r"""
     if (/^(attach|upload|choose file|browse|)$/i.test(label.trim()) && ident) label = ident;
     if (!label.trim() && !el.id && !el.name) return;  // a hidden helper input behind a custom drop-down
     if (/recaptcha|captcha/i.test(el.name || el.id || '')) return;
-    if (type === 'radio') {
-      const fs = el.closest('fieldset');
-      const group = fs && fs.querySelector('legend') ? textOf(fs.querySelector('legend')) : el.name;
-      const key = 'radio:' + el.name;
+    const g = groupOf(el);
+    const several = type === 'checkbox' && g && g.querySelectorAll('input[type=checkbox]').length > 1 && groupLabel(g);
+    if (type === 'radio' || several) {
+      const group = groupLabel(g) || el.name;
+      if (several && !g.hasAttribute('data-jsa-g')) g.setAttribute('data-jsa-g', String(i));
+      const key = several ? 'boxes:' + g.getAttribute('data-jsa-g') : 'radio:' + el.name;
       const own = el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
       const optionText = own ? textOf(own) : (el.closest('label') ? textOf(el.closest('label')) : el.value);
       if (seen.has(key)) { out.find(o => o.key === key).options.push({text: optionText, sel: '[data-jsa="' + i + '"]'}); return; }
       seen.add(key);
-      out.push({key, label: group, type: 'radio', required: el.required, options: [{text: optionText, sel: '[data-jsa="' + i + '"]'}], sel: null});
+      out.push({key, label: group, type: several ? 'checkboxes' : 'radio', required: el.required || starred(group), options: [{text: optionText, sel: '[data-jsa="' + i + '"]'}], sel: null});
       return;
     }
     const opts = type === 'select' ? Array.from(el.options).map(o => o.text.trim()).filter(Boolean) : undefined;
     const max = el.maxLength && el.maxLength > 0 ? el.maxLength : undefined;
-    out.push({key: 'f' + i, label: label, type, required: el.required || el.getAttribute('aria-required') === 'true',
+    out.push({key: 'f' + i, label: label, type, required: el.required || el.getAttribute('aria-required') === 'true' || starred(label),
               options: opts, max_length: max, sel: '[data-jsa="' + i + '"]', name: el.name || '',
               role: el.getAttribute('role') || ''});
   });
@@ -205,6 +248,15 @@ def scan(page):
     return fields, out
 
 
+def chosen(answer, options):
+    """The options an answer ticks: a list, one option's own words, or several separated by commas."""
+    if isinstance(answer, list):
+        return [str(v) for v in answer]
+    if norm(str(answer)) in [norm(o["text"]) for o in options]:
+        return [str(answer)]
+    return [v for v in str(answer).split(",") if v.strip()]
+
+
 def fill(page, answers, cv=None, letter=None):
     """Fill what can be filled. Returns (report rows, readback rows).
 
@@ -254,6 +306,20 @@ def fill(page, answers, cv=None, letter=None):
                     report.append(("EMPTY", label, "no option called %r" % value))
                     continue
                 page.check(choice["sel"])
+            elif typ == "checkboxes":
+                want = [norm(v) for v in chosen(a["answer"], f["options"])]
+                lost = [v for v in want if v not in [norm(o["text"]) for o in f["options"]]]
+                if lost:
+                    report.append(("EMPTY", label, "no option called %r" % lost[0]))
+                    continue
+                for o in f["options"]:
+                    (page.check if norm(o["text"]) in want else page.uncheck)(o["sel"])
+            elif typ == "yesno":
+                choice = next((o for o in f["options"] if norm(o["text"]) == norm(value)), None)
+                if not choice or f.get("submits"):  # never a button that could send the form
+                    report.append(("BY HAND", label, "click %s by hand" % value))
+                    continue
+                page.click(choice["sel"])
             elif typ == "checkbox":
                 if YES.match(value):
                     page.check(f["sel"])
@@ -287,8 +353,10 @@ def problems(readback, answers):
         if r["required"] and not str(r["answer"]).strip():
             out.append("required and empty: %s" % r["label"])
         a = match(r["label"], answers)
-        if a and r["answer"] and a.get("answer") and norm(str(a["answer"])) not in norm(r["answer"]) \
-                and not r.get("max_length"):
+        wants = a["answer"] if a and isinstance(a.get("answer"), list) else [a["answer"]] if a and a.get("answer") else []
+        if r.get("type") == "checkboxes" and len(wants) == 1 and norm(str(wants[0])) not in norm(r["answer"]):
+            wants = [v for v in str(wants[0]).split(",") if v.strip()]
+        if r["answer"] and any(norm(str(w)) not in norm(r["answer"]) for w in wants) and not r.get("max_length"):
             out.append("page shows %r for %s, the pack says %r" % (r["answer"][:40], r["label"], str(a["answer"])[:40]))
         if r.get("max_length") and a and len(str(a.get("answer", ""))) > r["max_length"]:
             out.append("cut off at %d characters: %s" % (r["max_length"], r["label"]))
@@ -325,7 +393,13 @@ def main(argv=None):
         else:
             ctx = pw.chromium.launch(headless=headless).new_context()
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        page.goto(form_url(a.url), wait_until="domcontentloaded")
+        try:
+            page.goto(form_url(a.url), wait_until="domcontentloaded")
+        except Exception as e:  # blocked, offline, a wrong link
+            print("couldn't open the form (%s). Open it in a browser with the person instead."
+                  % str(e).splitlines()[0], file=sys.stderr)
+            ctx.close()
+            return 2
         page.wait_for_timeout(1500)  # forms that build themselves after load
         state = page_state(page)
         note = ai_note(page)
@@ -379,6 +453,10 @@ def read_back(page):
         if f["type"] == "radio":
             picked = [o["text"] for o in f["options"] if page.is_checked(o["sel"])]
             val = picked[0] if picked else ""
+        elif f["type"] == "yesno":
+            val = next((o["text"] for o in f["options"] if o["on"]), "")
+        elif f["type"] == "checkboxes":
+            val = ", ".join(o["text"] for o in f["options"] if page.is_checked(o["sel"]))
         elif f["type"] == "checkbox":
             val = "yes" if page.is_checked(f["sel"]) else ""
         elif f["type"] == "select":
@@ -390,7 +468,7 @@ def read_back(page):
                 return (el.value || (box ? box.innerText : '') || '').trim(); }""")
         else:
             val = page.input_value(f["sel"])
-        rows.append({"label": f["label"], "answer": val, "max_length": f.get("max_length") or 0,
+        rows.append({"label": f["label"], "type": f["type"], "answer": val, "max_length": f.get("max_length") or 0,
                      "required": bool(f["required"])})
     return rows
 

@@ -75,7 +75,7 @@ class Gaps(unittest.TestCase):
         self.pf.open_receipt(self.data, self.pack, "2026-12-30T10:00")
         self.pf.open_receipt(self.data, self.pack, "2026-12-30T10:05")  # checked twice: still one open receipt
         self.assertEqual([r["status"] for r in self.data["receipts"]], ["complete", "open"])
-        self.pf.complete(self.data, self.pack, "shot.png", "2026-12-30T10:10")
+        self.pf.complete(self.data, self.pack, "the confirmation page", "2026-12-30T10:10")
         r, row = self.data["receipts"][1], self.data["applications"][1]
         self.assertEqual((r["status"], len(r["files"]), len(r["answers"]), r["declarations"]),
                          ("complete", 1, 2, ["The information is true"]))

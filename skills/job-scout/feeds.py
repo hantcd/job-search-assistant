@@ -301,6 +301,18 @@ def place(*parts):
     return ", ".join(dict.fromkeys(str(p) for p in parts if p))
 
 
+def own_refs(rows):
+    """Keep a reference only if it's one job's own. Stripe gives every job 'See Opening ID', and others reuse one
+    number across roles; left in, each new job would look like one already seen."""
+    titles = {}
+    for r in rows:
+        titles.setdefault(str(r["ref"]).lower(), set()).add(r["title"].strip().lower())
+    for r in rows:
+        if len(titles[str(r["ref"]).lower()]) > 1 or not re.search(r"\d", str(r["ref"])):
+            r["ref"] = ""
+    return rows
+
+
 def normalise(kind, data, company="", token=""):
     """Job rows from one feed. token: the board's name or address, for the links Personio leaves out."""
     rows = []
@@ -372,7 +384,7 @@ def normalise(kind, data, company="", token=""):
                                j.get("description")))
     else:
         raise ValueError("unsupported feed type %r (%s)" % (kind, ", ".join(sorted(FEEDS))))
-    return rows
+    return own_refs(rows)
 
 
 def row_of(kind, company, title, location, url, ref, posted, remote, text):
@@ -380,6 +392,17 @@ def row_of(kind, company, title, location, url, ref, posted, remote, text):
     return {"company": company or "", "title": title or "", "location": location, "url": url or "", "ref": str(ref or ""),
             "posted": iso_day(posted), "remote": bool(remote) or "remote" in location.lower(), "text": strip_html(text),
             "source": "%s feed" % kind}
+
+
+def words(values):
+    """--title "sales, account executive" and --title sales --title "account executive" mean the same."""
+    return [w.strip() for v in values for w in v.split(",") if w.strip()]
+
+
+def board_name(token):
+    """A board's company name as boards.json has it, else the token."""
+    with open(os.path.join(HERE, "boards.json"), encoding="utf-8") as fh:
+        return next((b["company"] for b in json.load(fh)["boards"] if b.get("token") == token), token)
 
 
 def keep(row, titles, locations, days, today, remote_only):
@@ -407,7 +430,7 @@ def seen_keys(pipeline):
     keys = set()
     for j in (pipeline or {}).get("jobs", []):
         for k in ("url", "ref"):
-            if j.get(k):
+            if j.get(k) and re.search(r"\d|/", str(j[k])):  # 'See Opening ID' isn't a reference
                 keys.add(str(j[k]).rstrip("/").lower())
         for u in j.get("other_links", []) or []:
             keys.add(str(u).rstrip("/").lower())
@@ -539,6 +562,8 @@ def main(argv=None):
     qs.add_argument("--from-file")
     qs.add_argument("--out")
     a = p.parse_args(argv)
+    if a.cmd in ("fetch", "shortlist"):
+        a.title, a.location = words(a.title), words(a.location)
 
     if a.cmd == "access":
         out = access()
@@ -569,7 +594,7 @@ def main(argv=None):
                   % (a.kind, a.token, e, "its address (feeds.py url --light)"), file=sys.stderr)
             return 2
         seen = seen_keys(json.load(open(a.seen, encoding="utf-8"), object_hook=filled)) if a.seen else None
-        rows = shortlist(a.kind, data, a.company or a.token, a.title, a.location, a.days, today, a.remote, seen, a.token)
+        rows = shortlist(a.kind, data, a.company or board_name(a.token), a.title, a.location, a.days, today, a.remote, seen, a.token)
         return finish(rows, data)
     if a.cmd == "detect":
         name, token = detect(a.url)
@@ -635,7 +660,7 @@ def main(argv=None):
         print("could not read the %s feed for %r: %s\nFetch %s with web fetch and pass --from-file."
               % (a.kind, a.token, e, "its address (feeds.py url)"), file=sys.stderr)
         return 2
-    rows = [r for r in normalise(a.kind, data, a.company or a.token, a.token)
+    rows = [r for r in normalise(a.kind, data, a.company or board_name(a.token), a.token)
             if keep(r, a.title, a.location, a.days, today, a.remote)]
     if a.no_text:
         for r in rows:

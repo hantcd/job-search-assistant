@@ -41,7 +41,11 @@ Font lines for the preamble (tested with pdfLaTeX):
 \usepackage{mathptmx}                     % Times
 \usepackage[scaled]{helvet}\renewcommand{\familydefault}{\sfdefault}   % Helvetica
 \usepackage{mathpazo}                     % Palatino
+\AtBeginDocument{\let\scshape\relax}      % always, with any font above
 ```
+
+The last line matters: these fonts have no real small capitals, and the faked ones
+reach some CV-reading software as "E XPERIENCE". `parse_check.py` fails a CV without it.
 
 Ligatures (fi, fl) and small caps can break text extraction in some parsers;
 `\input{glyphtounicode}` and `\pdfgentounicode=1` keep them readable. Run the

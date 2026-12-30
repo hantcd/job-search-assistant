@@ -4,7 +4,7 @@
     python3 reddit_check.py check draft.json [--previous replies.json]
     python3 reddit_check.py cap reddit.json --today 2026-10-27 [--max 3]
 
-draft.json:   {"kind": "HELP" | "HIRING", "text": "...", "links_allowed": false}
+draft.json:   {"kind": "HELP" | "HIRING", "text": "...", "links_allowed": false}, or the reply as plain text (checked as HELP)
 replies.json: earlier replies, a list of strings or of rows with "draft"/"text"
 reddit.json:  the job list's reddit rows: [{"url", "subreddit", "kind", "posted": "YYYY-MM-DD"}]
 
@@ -143,7 +143,14 @@ def main(argv=None):
     k.add_argument("--max", type=int, default=3)
     a = p.parse_args(argv)
     if a.cmd == "check":
-        draft = json.load(open(a.draft, encoding="utf-8"))
+        with open(a.draft, encoding="utf-8") as fh:
+            text = fh.read()
+        try:
+            draft = json.loads(text)
+        except ValueError:
+            draft = text
+        if not isinstance(draft, dict):  # plain text: checked by the stricter rules
+            draft = {"kind": "HELP", "text": text, "links_allowed": False}
         prev = _texts(json.load(open(a.previous, encoding="utf-8"))) if a.previous else []
         results = check(draft, prev)
         for status, name, detail in results:

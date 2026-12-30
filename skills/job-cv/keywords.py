@@ -32,6 +32,28 @@ def ad_terms(ad, terms, bank=None):
     return found
 
 
+JOIN = re.compile(r"[\s)]*(,?\s*and/or|,?\s*or|/|,)\s*(?:\w+ )?$", re.I)
+
+
+def either(ad, words):
+    """Sets of the ad's terms joined by 'or': 'Power BI or Tableau', 'Python, R or SAS'."""
+    out = []
+    for line in ad.splitlines():
+        spots = sorted((m.start(), m.end(), w) for w in words for m in [term_regex(w).search(line)] if m)
+        group, real = [], False
+        for n, (start, end, w) in enumerate(spots):
+            gap = line[spots[n - 1][1]: start] if n else ""
+            how = JOIN.match(gap) if n else None
+            if how:
+                real = real or how.group(1) != ","
+            else:
+                out += [set(group)] if real else []
+                group, real = [], False
+            group.append(w)
+        out += [set(group)] if real else []
+    return out
+
+
 def compare(ad, cv, terms, bank=None):
     wanted = ad_terms(ad, terms, bank)
     groups = {g[0]: g for g in terms}
@@ -46,6 +68,13 @@ def compare(ad, cv, terms, bank=None):
             reword.append((ad_word, hit))
         else:
             missing.append(ad_word)
+    # "Power BI or Tableau", "Spanish and/or Italian": one of them is enough
+    shown = set(covered) | {w for w, _ in reword}
+    enough = set()
+    for group in either(ad, set(wanted.values())):
+        if group & shown:
+            enough |= group
+    missing = [t for t in missing if t not in enough]
     # abbreviation pairs: both forms help search
     pairs = []
     for g in terms:
@@ -56,7 +85,7 @@ def compare(ad, cv, terms, bank=None):
             has_l = any(term_regex(w).search(cv) for w in long_)
             if g[0] in wanted and has_s != has_l:
                 pairs.append("%s / %s" % (short[0], long_[0]))
-    total = len(wanted)
+    total = len(covered) + len(reword) + len(missing)
     pct = int(round(100.0 * len(covered) / total)) if total else 100
     return {"covered": covered, "reword": reword, "missing": missing, "abbreviations": pairs, "coverage": pct}
 
