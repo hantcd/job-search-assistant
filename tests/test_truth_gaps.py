@@ -41,6 +41,15 @@ class TruthGaps(unittest.TestCase):
             with self.subTest(d):
                 self.assertEqual(self.check(d), ([], []))
 
+    def test_edges(self):
+        self.assertTrue(self.check("Led ten people at Dojo.")[0])
+        self.assertEqual(self.check("Worked nine to five at Dojo.")[0], [])
+        more = EVIDENCE.replace("signed 180", "signed over 180")
+        self.assertFalse(any("not more" in w for w in self.t.check("Signed over 180 merchants.", [more])[1]))
+        fixed = "Data Scientist -> Data Analyst"
+        self.assertTrue(self.t.corrections_back("Data Scientist at Dojo", fixed))
+        self.assertEqual(self.t.corrections_back("Basic SQL (advanced queries)", "SQL -> Basic SQL"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -52,6 +52,15 @@ class Questions(unittest.TestCase):
             with self.subTest(q):
                 self.assertIsNone(got(q))
 
+    def test_an_answer_not_marked_for_reuse_stays_private(self):
+        q = "What is your notice period?"
+        self.assertIsNone(self.a.bank_answer(q, [{"question": q, "answer": "4 weeks"}]))
+        self.assertIsNone(self.a.bank_answer("Work arrangements", [{"question": "Work visa arrangements", "answer": "x", "reuse": True}]))
+
+    def test_an_answer_that_exactly_fits_is_fine(self):
+        fits = lambda n: self.a.lengths([{"label": "q", "answer": "x" * n, "max_length": 255}])  # noqa: E731
+        self.assertEqual((fits(255), len(fits(256))), ([], 1))
+
 
 class Fields(unittest.TestCase):
     f = load("job-apply", "apply_form")
