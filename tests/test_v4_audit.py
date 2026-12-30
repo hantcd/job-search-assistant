@@ -2,7 +2,6 @@
 
 import datetime as dt
 import os
-import sys
 import unittest
 
 from _load import ROOT, load

@@ -1,7 +1,6 @@
 """Workable, SmartRecruiters, Recruitee, Personio and Teamtailor. The Recruitee sample follows a live board read on
 2026-12-29; the other four follow published field lists and still need a check against a live board."""
 
-import datetime as dt
 import json
 import os
 import tempfile
