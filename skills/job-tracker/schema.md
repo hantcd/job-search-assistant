@@ -59,7 +59,10 @@ status (open, done, failed, dropped, expired), closed. Kept by `tasks.py`.
 
 ## standing_answers
 Settled once by the person: topic, answer, confirmed (date), scope (for right to
-work: the countries it covers). Used by job-apply's `answers.py` for 180 days, and
+work and sponsorship: the countries it covers). Topics: right to work, sponsorship
+("do you need a visa or sponsorship?", the opposite question, so its own answer),
+notice, relocation, licence, education, highest education, pay, marketing consent,
+privacy notice, recording, diversity ("prefer not to say" only), ai use, video. Used by job-apply's `answers.py` for 180 days, and
 always shown before sending. Never a legal declaration, health or criminal record.
 
 ## contacts

@@ -27,7 +27,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "job-tracker"))
-import pipeline  # noqa: E402
+try:
+    import pipeline  # noqa: E402
+except ImportError:
+    sys.exit("focus.py needs the job-tracker skill from the same pack: install both, then run it again")
 from network import fresh_post, same_company  # noqa: E402
 
 PER_WEEK = 5

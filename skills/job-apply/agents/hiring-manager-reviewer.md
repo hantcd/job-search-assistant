@@ -1,6 +1,6 @@
 ---
 name: hiring-manager-reviewer
-description: Reviews a finished application pack as the hiring manager would, without having seen it drafted. Use for the review pass on top jobs, before the person sees the pack.
+description: "Reviews a finished application pack as the hiring manager would, without having seen it drafted. Use for the review pass on top jobs, before the person sees the pack."
 tools: Read, Grep, Glob
 ---
 

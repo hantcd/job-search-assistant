@@ -46,9 +46,15 @@ def save(path, facts):
     os.replace(path + ".tmp", path)
 
 
+def topic_key(s):
+    return " ".join(re.sub(r"[\W_]+", " ", str(s).casefold()).split())
+
+
 def add(facts, topic, claim, source, today, replaces=""):
     if not str(source or "").strip():
         raise ValueError("every fact needs a source: a document, or 'confirmed by the person' and the date")
+    # 'Merchants  Signed' is the topic 'merchants signed': a second name would hide a conflict.
+    topic = next((f["topic"] for f in facts if topic_key(f["topic"]) == topic_key(topic)), " ".join(topic.split()))
     base = re.sub(r"[^a-z0-9]+", "-", topic.lower()).strip("-") or "fact"
     ids, n = {f["id"] for f in facts}, 1
     while "%s-%d" % (base, n) in ids:
@@ -83,7 +89,7 @@ def problems(facts):
             continue
         if not f.get("source"):
             out.append("%s has no source" % f["id"])
-        by.setdefault(f["topic"].strip().lower(), []).append(f)
+        by.setdefault(topic_key(f["topic"]), []).append(f)
     for topic, fs in sorted(by.items()):
         nums = {frozenset(numbers(f["claim"])) for f in fs if numbers(f["claim"])}
         if len(nums) > 1:

@@ -3,7 +3,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^mcp__.*__(send|reply|forward|post|publish|submit|create_event|update_event|respond_to_event)",
+        "matcher": "^mcp__.*([sS]end|[rR]eply|[fF]orward|[pP]ost|[pP]ublish|[sS]ubmit|[tT]weet|[cC]omment|[mM]essage|[iI]nvit|[cC]onnect|[rR]eact|[lL]ike|[vV]ote|[fF]ollow|[sS]hare|[eE]ndorse|[eE]vent|[sS]tatus|[tT]hread|[sS]tory|[eE]mail|[sS]ms|_dm)",
         "hooks": [
           {
             "type": "command",

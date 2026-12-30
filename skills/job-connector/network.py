@@ -85,11 +85,22 @@ SENIOR = re.compile(r"\b(?:manager|head|lead|director|vp|vice president|chief|fo
 SUFFIX = re.compile(r"\b(?:ltd|limited|inc|plc|llc|gmbh|dac|teoranta|corp|corporation|co|group|holdings|ireland|uk|emea)\b")
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
+def fold(s):
+    """Lower case, accents off, '&' as 'and', any alphabet kept: 'Nestlé' = 'Nestle', and '楽天' is still a name."""
+    s = unicodedata.normalize("NFKD", str(s or "")).casefold()
+    s = re.sub("[\u0300-\u036f'\u2019]", "", s).replace("&", " and ")
+    s = s.translate({0xf8: "o", 0x142: "l", 0x111: "d", 0xe6: "ae", 0x153: "oe"})
+    return " ".join(re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s)).split())
+
+
 def norm_company(s):
-    s = re.sub(r"\(.*?\)", " ", str(s or "").lower())
-    s = re.sub(r"[^a-z0-9& ]+", " ", s)
-    s = SUFFIX.sub(" ", s)
-    return " ".join(s.split())
+    whole = fold(s)
+    return " ".join(SUFFIX.sub(" ", fold(re.sub(r"\(.*?\)", " ", str(s or "")))).split()) or whole
 
 
 def same_company(job_company, conn_company):
@@ -136,6 +147,9 @@ def score(conn, job_funcs, today):
 def contact_id(conn, company):
     s = unicodedata.normalize("NFKD", "%s %s" % (conn.get("name", ""), company))
     s = s.encode("ascii", "ignore").decode("ascii")
+    if not re.search(r"[A-Za-z]", unicodedata.normalize("NFKD", str(conn.get("name", "")))):
+        s = fold("%s %s" % (conn.get("name", ""), company))  # a name in another alphabet keeps its own letters
+        return s.replace(" ", "-")
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
 
@@ -412,7 +426,7 @@ def main(argv=None):
         q.add_argument("--today")
     a = p.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if getattr(a, "today", None) else datetime.date.today()
-    data = json.load(open(a.file, encoding="utf-8"))
+    data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
     if a.cmd == "companies":
         for g in companies(data, a.min, a.top):
             print("%-30s %3d people, %d who know you%s" % (g["company"][:30], g["people"], g["know_you"],
@@ -451,4 +465,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (ValueError, OSError) as e:
+        print("error: %s" % e, file=sys.stderr)
+        sys.exit(2)

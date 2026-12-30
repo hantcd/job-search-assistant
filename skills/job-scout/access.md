@@ -2,8 +2,8 @@
 
 | Source | How | Why |
 |---|---|---|
-| Greenhouse, Lever and Ashby boards | `feeds.py` (or web fetch of the feed URL, then `--from-file`) | public JSON published for job seekers and aggregators |
-| Other ATS pages (Workday, SmartRecruiters, Teamtailor, Personio...) | web fetch of the single job page | to confirm a job is open; one page at a time |
+| Greenhouse, Lever, Ashby, Workable, Recruitee, Personio and Teamtailor boards | `feeds.py` (or web fetch of the feed URL, then `--from-file`) | public feeds published for job seekers and aggregators |
+| Other ATS pages (Workday, iCIMS, BambooHR, SmartRecruiters...) | web fetch of the single job page | to confirm a job is open; one page at a time |
 | Google, Meta, Amazon careers sites | the person searches, or Claude reads one results page the person opened | robots.txt or terms forbid scripted collection (see `boards.json` notes) |
 | LinkedIn job listings | email job alerts; and, only if MASTER_PLAN.md turns it on, `linkedin_jobs.py` reads the public (logged-out) listings, a few pages a run | LinkedIn's User Agreement forbids automated access and its robots.txt asks crawlers to stay out: the person's informed choice; never their account, never profiles or people |
 | Indeed | Indeed's connector, if the person connected it in Claude; otherwise email alerts | the connector is Indeed's own route for AI assistants (in beta; check it covers the person's country); scraping its site is forbidden |

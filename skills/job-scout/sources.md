@@ -21,7 +21,7 @@ More on step 2 of job-scout's checklist. Which sites may be read, and how: `acce
   jobs gathered from thousands of employers' own career pages, searchable
   by keywords, location, seniority, technology, work mode and salary, with
   the date each job was first seen. It widens watched companies beyond
-  Greenhouse, Lever and Ashby, and is strong on European employers.
+  the hiring systems `feeds.py` reads, and is strong on European employers.
   Tested from Dublin on 2026-11-04: 'data analyst' in Dublin returned 7
   companies. Its links are Job Seek pages, so each job is still checked on
   the employer's own site. Use only its search and job tools: never its

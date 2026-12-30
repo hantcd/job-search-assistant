@@ -208,11 +208,13 @@ def check(data, pack, today, plan="", exclusions=None, sources=None, corrections
         elif kind in ("YOU", "STORY") and str(a.get("answer") or "").strip() and a.get("from") not in (
                 ("person", "standing") if kind == "YOU" else ("person", "story")):
             missing.append(q)
+        elif a.get("from") == "standing" and not settled(q, a["answer"], data, today):
+            add("STOP", "your answers", "%s: this isn't the person's settled answer to that question" % q[:60])
         elif re.search(r"\[[A-Z][^\]]{2,30}\]|\bTODO\b|\bXX+\b", str(a.get("answer") or "")):
             add("STOP", "placeholders", "%s still has a gap to fill" % q[:60])
     for q in missing:
         add("STOP", "your answers", "only you can answer: %s" % q)
-    if not missing:
+    if not any(r[:2] == ("STOP", "your answers") for r in rows):
         add("PASS", "your answers")
     for x in answers.lengths([{"label": a.get("question"), "answer": a.get("answer") or "",
                                "max_length": a.get("max_length")} for a in pack.get("answers") or []]):
@@ -239,6 +241,13 @@ def check(data, pack, today, plan="", exclusions=None, sources=None, corrections
                     for l, n, d in rows]
             add("PASS", "approval")
     return rows
+
+
+def settled(question, answer, data, today):
+    """The answer in the pack is the one the person settled for this very question."""
+    import answers
+    row = answers.standing_answer(question, data.get("standing_answers"), today)
+    return bool(row) and str(row["answer"]).strip().lower() == str(answer).strip().lower()
 
 
 def approval(data, pack, today):

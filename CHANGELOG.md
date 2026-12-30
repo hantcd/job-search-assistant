@@ -3,6 +3,42 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## Unreleased: audit repairs (30 December 2026)
+Found by attacking, fuzzing and cross-checking 3.6.2, 4.0 and the branches after it.
+Each repair has a test.
+
+**Could have sent something wrong**
+- The send block missed Slack's send tool, `create_post` in LinkedIn, `create_tweet`
+  in X, connectors listed only by an id, and any call it couldn't read. It now asks
+  or refuses for all of them, and still leaves reading and drafting alone.
+- Forms: "Are you entitled to work in the UK?", pay, ID and many diversity questions
+  are the person's; a saved answer goes only to the same question ("Name" no longer
+  fills "Current company name"); a CV goes only where a CV is asked for.
+- Standing answers: needing sponsorship is its own answer, never the same "Yes" as
+  the right to work, and right-to-work answers are asked per place.
+- `truth_check.py` catches numbers in words, rankings, "over 180", praise, and a
+  figure the evidence uses for something else.
+- A message or email with "[Name]" still in it fails its check.
+- `codes.py` leaves "log into", "verify it's you", new-profile, WhatsApp and phone
+  codes to the person, as its rule always said.
+
+**Could have lost a job or a reply**
+- Company names match with or without accents and "&", in any alphabet. Before, all
+  names in another alphabet counted as one company.
+- A company "trading for 10 years", or "the UK or Ireland", no longer drops a job.
+- An invitation that says "unfortunately Monday is a holiday" isn't read as a no, and
+  Google Calendar's own event format blocks its time.
+- Two long or non-Latin tasks no longer overwrite each other.
+- `invite.py` reads Outlook's time zones, says when it can't, and spots a cancellation.
+
+**Other**
+- `feeds.py` also reads Workable, Recruitee, Personio and Teamtailor, each checked
+  against a live board. SmartRecruiters is left out: its robots.txt says no.
+- `posting_guard.py`: attacks in eight languages, and no page can stall it.
+- Empty or wrong cells in the job list no longer crash reports; `validate` names them.
+- Less text to load: a shorter shared safety section, and repeated steps cut from the
+  longest skills, with every rule kept. Skill headers are valid strict YAML.
+
 ## 4.1.0 (2026-12-30)
 Help choosing a field, a start with no CV, bulk applying made plain, and nothing else to install.
 

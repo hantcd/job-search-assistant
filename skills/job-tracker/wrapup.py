@@ -33,6 +33,11 @@ HELPED = ("replied", "booked")
 PII = ("name", "email", "phone", "profile", "linkedin", "url", "personal_email", "notes")
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def day(s):
     try:
         return datetime.date.fromisoformat(str(s)[:10])
@@ -133,7 +138,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     with open(a.file, encoding="utf-8") as fh:
-        data = json.load(fh)
+        data = json.load(fh, object_hook=filled)
     if a.cmd == "plan":
         print(json.dumps(plan(data, a.job, today), indent=1, ensure_ascii=False))
         return 0

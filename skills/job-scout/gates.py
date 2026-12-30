@@ -55,7 +55,9 @@ NUMWORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "sev
             "nine": 9, "ten": 10}
 YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|plus)?\s*(?:-|–|to)?\s*(\d{1,2})?\s*\+?\s*years?\b"
                    r"|\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*\(?(\d{0,2})\)?\s*\+?\s*years?\b", re.I)
-BIO = re.compile(r"\b(spent|founded|founder|ceo|our team has|combined|history|since|over the past|for the past)\b", re.I)
+BIO = re.compile(r"\b(spent|founded|founder|ceo|our team has|combined|history|since|over the past|for the past"
+                 r"|trading|in business|established|celebrat\w+|been (?:helping|building|serving|making|running|operating)|years? (?:old|ago)"
+                 r"|(?:next|last|coming|first) (?:\w+ )?years?|contract|fixed[- ]term|vesting|vest)\b", re.I)
 REQ = re.compile(r"\b(experience|require|minimum|at least|must|you have|you've|qualification)\b", re.I)
 SENIOR = re.compile(r"\b(senior|staff[- ]level|principal|lead (?:engineer|analyst)|proven track record|track record"
                     r"|at (?:\w+ )?scale|expert(?:ise)? in|on-call rotations?|seasoned|extensive experience)\b", re.I)
@@ -92,6 +94,7 @@ _PLACE = (r"(?P<%s>(?:the )?(?:uk|united kingdom|great britain|england|us|usa|u\
 WORK_IN = re.compile(r"(?:right to (?:live and )?work|authori[sz]ed to work|work authori[sz]ation|eligible to work|work permit)"
                      r"(?: \w+){0,3}? (?:in|for) " + _PLACE % "a" + r"|\b(?:an? |valid )?" + _PLACE % "b"
                      + r"[- ](?:work permit|work authori[sz]ation|passport)", re.I)
+NEXT_PLACE = re.compile(r"\s*(?:,|/|\bor\b|\band/or\b)\s*(?:or )?(?:in )?" + _PLACE % "c", re.I)
 LIVES_IN = re.compile(r"\b(?:must|need to|required to|should)(?: \w+){0,2}? (?:be (?:based|located|resident|living)|live|reside)"
                       r"(?: \w+){0,2}? (?:in|within)(?: or near)? (?:" + _PLACE % "a" + r"|(?:the )?(?-i:[A-Z][a-z]+))", re.I)
 DEGREE = re.compile(r"\b(?:bachelor(?:['\u2019]?s)?|degree|university degree|undergraduate degree|2[:.]1)(?: degree)?"
@@ -127,7 +130,12 @@ def blockers(text, work=None, degree=None, licence=None):
         if (m.group("a") or m.group("b")) == "us":  # "eligible to work for us"
             continue
         p = place(m.group("a") or m.group("b"))
-        ok = work is not None and (p in work or (p == "eu" and "eu" in work))
+        # "the UK or Ireland", "the UK/EU": any one of the places named is enough.
+        either, x = {p}, NEXT_PLACE.match(text, m.end())
+        while x:
+            either.add(place(x.group("c")))
+            x = NEXT_PLACE.match(text, x.end())
+        ok = work is not None and bool(either & work)
         add("right to work", m, "PASS" if ok else "ASK" if work is None else "FAIL")
         if work is not None and not ok:
             skip.append('needs the right to work in %s: "%s"' % (p.upper() if len(p) < 3 else p.title(), m.group(0).strip()))
