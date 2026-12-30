@@ -26,11 +26,11 @@ import re
 import sys
 
 MAX_AGE = 15  # minutes
-HUMAN = re.compile(r"\bhuman\b|\brobots?\b|\bbots?\b|\breal person\b|captcha|\bautomated\b|\bnot (?:an? )?(?:ai|machine)\b", re.I)
-OTHER = re.compile(r"\bsign(?:ing)?[ -]?in\b|\blog(?:ging)?[ -]?in\b|\bpassword|\bpasscode\b|two[- ](?:factor|step)|\b2fa\b|"
+HUMAN = re.compile(r"\bhuman\b|\bsecurity (?:check|challenge|verification)\b|\brobots?\b|\bbots?\b|\breal person\b|captcha|\bautomated\b|\bnot (?:an? )?(?:ai|machine)\b", re.I)
+OTHER = re.compile(r"\bsign(?:ing)?[ -]?in\b|\blog(?:ging|ged)?[ -]?(?:in|into|on|onto)\b|\bverif\w+ (?:that )?(?:it'?s|this is) you\b|\b(?:your|confirm|verify) identity\b|\b(?:create|access|open|activate|set up|register)\w*\b[^.\n]{0,30}\b(?:profile|account|portal)\b|\bpassword|\bpasscode\b|two[- ](?:factor|step)|\b2fa\b|"
                    r"multi-factor|authenticator|new device|\byour account\b|\brecover|\bpayment|\bbank\b|\bcard\b|"
                    r"\bpassport\b|\bppsn?\b|\bnational insurance\b", re.I)
-PHONE = re.compile(r"\bsms\b|\btext(?:ed)? message\b|\btexted\b|\byour (?:phone|mobile)\b|\bphone number\b", re.I)
+PHONE = re.compile(r"\bsms\b|whatsapp|\bcall(?:ed|ing)? you\b|\bsent (?:a code )?to \+?[\d(][\d ()*\u2022-]{6,}|\btext(?:ed)? message\b|\btexted\b|\byour (?:phone|mobile)\b|\bphone number\b", re.I)
 REFUSED = re.compile(r"\b(?:incorrect|invalid|wrong|expired)\b[^.\n]{0,30}\bcode\b|\bcode\b[^.\n]{0,30}\b(?:incorrect|invalid|"
                      r"wrong|expired)\b(?! (?:in|after|within))", re.I)
 CODE = re.compile(r"(?<![\w-])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{4,10}(?![\w-])")
@@ -86,7 +86,7 @@ def check(d, plan, now):
     sent = when(d.get("submitted_at"))
     if sent is None:
         return "PERSON", "no time for the Submit, so the right email can't be told from an old one", None
-    page = str(d.get("page") or "")
+    page = str(d.get("page") or "").replace("\u2019", "'")
     if not page.strip():
         return "PERSON", "the page's own words weren't read, so what the code is for isn't known", None
     if REFUSED.search(page):

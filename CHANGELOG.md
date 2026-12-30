@@ -19,6 +19,8 @@ Each repair has a test.
 - `truth_check.py` catches numbers in words, rankings, "over 180", praise, and a
   figure the evidence uses for something else.
 - A message or email with "[Name]" still in it fails its check.
+- `codes.py` leaves "log into", "verify it's you", new-profile, WhatsApp and phone
+  codes to the person, as its rule always said.
 
 **Could have lost a job or a reply**
 - Company names match with or without accents and "&", in any alphabet. Before, all

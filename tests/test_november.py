@@ -225,6 +225,24 @@ class EmailedCodes(unittest.TestCase):
                      "Enter the code sent to your phone", "Enter the code to approve the payment"):
             self.assertEqual(self.run_it(page=page)[0], "PERSON", page)
 
+    def test_other_ways_of_saying_the_same_thing(self):
+        for page in ("Complete the security check: enter the code", "Enter the code to verify it\u2019s you", "Log into your profile",
+                     "Log on using the code", "Create your candidate profile: enter the code", "Confirm your identity",
+                     "We sent a code by WhatsApp", "Enter the code we sent to +353 87 123 4567"):
+            self.assertEqual(self.run_it(page=page)[::2], ("PERSON", None), page)
+        self.assertEqual(self.run_it(email={"text": "Acme code 48213 to access your candidate profile"})[0], "PERSON")
+        for page in ("Enter the code we sent to aoife@example.com to finish your application.",
+                     "Enter the security code we emailed to submit your application."):
+            self.assertEqual(self.run_it(page=page)[0], "ENTER", page)
+
+    def test_the_time_limits(self):
+        self.assertEqual(self.run_it(email={"received": "2026-12-30T10:03"})[0], "ENTER")  # clocks a minute apart
+        self.assertEqual(self.run_it(email={"received": "2026-12-30T10:02"})[0], "WAIT")
+        self.now = datetime.datetime(2026, 12, 30, 10, 20)
+        self.assertEqual(self.run_it()[0], "ENTER")
+        self.now = datetime.datetime(2026, 12, 30, 10, 21)
+        self.assertEqual(self.run_it()[0], "PERSON")
+
     def test_only_this_applications_newest_email(self):
         self.assertEqual(self.run_it(emails=[])[0], "WAIT")
         self.assertEqual(self.run_it(email={"received": "2026-12-30T09:00"})[0], "WAIT")
