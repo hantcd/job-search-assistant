@@ -162,7 +162,7 @@ If neither works, choose **Upload plugin** again and upload the 18 single-skill 
 
 ![Plugins, then the search box](docs/images/06-connectors.png)
 
-Optional: add **Job Seek**, a free index of jobs from thousands of employers' own career pages, strong in Europe. On the **Plugins** page, click **Add** (2), choose **Add custom connector** (3), and paste `https://jseek.co/mcp` as its address. It needs no account.
+Optional: add **Job Seek**, a free index of jobs from thousands of employers' own career pages, strong in Europe. On the **Plugins** page, click **Add** (2), choose **Add custom connector** (3), and paste `https://jseek.co/mcp` as its address. It needs no account. (The picture shows the earlier layout.)
 
 ![Add, then Add custom connector, in the earlier layout](docs/images/18-custom-connector.png)
 
