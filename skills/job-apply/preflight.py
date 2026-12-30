@@ -378,4 +378,9 @@ def load_prefs(path):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except ImportError as e:
+        print("error: %s. This check needs the whole pack (job-tracker, job-cv, job-scout and job-connector beside "
+              "job-apply). Until it runs, nothing is submitted." % e, file=sys.stderr)
+        sys.exit(2)

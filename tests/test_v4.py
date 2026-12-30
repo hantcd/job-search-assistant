@@ -194,6 +194,19 @@ class Preflight(unittest.TestCase):
         self.assertEqual(code, 1)  # already applied
 
 
+class InstalledAlone(unittest.TestCase):
+    def test_the_check_refuses_clearly_without_the_other_skills(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(S("job-apply"), os.path.join(d, "job-apply"))
+            with open(os.path.join(d, "x.json"), "w", encoding="utf-8") as fh:
+                fh.write("{}")
+            for tool, args in (("preflight.py", ["check", "--pack", "x.json"]), ("overnight.py", ["plan"])):
+                code, _, err = run(os.path.join(d, "job-apply", tool), *args, cwd=d)
+                self.assertEqual(code, 2, err)
+                self.assertIn("needs the whole pack", err)
+
+
 class Overnight(unittest.TestCase):
     ov = load("job-apply", "overnight")
     pf = load("job-apply", "preflight")
