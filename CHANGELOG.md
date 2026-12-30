@@ -42,7 +42,8 @@ Help choosing a field, a start with no CV, bulk applying made plain, and nothing
 - job-network: who to ask when you think you know nobody.
 - CV and letter checks no longer fail on a curled apostrophe (O'Brien, Supermac's),
   and an excluded "Acme Ltd" matches "Acme" in the first filter.
-- The guide now matches Claude's Plugins page, which replaced Customize.
+- The guide now matches Claude's Plugins page, which replaced Customize (and sits under
+  Explore in Claude's new look).
 
 **Direct routes, a typing guard and emailed codes**
 - job-connector: two direct routes, set by `network.py route`. DIRECT TO POSTER
