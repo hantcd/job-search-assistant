@@ -321,6 +321,13 @@ class UsefulSteps(unittest.TestCase):
         self.assertEqual((got["applied_today"], got["steps_today"]), (0, 1))
         self.assertEqual(got["week"]["applications"], 1)
 
+    def test_how_the_line_can_be_written(self):
+        read = load("job-followup", "streak").read_plan
+        for line, want in (("Streak counts: any useful step", "steps"), ("- **Streak counts**: useful steps", "steps"),
+                           ("Streak counts: applications (not any useful step)", "applications"),
+                           ("Streak counts: applications", "applications"), ("", "applications")):
+            self.assertEqual(read(line)["counts"], want, line)
+
     def test_words_match_what_counts(self):
         data = {"jobs": [{"id": "a", "applied": "2026-12-29"}]}
         s, got = self.run_with("Streak counts: any useful step", data)

@@ -70,8 +70,9 @@ def read_plan(text):
             m = re.search(r"\b(\d{1,2})[:.](\d\d)\b", low)
             if m:
                 out["time"] = "%02d:%s" % (int(m.group(1)), m.group(2))
-        if re.search(r"streak counts", low):
-            out["counts"] = "steps" if re.search(r"step|anything|any useful", low) else "applications"
+        m = re.search(r"streak counts\W*(.*)", low)
+        if m:  # the first words decide: "applications, not any useful step" is applications
+            out["counts"] = "steps" if re.match(r"(?:any|every|useful|steps?)\b", m.group(1)) else "applications"
         m = re.search(r"(?:applications?|top jobs) (?:a|per) day:?\W*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?", low)
         if m:
             lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))

@@ -268,6 +268,8 @@ def main(argv=None):
         ready = ("Your %d job%s ready: about %s minutes, %d taps in the chat and %d clicks on the page. Say Go."
                  % (r["jobs"], " is" if r["jobs"] == 1 else "s are", r["minutes"], r["approve_in_chat"],
                     r["on_the_page"]) if r["jobs"] else
+                 "No application is ready yet: a message, a chat or a finished story counts today too."
+                 if settings.get("counts") == "steps" else
                  "No application is ready yet: say Go and Claude finds one to keep your streak.")
         r["streak"] = s
         r["welcome"] = streak.welcome(s, ready)
