@@ -20,6 +20,10 @@ with no coding. It's free and open source.
 
 **[Read the step-by-step guide](GUIDE.md)** · **[Download the guide as a PDF](https://github.com/hantcd/job-search-assistant/raw/main/GUIDE.pdf)** · **[Download the skill pack](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip)**
 
+**Not sure what job you want, or no CV?**
+[Start with a conversation](QUICKSTART.md#no-cv-or-no-idea-what-job-you-want),
+free plan included.
+
 **Just want to try it?** [Try it in 10 minutes](QUICKSTART.md): one message
 to paste into any Claude chat, free plan included, no setup.
 

@@ -119,10 +119,11 @@ says she runs the under-10s camogie training on Saturdays and dreads silence in
 a room. Reasons on her list quote that. Safe: childcare work. Stretch:
 physiotherapy assistant. Surprise: events crew, because she plans the club's
 blitz day. A pay figure for events with no link fails the check, so it's
-looked up. She shadows a creche morning (energy 2) and helps at an event
-(energy 5): `next` suggests parking childcare and keeping events. She picks
-an events apprenticeship as main and youth work as backup, and takes the
-adviser page to her local youth information centre.
+looked up. She talks to a creche worker and minds her cousins for a day (energy
+2 and 2), then talks to an events crew chief and helps at a charity run (4 and
+5): `next` suggests parking childcare and keeping events. She picks events as
+main and youth work as backup, and takes the adviser page to her local youth
+information centre.
 
 ## What it never does
 
