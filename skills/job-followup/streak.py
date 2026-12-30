@@ -10,6 +10,7 @@ MASTER_PLAN.md lines it reads (defaults in brackets):
   Top jobs a day: 2-3                                   [the same thing, with an overnight batch]
   Applications a week: 5-10                             [none; sets the week's goal, and the day's
                                                          maximum when there is no daily line]
+  Streak counts: any useful step                        [applications; or any useful step: see below]
   Streak goal: 30                                       [7, then 14, 30, 50, 100]
   Streak start: 2026-11-09                              [the first day with an application]
   Streak pause: 2026-12-20 to 2027-01-04                [none; one line per break: holidays, exams, illness]
@@ -19,6 +20,9 @@ How it counts (lessons from Duolingo's published streak experiments):
   is separate from the daily goal, so one application keeps it alive and a busy
   day doesn't break it. Days that aren't planned never break it; an application on
   one is a bonus. One email alone doesn't count: too easy to mean anything.
+- With 'any useful step', a day also counts when they sent a message to someone, had
+  a chat or an interview, or finished a story, proof, reply, contact or interview
+  task. For someone still choosing a field, or meeting people rather than applying.
 - Freezes: the person starts with 2 (giving new users two was one of Duolingo's
   biggest wins), earns 1 for every 10 planned days done, and holds at most 2
   (three was no better than two). A missed planned day uses one automatically.
@@ -51,7 +55,7 @@ def day(s):
 
 def read_plan(text):
     out = {"days": [0, 1, 2, 3, 4], "time": "08:30", "per_day": 10, "per_day_min": 5, "goal": None, "start": None,
-           "pauses": [], "per_week_min": None, "per_week": None}
+           "pauses": [], "counts": "applications", "per_week_min": None, "per_week": None}
     daily = False
     for line in (text or "").splitlines():
         low = line.lower()
@@ -66,6 +70,8 @@ def read_plan(text):
             m = re.search(r"\b(\d{1,2})[:.](\d\d)\b", low)
             if m:
                 out["time"] = "%02d:%s" % (int(m.group(1)), m.group(2))
+        if re.search(r"streak counts", low):
+            out["counts"] = "steps" if re.search(r"step|anything|any useful", low) else "applications"
         m = re.search(r"(?:applications?|top jobs) (?:a|per) day:?\W*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?", low)
         if m:
             lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
@@ -113,6 +119,28 @@ def applied_counts(data):
     return counts
 
 
+USEFUL_TASKS = ("interview", "reply", "story", "proof", "contact")
+
+
+def step_counts(data):
+    """Applications, plus messages sent to people, chats, interviews and finished tasks that move the search on."""
+    counts = dict(applied_counts(data))
+    found = []
+    rows = lambda x: [r for r in x if isinstance(r, dict)] if isinstance(x, list) else []  # noqa: E731
+    for o in rows(data.get("outreach")):
+        found += [day(m.get("date")) for m in rows(o.get("messages")) if m.get("direction") == "out"]
+        if o.get("chat_held") and not isinstance(o["chat_held"], bool):
+            found.append(day(o["chat_held"]))
+    for j in rows(data.get("jobs")):
+        found += [day(i.get("date")) for i in rows(j.get("interviews"))]
+    found += [day(t.get("closed")) for t in rows(data.get("tasks"))
+              if t.get("status") == "done" and t.get("kind") in USEFUL_TASKS]
+    for d in found:
+        if d:
+            counts[d] = counts.get(d, 0) + 1
+    return counts
+
+
 def next_milestone(n, goal=None):
     if goal and goal > n:
         return goal
@@ -127,7 +155,8 @@ def paused(d, plan):
 
 
 def status(data, plan, today):
-    counts = applied_counts(data)
+    apps = applied_counts(data)
+    counts = step_counts(data) if plan.get("counts") == "steps" else apps
     planned = set(plan["days"])
     is_planned = lambda x: x.weekday() in planned and not paused(x, plan)  # noqa: E731
     first = plan["start"] or (min(counts) if counts else today)
@@ -191,7 +220,7 @@ def status(data, plan, today):
             streak += 1
     best = max(best, streak)
     monday = today - datetime.timedelta(days=today.weekday())
-    week_apps = sum(n for x, n in counts.items() if monday <= x <= today)
+    week_apps = sum(n for x, n in apps.items() if monday <= x <= today)
     open_days = sum(1 for i in range(7) if is_planned(monday + datetime.timedelta(days=i)))
     if plan.get("per_week_min") is not None:  # a pause in the week lowers the goal in proportion
         week_goal = -(-plan["per_week_min"] * open_days // max(1, len(planned)))
@@ -200,7 +229,8 @@ def status(data, plan, today):
     noes = sum(1 for j in data.get("jobs", []) if day(j.get("rejected")) and 0 <= (today - day(j["rejected"])).days < 7)
     resume = next((b for a, b in plan.get("pauses", []) if a and b and a <= today <= b), None)
     return {"streak": streak, "best": best, "freezes": freezes, "perfect": used_in_streak == 0 and streak > 0,
-            "today": state, "applied_today": today_n, "earn_back": earn_back,
+            "today": state, "applied_today": apps.get(today, 0), "steps_today": today_n,
+            "unit": plan.get("counts", "applications"), "earn_back": earn_back,
             "next_milestone": next_milestone(streak, plan.get("goal")),
             "milestone_today": state == "done" and streak in MILESTONES + ([plan["goal"]] if plan.get("goal") else []),
             "week": {"applications": week_apps, "goal": week_goal}, "rejections_7d": noes,
@@ -218,11 +248,13 @@ def bar(n, goal, width=10):
 def welcome(s, ready=None):
     """The opening line of the daily message: the streak first, then what keeps it."""
     n, nxt = s["streak"], s["next_milestone"]
+    steps = s.get("unit") == "steps"
+    one = "useful step" if steps else "application"
     flame = "%d-day streak" % n if n else "No streak yet"
     perfect = " (perfect: no freezes used)" if s["perfect"] and n >= 7 else ""
     lines = []
     if s["today"] == "done" and s["earn_back"] and s["earn_back"]["need_today"]:
-        lines.append("One more application today wins back your %d-day streak." % s["earn_back"]["streak"])
+        lines.append("One more %s today wins back your %d-day streak." % (one, s["earn_back"]["streak"]))
     elif s["today"] == "done":
         if s["milestone_today"]:
             lines.append("%s%s. %d planned days in a row: that's a real habit. Next goal: %d." % (flame, perfect, n,
@@ -230,16 +262,17 @@ def welcome(s, ready=None):
         else:
             lines.append("%s%s. Today's done. %d to go to %d." % (flame, perfect, nxt - n, nxt))
     elif s["earn_back"] and s["earn_back"]["need_today"]:
-        lines.append("You missed %s. Apply to 2 jobs today to win back your %d-day streak." % (
-            datetime.date.fromisoformat(s["earn_back"]["missed"]).strftime("%A"), s["earn_back"]["streak"]))
+        lines.append("You missed %s. %s today to win back your %d-day streak." % (
+            datetime.date.fromisoformat(s["earn_back"]["missed"]).strftime("%A"), "Do 2 useful steps" if steps else "Apply to 2 jobs",
+            s["earn_back"]["streak"]))
     elif s["today"] == "at risk":
-        lines.append("%s%s. One application keeps it going today." % (flame, perfect))
+        lines.append("%s%s. One %s keeps it going today." % (flame, perfect, one))
     elif s["today"] == "start":
-        lines.append("Day 1 starts with one application.")
+        lines.append("Day 1 starts with one %s." % one)
     elif s["today"] == "paused":
         lines.append("%s, safe while you're away (paused until %s). No freezes used." % (flame, s["paused_until"]))
     else:
-        lines.append("%s. Rest day: an application today is a bonus." % flame)
+        lines.append("%s. Rest day: %s %s today is a bonus." % (flame, "a" if steps else "an", one))
     if s.get("rejections_7d", 0) >= 3 and s["today"] != "paused":
         lines.append("A tough week: %d noes. That's part of every search (most applications never reach an "
                      "interview, even good ones), and it says nothing about you. Today, one application or one chat "

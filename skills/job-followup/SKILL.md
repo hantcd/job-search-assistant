@@ -75,7 +75,9 @@ doesn't). One application keeps it, so a busy day still counts; the daily
 number is the goal, not the bar. From Duolingo's published experiments: the
 person starts with 2 streak freezes, earns one per 10 days done and holds at
 most 2, and a missed planned day uses one; with none left, 2 applications on
-the next planned day win the streak back. Milestones at 3, 7, 14, 30, 50 and
+the next planned day win the streak back. 'Streak counts: any useful step' in
+MASTER_PLAN.md also counts a message sent, a chat, an interview or a finished
+story, proof or contact task: offer it to anyone still choosing a field. Milestones at 3, 7, 14, 30, 50 and
 100 days, or the person's own goal; a streak without freezes is perfect.
 - Open every session and the prep run's message with `streak.py`'s line
   ("12-day streak. One application keeps it going today."), the week's bar,

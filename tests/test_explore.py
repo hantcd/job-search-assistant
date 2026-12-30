@@ -294,6 +294,42 @@ class Apostrophes(unittest.TestCase):
                          ["other companies"], "FAIL")
 
 
+class UsefulSteps(unittest.TestCase):
+    """The streak can count any useful step, only when the plan says so."""
+
+    DATA = {"jobs": [{"id": "a", "applied": "2026-12-28"}, {"id": "b", "interviews": [{"date": "2026-12-29"}]}],
+            "outreach": [], "tasks": [{"id": "t", "kind": "story", "status": "done", "closed": "2026-12-30"},
+                                      {"id": "u", "kind": "other", "status": "done", "closed": "2026-12-30"}]}
+
+    def run_with(self, line, data=None):
+        s = load("job-followup", "streak")
+        plan = s.read_plan("Session days: Mon, Tue, Wed, Thu, Fri at 08:30\n" + line)
+        return s, s.status(copy.deepcopy(data or self.DATA), plan, TODAY)
+
+    def test_default_is_unchanged(self):
+        s, got = self.run_with("")
+        self.assertEqual((got["today"], got["unit"]), ("at risk", "applications"))
+        self.assertIn("One application keeps it", s.welcome(got))
+
+    def test_any_useful_step(self):
+        s, got = self.run_with("Streak counts: any useful step")
+        self.assertEqual((got["streak"], got["today"], got["freezes"]), (3, "done", 2))
+        self.assertEqual((got["applied_today"], got["steps_today"]), (0, 1))
+        self.assertEqual(got["week"]["applications"], 1)
+
+    def test_words_match_what_counts(self):
+        data = {"jobs": [{"id": "a", "applied": "2026-12-29"}]}
+        s, got = self.run_with("Streak counts: any useful step", data)
+        self.assertIn("One useful step keeps it", s.welcome(got))
+        s, got = self.run_with("Streak counts: any useful step", {"jobs": []})
+        self.assertIn("Day 1 starts with one useful step.", s.welcome(got))
+
+    def test_a_message_counts_and_a_reply_from_them_does_not(self):
+        for direction, want in (("out", "done"), ("in", "start")):
+            data = {"jobs": [], "outreach": [{"messages": [{"date": "2026-12-30T10:00", "direction": direction}]}]}
+            self.assertEqual(self.run_with("Streak counts: any useful step", data)[1]["today"], want)
+
+
 class Words(unittest.TestCase):
     """What the instructions have to keep saying."""
 
