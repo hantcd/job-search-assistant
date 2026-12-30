@@ -32,7 +32,8 @@ Each repair has a test.
 - `invite.py` reads Outlook's time zones, says when it can't, and spots a cancellation.
 
 **Other**
-- `feeds.py` also reads Workable, SmartRecruiters, Recruitee, Personio and Teamtailor.
+- `feeds.py` also reads Workable, Recruitee, Personio and Teamtailor, each checked
+  against a live board. SmartRecruiters is left out: its robots.txt says no.
 - `posting_guard.py`: attacks in eight languages, and no page can stall it.
 - Empty or wrong cells in the job list no longer crash reports; `validate` names them.
 - Less text to load: a shorter shared safety section, and repeated steps cut from the

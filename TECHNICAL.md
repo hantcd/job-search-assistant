@@ -128,7 +128,7 @@ python3 skills/job-scout/gates.py ad.txt --years-max 2 --languages "English:C2,I
 python3 skills/job-scout/fetch_page.py URL --text            # one robots-checked retry after a 403
 python3 skills/job-scout/linkedin_jobs.py search -q "data analyst" -l "Ireland" --joblist jobsearch/pipeline.json   # opt-in: last 24h, newest first, reposts dropped
 python3 skills/job-scout/jobposting.py page.html --url URL   # the employer's own job data (schema.org JobPosting)
-python3 skills/job-scout/feeds.py live URL                     # eight hiring systems: LIVE, CLOSED or UNKNOWN
+python3 skills/job-scout/feeds.py live URL                     # seven hiring systems: LIVE, CLOSED or UNKNOWN
 python3 skills/job-scout/feeds.py questions GREENHOUSE_URL     # a Greenhouse job's exact application questions
 python3 skills/job-scout/score.py score ratings.json --prefs PREFERENCES_AND_SCORING.md
 python3 skills/job-tracker/pipeline.py can-apply acme-junior-data-analyst --prefs PREFERENCES_AND_SCORING.md

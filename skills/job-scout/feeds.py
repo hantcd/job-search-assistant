@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Read a company's public job feed and turn it into job rows.
 
-Reads Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio and Teamtailor.
+Reads Greenhouse, Lever, Ashby, Workable, Recruitee, Personio and Teamtailor. SmartRecruiters links are
+recognised but not read: its robots.txt asks automated readers to stay out (checked 2026-12-30).
 
 These boards publish their open roles as public JSON for job seekers and
 aggregators, which is cheaper and more reliable than reading a careers page.
@@ -47,8 +48,8 @@ questions lists a Greenhouse job's application questions from its public API,
           The others don't publish their forms: use job-apply's
           apply_form.py scan.
 
-SmartRecruiters' list has no ad text: each row's full_ad is the address to
-fetch next. The others give the whole ad.
+Workable's own links leave out the company (apply.workable.com/j/CODE), so
+`live` needs --board with its name there.
 
 Output: JSON rows {company, title, location, url, ref, posted, remote, text, source}.
 detect also gives the job's own application page (Lever: .../apply; Ashby:
@@ -81,7 +82,6 @@ FEEDS = {
     "lever": "https://api.lever.co/v0/postings/{token}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{token}?includeCompensation=true",
     "workable": "https://apply.workable.com/api/v1/widget/accounts/{token}?details=true",
-    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{token}/postings?limit=100",
     "recruitee": "https://{token}/api/offers/",
     "personio": "https://{token}/xml?language=en",
     "teamtailor": "https://{token}/jobs.rss",
@@ -106,7 +106,8 @@ ATS_PATTERNS = [
     ("successfactors", r"(?:career\d*\.successfactors\.(?:com|eu)|jobs\.sap\.com)"),
     ("taleo", r"([\w-]+)\.taleo\.net"),
     ("icims", r"([\w-]+)\.icims\.com"),
-    ("workable", r"apply\.workable\.com/([\w-]+)"),
+    ("workable", r"apply\.workable\.com/(?!j/)([\w-]+)"),
+    ("workable", r"apply\.workable\.com/j/"),  # a short link: the company isn't in it
     ("teamtailor", r"([\w-]+(?:\.(?!teamtailor)[\w-]+)?)\.teamtailor\.com"),
     ("personio", r"([\w-]+(?:\.jobs\.personio\.com)|[\w-]+(?=\.jobs\.personio\.de))"),
     ("recruitee", r"([\w-]+)\.recruitee\.com"),
@@ -133,8 +134,7 @@ JOB_PATTERNS = [
     ("greenhouse", r"greenhouse\.io/embed/job_app\?for=([\w-]+)&(?:amp;)?token=(\d+)"),
     ("lever", r"jobs\.(?:eu\.)?lever\.co/([\w-]+)/([0-9a-f-]{36})"),
     ("ashby", r"jobs\.ashbyhq\.com/([\w.%-]+)/([0-9a-f-]{36})"),
-    ("workable", r"apply\.workable\.com/([\w-]+)/j/(\w+)"),
-    ("smartrecruiters", r"(?:jobs|careers)\.smartrecruiters\.com/([\w-]+)/(\d{6,})"),
+    ("workable", r"apply\.workable\.com/(?:([\w-]+)/)?j/(\w+)"),
     ("recruitee", r"([\w-]+)\.recruitee\.com/o/([\w-]+)"),
     ("personio", r"([\w-]+(?:\.jobs\.personio\.com)|[\w-]+(?=\.jobs\.personio\.de))(?:\.jobs\.personio\.de)?/job/(\d+)"),
     ("teamtailor", r"([\w-]+(?:\.(?!teamtailor)[\w-]+)?)\.teamtailor\.com/jobs/(\d+)"),
@@ -142,9 +142,8 @@ JOB_PATTERNS = [
 SINGLE = dict(LIGHT, **{  # the rest have no single-job address: check the board
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{token}/jobs/{job}",
     "lever": "https://api.lever.co/v0/postings/{token}/{job}",
-    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{token}/postings/{job}",
 })
-HAS_SINGLE = ("greenhouse", "lever", "smartrecruiters")
+HAS_SINGLE = ("greenhouse", "lever")
 QUESTIONS = "https://boards-api.greenhouse.io/v1/boards/{token}/jobs/{job}?questions=true"
 
 
@@ -164,7 +163,7 @@ def job_ref(url):
     for name, pat in JOB_PATTERNS:
         m = re.search(pat, url or "", re.I)
         if m:
-            return name, m.group(1), m.group(2)
+            return name, m.group(1) or "", m.group(2)
     return None, "", ""
 
 
@@ -178,7 +177,7 @@ def apply_url(kind, token, job, url=""):
     if kind == "greenhouse":
         return "https://job-boards.greenhouse.io/%s/jobs/%s" % (token, job)
     if kind == "workable":
-        return "https://apply.workable.com/%s/j/%s/apply" % (token, job)
+        return "https://apply.workable.com/%sj/%s/apply" % (token + "/" if token else "", job)
     if kind == "recruitee":
         return "https://%s.recruitee.com/o/%s/c/new" % (token, job)
     return url  # the form is on the job's own page
@@ -337,21 +336,10 @@ def normalise(kind, data, company="", token=""):
     elif kind == "workable":
         for j in (data or {}).get("jobs") or []:
             rows.append(row_of(kind, (data or {}).get("name") or company, j.get("title"),
-                               place(j.get("city"), j.get("state"), j.get("country")), j.get("url"), j.get("shortcode"),
+                               place(j.get("city"), j.get("state"), j.get("country"),
+                                     *[x.get(k) for x in many(j.get("locations")) if isinstance(x, dict)
+                                       and not x.get("hidden") for k in ("city", "country")]), j.get("url"), j.get("shortcode"),
                                j.get("published_on") or j.get("created_at"), j.get("telecommuting"), j.get("description")))
-    elif kind == "smartrecruiters":
-        for j in (data or {}).get("content") or []:
-            loc, co = j.get("location") or {}, j.get("company") or {}
-            token = co.get("identifier") or company
-            parts = ((j.get("jobAd") or {}).get("sections") or {}).values()
-            row = row_of(kind, co.get("name") or company, j.get("name"),
-                         loc.get("fullLocation") or place(loc.get("city"), loc.get("region"), loc.get("country")),
-                         "https://jobs.smartrecruiters.com/%s/%s" % (token, j.get("id")), j.get("id"),
-                         j.get("releasedDate"), loc.get("remote"),
-                         "\n".join(p.get("text") or "" for p in parts if isinstance(p, dict)))
-            if not row["text"]:
-                row["full_ad"] = SINGLE[kind].format(token=token, job=j.get("id"))
-            rows.append(row)
     elif kind == "recruitee":
         for j in (data or {}).get("offers") or []:
             pay = j.get("salary") or {}
@@ -372,7 +360,7 @@ def normalise(kind, data, company="", token=""):
                 (j.get("jobDescriptions") or {}).get("jobDescription") if isinstance(j.get("jobDescriptions"), dict)
                 else None) if isinstance(d, dict))
             rows.append(row_of(kind, j.get("subcompany") or company, j.get("name"), place(*offices),
-                               "https://%s/job/%s" % (host, j.get("id")) if host else "", j.get("id"), j.get("createdAt"), None, text))
+                               j.get("applyUrl") or ("https://%s/job/%s" % (host, j.get("id")) if host else ""), j.get("id"), j.get("createdAt"), None, text))
     elif kind == "teamtailor":
         channel = (data or {}).get("channel") if isinstance(data, dict) else {}
         for j in many((channel or {}).get("item")):
@@ -451,8 +439,6 @@ def single_row(kind, data, company=""):
         return normalise("greenhouse", {"jobs": [data]}, company)[0]
     if kind == "lever":
         return normalise("lever", [data], company)[0]
-    if kind == "smartrecruiters":
-        return normalise(kind, {"content": [data]}, company)[0]
     raise ValueError("%s has no single-job address: use fetch on the board" % (kind or "this link"))
 
 
@@ -488,29 +474,16 @@ def get(url, kind="greenhouse"):
         return parse(kind, r.read().decode("utf-8", "replace"))
 
 
-PAGES = 10  # SmartRecruiters gives 100 jobs a page
-
-
 def fetch(kind, token, table=FEEDS):
-    url = address(table, kind, token)
-    data = get(url, kind)
-    if kind == "smartrecruiters":
-        for n in range(1, PAGES):
-            if len(data.get("content") or []) >= (data.get("totalFound") or 0):
-                break
-            more = get("%s&offset=%d" % (url, 100 * n)).get("content") or []
-            if not more:
-                break
-            data["content"] += more
-    return data
+    return get(address(table, kind, token), kind)
 
 
 def cut_off(data):
     """(jobs here, jobs the list says it has) when a list came back short, else None."""
     if not isinstance(data, dict):
         return None
-    total = (data.get("meta") or {}).get("total") if isinstance(data.get("meta"), dict) else data.get("totalFound")
-    got = len(data.get("jobs") or data.get("content") or [])
+    total = data["meta"].get("total") if isinstance(data.get("meta"), dict) else None
+    got = len(data.get("jobs") or [])
     return (got, total) if total and got < total else None
 
 
@@ -558,6 +531,7 @@ def main(argv=None):
     sub.add_parser("access", help="which hiring systems can this session reach?")
     lv = sub.add_parser("live")
     lv.add_argument("url")
+    lv.add_argument("--board", default="", help="the company's board name, for a Workable link without one")
     lv.add_argument("--from-file", help="the API response saved another way (web fetch)")
     lv.add_argument("--status", type=int, default=200, help="its HTTP status, with --from-file")
     qs = sub.add_parser("questions")
@@ -609,6 +583,11 @@ def main(argv=None):
         if not kind or (a.cmd == "questions" and kind != "greenhouse"):
             print("not a %s job link; use apply_form.py scan on the form instead"
                   % ("Greenhouse" if a.cmd == "questions" else "readable"), file=sys.stderr)
+            return 2
+        board = board or getattr(a, "board", "")
+        if not board:
+            print(json.dumps({"status": "UNKNOWN", "reason": "this link doesn't name the company: pass --board, or open "
+                              "the job page"}))
             return 2
         url = QUESTIONS.format(token=board, job=job) if a.cmd == "questions" else address(SINGLE, kind, board, job)
         status, data = 200, None

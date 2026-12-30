@@ -403,7 +403,7 @@ class FeedsAndRuns(unittest.TestCase):
                 raise urllib.error.URLError("Tunnel connection failed: 403 Forbidden")
             raise urllib.error.HTTPError(req.full_url, 404, "no", {}, None)
         out = self.f.access(opener)
-        self.assertEqual((out["open"], list(out["blocked"])), (["ashby", "lever", "smartrecruiters", "workable"], ["greenhouse"]))
+        self.assertEqual((out["open"], list(out["blocked"])), (["ashby", "lever", "workable"], ["greenhouse"]))
         self.assertIn("boards-api.greenhouse.io", out["say"])
 
     def test_a_blocked_source_is_never_nothing_new(self):

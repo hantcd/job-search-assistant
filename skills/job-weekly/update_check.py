@@ -106,10 +106,10 @@ MIGRATIONS = [
               "standing_answers with today's date and, for right to work and sponsorship (two separate answers), the "
               "countries covered."},
     {"id": "4.1.0-more-feeds", "version": "4.1.0",
-     "title": "Five more hiring systems read directly",
-     "helps": "jobs from companies on Workable, SmartRecruiters, Recruitee, Personio and Teamtailor, many of them European",
-     "needs": "about 2 minutes: Settings > Capabilities > Allowed websites, add apply.workable.com and "
-              "api.smartrecruiters.com, and the careers address of each watched company on the other three",
+     "title": "Four more hiring systems read directly",
+     "helps": "jobs from companies on Workable, Recruitee, Personio and Teamtailor, many of them European",
+     "needs": "about 2 minutes: Settings > Capabilities > Allowed websites, add apply.workable.com, and "
+              "the careers address of each watched company on the other three",
      "steps": "Run feeds.py detect on the watched companies' job links to see which system each uses, give the exact "
               "addresses to add, then feeds.py fetch one of each to confirm."},
     {"id": "4.0.0-facts-file", "version": "4.0.0",

@@ -1,5 +1,5 @@
-"""Workable, SmartRecruiters, Recruitee, Personio and Teamtailor. The Recruitee sample follows a live board read on
-2026-12-29; the other four follow published field lists and still need a check against a live board."""
+"""Workable, Recruitee, Personio and Teamtailor. Each sample has the fields of a live public board, read on
+2026-12-30 (Hugging Face, bunq, Personio and Teamtailor's own)."""
 
 import json
 import os
@@ -12,11 +12,9 @@ from test_v4 import run
 SCRIPT = os.path.join(ROOT, "skills", "job-scout", "feeds.py")
 FEEDS = {
     "workable": json.dumps({"name": "Acme", "jobs": [
-        {"title": "Data Analyst", "shortcode": "A1B2C3", "url": "https://apply.workable.com/acme/j/A1B2C3", "city": "Dublin",
-         "country": "Ireland", "telecommuting": False, "published_on": "2026-12-20", "description": "<p>SQL &amp; Python</p>"}]}),
-    "smartrecruiters": json.dumps({"totalFound": 1, "content": [
-        {"id": "744000012345678", "name": "Data Analyst", "company": {"identifier": "AcmeGroup", "name": "Acme"},
-         "releasedDate": "2026-12-20T09:00:00.000Z", "location": {"city": "Dublin", "country": "ie", "remote": False}}]}),
+        {"title": "Data Analyst", "shortcode": "A1B2C3", "url": "https://apply.workable.com/j/A1B2C3", "city": "Dublin",
+         "state": "Leinster", "country": "Ireland", "locations": [{"city": "Dublin", "country": "Ireland", "hidden": False},
+         {"city": "London", "country": "United Kingdom", "hidden": False}, {"city": "Paris", "hidden": True}], "telecommuting": False, "published_on": "2026-12-20", "description": "<p>SQL &amp; Python</p>"}]}),
     "recruitee": json.dumps({"offers": [
         {"id": 2867588, "slug": "data-analyst", "title": "Data Analyst", "company_name": "Acme", "location": "Dublin, Ireland",
          "careers_url": "https://careers.acme.com/o/data-analyst", "published_at": "2026-12-20 10:26:39 UTC", "remote": False,
@@ -25,7 +23,7 @@ FEEDS = {
     "personio": """<?xml version="1.0" encoding="UTF-8"?><workzag-jobs><position><id>123456</id><office>Dublin</office>
         <additionalOffices><office>Cork</office></additionalOffices><name>Data Analyst</name><createdAt>2026-12-20T08:00:00+00:00
         </createdAt><jobDescriptions><jobDescription><name>You</name><value><![CDATA[<p>SQL & Python</p>]]></value>
-        </jobDescription></jobDescriptions></position></workzag-jobs>""",
+        </jobDescription></jobDescriptions><applyUrl>https://acme.jobs.personio.de/job/123456</applyUrl></position></workzag-jobs>""",
     "teamtailor": """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
         <channel><title>Acme</title><item><title>Data Analyst</title><description>&lt;p&gt;SQL &amp;amp; Python&lt;/p&gt;</description>
         <pubDate>Sun, 20 Dec 2026 10:00:00 +0000</pubDate><link>https://acme.teamtailor.com/jobs/7000001-data-analyst</link>
@@ -34,7 +32,6 @@ FEEDS = {
 }
 LINKS = {
     "workable": ("https://apply.workable.com/acme/j/A1B2C3/", "acme", "A1B2C3"),
-    "smartrecruiters": ("https://jobs.smartrecruiters.com/AcmeGroup/744000012345678-data-analyst", "AcmeGroup", "744000012345678"),
     "recruitee": ("https://acme.recruitee.com/o/data-analyst", "acme", "data-analyst"),
     "personio": ("https://acme.jobs.personio.de/job/123456?language=en", "acme", "123456"),
     "teamtailor": ("https://acme.teamtailor.com/jobs/7000001-data-analyst", "acme", "7000001"),
@@ -51,9 +48,8 @@ class MoreFeeds(unittest.TestCase):
                 self.assertEqual((r["company"], r["title"], r["posted"], r["remote"]), ("Acme", "Data Analyst", "2026-12-20", False))
                 self.assertIn("Dublin", r["location"])
                 self.assertTrue(r["url"].startswith("https://"), r["url"])
-                self.assertIn("SQL & Python" if kind != "smartrecruiters" else "", r["text"])
+                self.assertIn("SQL & Python", r["text"])
         self.assertEqual(self.f.normalise("recruitee", json.loads(FEEDS["recruitee"]))[0]["pay_text"], "EUR 40000-50000 a year")
-        self.assertIn("/postings/744000012345678", self.f.normalise("smartrecruiters", json.loads(FEEDS["smartrecruiters"]))[0]["full_ad"])
 
     def test_links_are_recognised_and_checked(self):
         for kind, (url, token, job) in LINKS.items():
@@ -62,10 +58,9 @@ class MoreFeeds(unittest.TestCase):
                 self.assertEqual(self.f.job_ref(url), (kind, token, job))
                 data = self.f.parse(kind, FEEDS[kind])
                 self.assertEqual(self.f.liveness(kind, 200, data, job)[0], "LIVE")
-                if kind != "smartrecruiters":
-                    self.assertEqual(self.f.liveness(kind, 200, data, "999999")[0], "CLOSED")
-                    for empty in ({}, [], "", None, {"jobs": []}):
-                        self.assertEqual(self.f.liveness(kind, 200, empty, job)[0], "UNKNOWN")
+                self.assertEqual(self.f.liveness(kind, 200, data, "999999")[0], "CLOSED")
+                for empty in ({}, [], "", None, {"jobs": []}):
+                    self.assertEqual(self.f.liveness(kind, 200, empty, job)[0], "UNKNOWN")
         com = self.f.job_ref("https://acme.jobs.personio.com/job/123456")
         self.assertEqual(com, ("personio", "acme.jobs.personio.com", "123456"))
         self.assertEqual(self.f.address(self.f.FEEDS, *com[:2]), "https://acme.jobs.personio.com/xml?language=en")
@@ -100,17 +95,28 @@ class MoreFeeds(unittest.TestCase):
                 code, out, _ = run(SCRIPT, "live", LINKS[kind][0], "--from-file", path)
                 self.assertEqual((code, json.loads(out)["status"]), (0, "LIVE"), kind)
 
-    def test_smartrecruiters_pages(self):
-        pages = [{"totalFound": 150, "content": [{"id": str(i)} for i in range(100)]}, {"content": [{"id": "x"}] * 50}]
-        calls, real = [], self.f.get
-        self.f.get = lambda url, kind="": calls.append(url) or pages[len(calls) - 1]
-        try:
-            data = self.f.fetch("smartrecruiters", "Acme")
-        finally:
-            self.f.get = real
-        self.assertEqual((len(data["content"]), len(calls)), (150, 2))
-        self.assertIsNone(self.f.cut_off(data))
-        self.assertEqual(self.f.cut_off({"totalFound": 150, "content": [1]}), (1, 150))
+    def test_workable_links_that_leave_out_the_company(self):
+        url = "https://apply.workable.com/j/A1B2C3"
+        self.assertEqual(self.f.detect(url), ("workable", ""))  # 'j' is not a company
+        self.assertEqual(self.f.job_ref(url), ("workable", "", "A1B2C3"))
+        self.assertEqual(self.f.apply_url("workable", "", "A1B2C3"), url + "/apply")
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "w")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(FEEDS["workable"])
+            code, out, _ = run(SCRIPT, "live", url, "--board", "acme", "--from-file", path)
+            self.assertEqual((code, json.loads(out)["status"]), (0, "LIVE"))
+            code, out, _ = run(SCRIPT, "live", url)
+            self.assertEqual((code, json.loads(out)["status"]), (2, "UNKNOWN"))
+
+    def test_a_job_in_several_places_is_found_in_each(self):
+        (r,) = self.f.normalise("workable", json.loads(FEEDS["workable"]))
+        self.assertEqual(r["location"], "Dublin, Leinster, Ireland, London, United Kingdom")
+
+    def test_smartrecruiters_is_recognised_but_not_read(self):
+        self.assertEqual(self.f.detect("https://jobs.smartrecruiters.com/AcmeGroup/744000012345678")[0], "smartrecruiters")
+        self.assertNotIn("smartrecruiters", self.f.FEEDS)
+        self.assertEqual(self.f.job_ref("https://jobs.smartrecruiters.com/AcmeGroup/744000012345678")[0], None)
 
 
 if __name__ == "__main__":

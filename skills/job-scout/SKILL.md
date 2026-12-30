@@ -45,7 +45,7 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
    - **Watched companies**, ranked by interest, whether the person knows
      someone there and how often they hire for the role families; past
      employers they'd return to come first. Use the company's public ATS feed
-     where one exists (eight hiring systems: `feeds.py`), which is cheaper
+     where one exists (seven hiring systems: `feeds.py`), which is cheaper
      and more reliable than its careers page; `boards.json` lists about 260
      verified boards, and `feeds.py detect` finds one from any job link. A dead
      token may be a renamed slug (fal / fal-ai) or the same company on another
