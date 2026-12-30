@@ -208,7 +208,7 @@ def check(data, pack, today, plan="", exclusions=None, sources=None, corrections
         elif kind in ("YOU", "STORY") and str(a.get("answer") or "").strip() and a.get("from") not in (
                 ("person", "standing") if kind == "YOU" else ("person", "story")):
             missing.append(q)
-        elif a.get("from") == "standing" and not settled(q, a["answer"], data, today):
+        elif a.get("from") == "standing" and not settled(q, a["answer"], data, today, job.get("location")):
             add("STOP", "your answers", "%s: this isn't the person's settled answer to that question" % q[:60])
         elif re.search(r"\[[A-Z][^\]]{2,30}\]|\bTODO\b|\bXX+\b", str(a.get("answer") or "")):
             add("STOP", "placeholders", "%s still has a gap to fill" % q[:60])
@@ -243,10 +243,10 @@ def check(data, pack, today, plan="", exclusions=None, sources=None, corrections
     return rows
 
 
-def settled(question, answer, data, today):
+def settled(question, answer, data, today, where=""):
     """The answer in the pack is the one the person settled for this very question."""
     import answers
-    row = answers.standing_answer(question, data.get("standing_answers"), today)
+    row = answers.standing_answer(question, data.get("standing_answers"), today, where or "")
     return bool(row) and str(row["answer"]).strip().lower() == str(answer).strip().lower()
 
 
@@ -290,6 +290,8 @@ def complete(data, pack, confirmation, now):
         raise ValueError("the pack changed after the check: what was sent isn't what was approved. Tell the person")
     if not confirmation:
         raise ValueError("a receipt needs the confirmation (a screenshot, the page's text or the email)")
+    if re.fullmatch(r"\S+\.(?:png|jpe?g|webp|pdf|html?|txt|eml)", confirmation, re.I) and not os.path.exists(confirmation):
+        raise ValueError("there's no file %s: without proof it was sent, it isn't recorded as sent" % confirmation)
     today = now[:10]
     files = [{"name": os.path.basename(f), "sha256": sha(f)} for f in pack.get("files") or []]
     r.update(status="complete", sent=now, confirmation=confirmation, files=files,

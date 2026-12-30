@@ -22,10 +22,11 @@ Mads Lorentzen).
 import argparse
 import os
 import re
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cvtext import read_text  # noqa: E402
+from cvtext import pdftotext, read_text  # noqa: E402
 
 LIGATURES = "ﬀﬁﬂﬃﬄﬅﬆ"
 
@@ -92,8 +93,14 @@ def main(argv=None):
     a = p.parse_args(argv)
     text = read_text(a.pdf)
     res = check(text, a.name, a.email, a.phone, [h.strip() for h in a.headings.split(",") if h.strip()], a.term)
+    # Employers' systems read PDFs in different ways: try a second reader where there is one.
+    if shutil.which("pdftotext") and (a.name or a.headings):
+        again = [r for r in check(pdftotext(a.pdf), a.name, "", "", [h.strip() for h in a.headings.split(",") if h.strip()])
+                 if r[0] in ("name at the top", "headings in order")]
+        res += [(n + " (2nd reader)", st, d if st == "PASS" else "split or lost: add the small-capitals line in presets.md")
+                for n, st, d in again]
     for n, st, d in res:
-        print("%-4s  %-22s %s" % (st, n, d))
+        print("%-4s  %-34s %s" % (st, n, d))
     return 1 if any(st == "FAIL" for _, st, _ in res) else 0
 
 

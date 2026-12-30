@@ -28,7 +28,7 @@ Standing answers: the job list's standing_answers table holds what the person se
 confirmed (date), scope}. A question on that topic becomes STANDING: filled with their words, and still shown
 before sending. Topics: right to work (scope lists the countries it covers), notice, relocation, licence,
 education, pay, marketing consent, privacy notice, recording, diversity, AI use, video. One over 180 days old, or
-about a country outside its scope, goes back to YOU. Legal declarations, health and criminal record never stand.
+about a country outside its scope, goes back to YOU. A question that names no country is about the job's own (--where). Legal declarations, health and criminal record never stand.
 
 With --bank, the job list's answers_bank table ({question, answer, reuse: true, date})
 holds answers the person gave once and said to reuse (notice period, a salary-range
@@ -213,8 +213,9 @@ def countries(text):
             | ({"us"} if re.search(r"\bUS\b|\bU\.S\.", text or "") else set()))
 
 
-def standing_answer(label, rows, today):
-    """The person's settled answer for this question, or None."""
+def standing_answer(label, rows, today, where=""):
+    """The person's settled answer for this question, or None. where: the job's location, for a question about
+    working or sponsorship that names no country."""
     label = label or ""
     topics = [t for t, rx in STANDING.items() if re.search(rx, label, re.I)]
     if len(topics) != 1 or NEVER_STANDS.search(label):
@@ -232,8 +233,9 @@ def standing_answer(label, rows, today):
         if topic == "diversity" and not DECLINES.search(str(r["answer"])):
             continue  # one answer can't fit gender, race and disability, unless it's "prefer not to say"
         if topic in PER_COUNTRY:
-            scope = {SAME.get(x.strip().lower(), x.strip().lower()) for x in r.get("scope") or []}
-            asked = countries(label)
+            scope = r.get("scope") or []
+            scope = {SAME.get(x.strip().lower(), x.strip().lower()) for x in (scope.split(",") if isinstance(scope, str) else scope)}
+            asked = countries(label) or countries(where)
             if not asked or not all(c in scope or ("eu" in scope and c in IN_EU) for c in asked):
                 continue  # no country named, or one it doesn't cover: the person answers
         return r
@@ -255,7 +257,9 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Which form questions Claude may fill and which are yours.")
     p.add_argument("form", help="form.json, or 'lengths' then filled.json")
     p.add_argument("filled", nargs="?")
-    p.add_argument("--bank", help="the job list (its answers_bank table)")
+    p.add_argument("--bank", help="the job list (its answers_bank and standing_answers tables)")
+    p.add_argument("--where", default="", help="the job's location, e.g. 'Dublin, Ireland': for a sponsorship or right-to-work "
+                   "question that names no country")
     a = p.parse_args(argv)
     joblist = json.load(open(a.bank, encoding="utf-8"), object_hook=filled) if a.bank else {}
     bank, today = joblist.get("answers_bank", []), datetime.date.today()
@@ -271,7 +275,7 @@ def main(argv=None):
         label = q if isinstance(q, str) else q.get("label", "")
         req = (not isinstance(q, str)) and bool(q.get("required"))
         kind = classify(label)
-        fixed = standing_answer(label, joblist.get("standing_answers"), today) if kind in ("YOU", "FILL") else None
+        fixed = standing_answer(label, joblist.get("standing_answers"), today, a.where) if kind in ("YOU", "FILL") else None
         if fixed:
             print("%-13s %s  [settled %s: %s]" % ("STANDING", label, fixed["confirmed"], fixed["answer"]))
             continue

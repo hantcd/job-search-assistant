@@ -17,7 +17,7 @@ python3 "$SKILL_DIR/feeds.py" fetch lever someco --from-file someco.json   # whe
 python3 "$SKILL_DIR/feeds.py" detect "https://jobs.ashbyhq.com/liffeylabs/123"   # the ATS, its feed and the job's application form
 python3 "$SKILL_DIR/feeds.py" live "https://job-boards.greenhouse.io/acme/jobs/123"   # still open?
 python3 "$SKILL_DIR/posting_guard.py" --in ad.html --html                       # check every ad before reading it
-python3 "$SKILL_DIR/gates.py" ad.txt --years-have 2.5 --languages "English:C2,Irish:B1" --right-to-work "Ireland,EU,UK" --degree no --licence yes
+python3 "$SKILL_DIR/gates.py" ad.txt --title "Account Executive" --years-have 2.5 --languages "English:C2,Irish:B1" --right-to-work "Ireland,EU,UK" --degree no --licence yes
 python3 "$SKILL_DIR/feeds.py" access                    # can this session reach the feeds?
 python3 "$SKILL_DIR/fetch_page.py" URL --text            # one retry after a 403, only if robots.txt allows
 python3 "$SKILL_DIR/linkedin_jobs.py" search -q "data analyst" -l "Dublin, County Dublin, Ireland" --joblist jobsearch/pipeline.json   # opt-in only

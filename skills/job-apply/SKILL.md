@@ -12,7 +12,7 @@ weekly capacity in MASTER_PLAN.md) and on request.
 `$SKILL_DIR` below means this skill's folder.
 
 ```bash
-python3 "$SKILL_DIR/answers.py" form.json --bank jobsearch/pipeline.json  # what Claude fills, what's the person's, saved answers
+python3 "$SKILL_DIR/answers.py" form.json --bank jobsearch/pipeline.json --where "Dublin, Ireland"  # what Claude fills, what's the person's, saved answers
 python3 "$SKILL_DIR/answers.py" lengths filled.json   # answers the form would cut off
 python3 "$SKILL_DIR/readiness.py" build --map reqmap.json --years-need 4 --years-have 2.5  # red, orange, green
 python3 "$SKILL_DIR/preflight.py" check --pack pack.json --source EVIDENCE.md   # the one check before every submit

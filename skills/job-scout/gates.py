@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Find the hidden gates in a job ad before anyone scores it or opens a form.
 
-    python3 gates.py ad.txt [--years-have 2.5] [--needs-sponsorship] [--languages "English:C2,Irish:B1"]
+    python3 gates.py ad.txt [--title "Account Executive, French"] [--years-have 2.5] [--needs-sponsorship] [--languages "English:C2,Irish:B1"]
                             [--not-citizen] [--right-to-work "Ireland,EU,UK"] [--degree no] [--licence yes] [--json]
 
 Titles mislead: "Early Career" can mean 1-3 years after graduating, a plain
@@ -27,7 +27,8 @@ lists, with the surrounding words so a person can judge:
   LANGUAGE     a language the role itself requires, with its level, against the person's
                languages (--languages, CEFR A1-C2): not spoken at all is a FAIL; a higher
                level than theirs ("fluent", "native", "C1") is a FLAG for them to decide.
-               The language the ad is written in is not a requirement.
+               "French or German" needs one of them. The language the ad is written in is not
+               a requirement; one the title names is (feeds give the title apart: pass --title).
 
 Years are a guide, not a wall, and so are skills and education: if the person has
 about half of what's asked, apply. Count relevant internships, placements, part-time
@@ -69,7 +70,7 @@ NOTGRAD = re.compile(r"not (?:a role |suitable |open )?for (?:interns(?:hips)?|n
 INTERN = re.compile(r"\b(as an intern|internship|summer 20\d\d|placement year|12-month placement)\b", re.I)
 PR = re.compile(r"\b(permanent residen(?:t|cy|ce)|pr (?:holders?|required)|stamp 4|right to reside|full working rights)\b", re.I)
 WELCOME = re.compile(r"(international (?:applicants|candidates) (?:are )?welcome|visa (?:holders|sponsorship) (?:considered|available|offered)"
-                     r"|we (?:can |will |do )?sponsor|sponsorship (?:is )?(?:available|offered|provided)|critical skills (?:employment )?permit)", re.I)
+                     r"|we (?:can |will |do )?sponsor|(?<!\bno )(?<!\bno visa )sponsorship (?:is )?(?:available|offered|provided)|critical skills (?:employment )?permit)", re.I)
 LANGS = ["English", "Irish", "French", "German", "Spanish", "Italian", "Portuguese", "Dutch", "Flemish", "Polish",
          "Danish", "Swedish", "Norwegian", "Finnish", "Mandarin", "Chinese", "Cantonese", "Japanese", "Korean",
          "Arabic", "Russian", "Ukrainian", "Hindi", "Turkish", "Greek", "Czech", "Slovak", "Hungarian", "Romanian",
@@ -78,9 +79,17 @@ LEVEL_WORDS = [(r"native|mother[- ]tongue|bilingual|c2", 6), (r"fluent|fluency|b
                (r"b2|good|strong|working", 4), (r"conversational|b1|intermediate", 3), (r"basic|a2|a1|elementary", 2)]
 CEFR = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6, "NATIVE": 6}
 _LANG = "|".join(LANGS)
-LANG_REQ = re.compile(r"(?:(?P<lvl1>native|fluent|fluency in|business[- ]level|professional|proficient in|excellent|good|strong|working|conversational|basic|C1|C2|B1|B2)\s+(?:(?:written|spoken|verbal) (?:and (?:written|spoken|verbal) )?)?(?:knowledge of |command of |skills in )?(?P<lang1>%s)\b(?:\s+(?:speaker|skills|language))?)"
-                      r"|(?:\b(?P<lang2>%s)\b(?: language)?(?: skills)?\s*(?:\((?P<lvl2>[ABC][12])\)|(?:at |to )?(?P<lvl3>[ABC][12]) level|(?:is |are )?(?:required|essential|a must|mandatory|needed)))" % (_LANG, _LANG), re.I)
-PAY = re.compile(r"(?:€|\$|£)\s?\d[\d,.]*\s?(?:k|K)?\s*(?:-|–|to)\s*(?:€|\$|£)?\s?\d[\d,.]*\s?(?:k|K)?", re.I)
+_LEVEL = (r"native(?:[- ]level)?|fluent(?: in)?|fluency in|bilingual in|business[- ]level|professional|proficient in|proficiency in|excellent"
+          r"|good|strong|working|conversational|basic|C1|C2|B1|B2")
+LANG_REQ = re.compile(r"(?:(?P<lvl1>%s)\s+(?:both |an? )?(?:(?:written|spoken|verbal) (?:and (?:written|spoken|verbal) )?)?(?:knowledge of |command of |skills in )?(?P<lang1>%s)\b(?:\s+(?:speaker|skills|language))?)"
+                      r"|(?:\b(?P<lang2>%s)\b(?: language)?(?: skills)?\s*(?:\((?P<lvl2>[ABC][12])\)|(?:at |to )?(?P<lvl3>[ABC][12]) level|(?:is |are )?(?:required|essential|a must|mandatory|needed)))" % (_LEVEL, _LANG, _LANG), re.I)
+# "Polish or Romanian", "French, German or Spanish", "English and French"
+MORE_LANG = re.compile(r"\s*(?P<join>,?\s*and/or|,?\s*or|/|,?\s*and|&|,)\s*(?:an? )?(?P<lang>%s)\b" % _LANG, re.I)
+BEFORE_LANG = re.compile(r"\b(?P<lang>%s)\s*(?P<join>and/or|or|/|,)\s*$" % _LANG, re.I)
+# A title that names the language: "(Dutch Fluency)", "French Speaking". A bare "- French" is a flag, not a fail.
+TITLE_LANG = re.compile(r"\b(?P<lang>%s)\b(?P<speak>[\s-]*(?:speak|fluen|language))?(?![\s-]*(?:market|region|territory|accounts?|desk)\b)" % _LANG, re.I)
+PAY = re.compile(r"(?:€|\$|£)\s?\d[\d,.]*\s?(?:k|K)?\s*(?:-|–|to)\s*(?:€|\$|£)?\s?\d[\d,.]*\s?(?:k|K)?"
+                 r"|(?:€|\$|£)\s?\d[\d,.]*\s?k?\s*(?:per (?:year|annum)|a year|p\.?a\b|OTE)", re.I)
 
 
 EU = ("austria belgium bulgaria croatia cyprus czechia denmark estonia finland france germany greece hungary ireland italy "
@@ -192,23 +201,68 @@ def parse_languages(spec):
     return out
 
 
-def languages(text, mine=None):
-    found = []
+def choices(text, m):
+    """(groups, end): the languages a requirement names. Any one of a group is enough; each group is needed."""
+    pairs, pos = [(None, m.group("lang1") or m.group("lang2"))], m.end()
+    x = MORE_LANG.match(text, pos)
+    while x:
+        pairs.append((re.sub(r"[\s,]", "", x.group("join")).lower(), x.group("lang")))
+        pos = x.end()
+        x = MORE_LANG.match(text, pos)
+    x = BEFORE_LANG.search(text[max(0, m.start() - 60): m.start()]) if m.group("lang2") else None
+    if x:
+        pairs[:1] = [(None, x.group("lang")), ("or", pairs[0][1])]
+    groups, join = [], "and"
+    for how, lang in reversed(pairs):  # a comma means whatever the last join in the list meant
+        if groups and join in ("or", "/", "and/or"):
+            groups[0].insert(0, lang.title())
+        else:
+            groups.insert(0, [lang.title()])
+        join = how or join
+    return groups, pos
+
+
+def verdict_for(group, need, mine):
+    """The best the person can do among the languages of which one is enough."""
+    best = "FAIL"
+    for lang in group:
+        have = mine.get(lang.lower())
+        if have is None and lang in ("Mandarin", "Cantonese"):
+            have = mine.get("chinese")
+        if have is not None:
+            best = "PASS" if best == "PASS" or need <= have else "FLAG"
+    return best
+
+
+def languages(text, mine=None, title=""):
+    found, done = [], 0
     for m in LANG_REQ.finditer(text):
-        lang = (m.group("lang1") or m.group("lang2")).title()
+        if m.start() < done:
+            continue
+        groups, done = choices(text, m)
         lvl_word = m.group("lvl1") or m.group("lvl2") or m.group("lvl3") or ""
         need = level_of(lvl_word)
-        after = re.split(r"[.;,\n]| and ", text[m.end(): m.end() + 40])[0]  # this clause only
+        after = re.split(r"[.;,\n]| and ", text[done: done + 40])[0]  # this clause only
         preferred = bool(re.search(r"\b(a plus|nice to have|desirable|an advantage|advantageous|preferred|bonus|beneficial)\b", after, re.I))
-        item = {"language": lang, "level_word": lvl_word or "required", "need": need, "match": m.group(0).strip(),
-                "preferred": preferred, "context": ctx(text, m)}
-        if preferred:
-            item["verdict"] = "NICE TO HAVE"
-        elif mine is not None:
-            have = mine.get(lang.lower())
-            if have is None and lang.lower() in ("mandarin", "cantonese"):
-                have = mine.get("chinese")
-            item["verdict"] = "FAIL" if have is None else ("FLAG" if need > have else "PASS")
+        for group in groups:
+            item = {"language": " or ".join(group), "level_word": lvl_word or "required", "need": need,
+                    "match": re.sub(r"\s+", " ", text[m.start(): done]).strip(), "preferred": preferred, "context": ctx(text, m)}
+            if preferred:
+                item["verdict"] = "NICE TO HAVE"
+            elif mine is not None:
+                item["verdict"] = verdict_for(group, need, mine)
+            found.append(item)
+    for m in TITLE_LANG.finditer(title or ""):
+        lang = m.group("lang").title()
+        if any(lang in f["language"].split(" or ") and not f["preferred"] for f in found) \
+                or (lang in ("English", "Irish") and not m.group("speak")):
+            continue
+        item = {"language": lang, "level_word": "in the title", "need": 5 if m.group("speak") else 1,
+                "match": m.group(0).strip(), "preferred": False, "context": title}
+        if mine is not None:
+            v = verdict_for([lang], item["need"], mine)
+            soft = not m.group("speak") or any(lang in f["language"].split(" or ") for f in found)
+            item["verdict"] = "FLAG" if v == "FAIL" and soft else v
         found.append(item)
     return found
 
@@ -225,7 +279,7 @@ def years_verdict(need, have):
 
 
 def scan(text, years_max=None, needs_sponsorship=False, my_languages=None, not_citizen=False, years_have=None,
-         work=None, degree=None, licence=None):
+         work=None, degree=None, licence=None, title=""):
     if years_have is None:
         years_have = years_max
     found = {"YEARS": years_found(text)}
@@ -240,7 +294,7 @@ def scan(text, years_max=None, needs_sponsorship=False, my_languages=None, not_c
         elig.append({"match": "", "context": "", "kind": "UNVERIFIED: the ad doesn't say who may apply; check the "
                      "employer's own careers or international-applicant page (silence is not permission)"})
     found["ELIGIBILITY"] = elig
-    found["LANGUAGE"] = languages(text, my_languages)
+    found["LANGUAGE"] = languages(text, my_languages, title)
     found["BLOCKERS"], skip = blockers(text, work, degree, licence)
     if not_citizen and (found["CITIZENSHIP"] or any(e["kind"].startswith("requires") for e in elig)):
         q = (found["CITIZENSHIP"] or [e for e in elig if e["kind"].startswith("requires")])[0]
@@ -265,6 +319,7 @@ def scan(text, years_max=None, needs_sponsorship=False, my_languages=None, not_c
 def main(argv=None):
     p = argparse.ArgumentParser(description="Hidden gates in a job ad.")
     p.add_argument("ad")
+    p.add_argument("--title", default="", help="the job's title: some ads name the language only there")
     p.add_argument("--years-have", type=float, help="the person's relevant years of experience, e.g. 2.5")
     p.add_argument("--years-max", type=float, help="older name for --years-have")
     p.add_argument("--needs-sponsorship", action="store_true")
@@ -278,7 +333,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     found, skip = scan(open(a.ad, encoding="utf-8").read(), a.years_max, a.needs_sponsorship,
                        parse_languages(a.languages) if a.languages else None, a.not_citizen, a.years_have,
-                       work_places(a.right_to_work) if a.right_to_work else None, a.degree, a.licence)
+                       work_places(a.right_to_work) if a.right_to_work else None, a.degree, a.licence, a.title)
     if a.json:
         print(json.dumps({"found": found, "skip": skip}, indent=1, ensure_ascii=False))
         return 1 if skip else 0

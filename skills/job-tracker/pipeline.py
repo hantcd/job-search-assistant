@@ -347,7 +347,7 @@ def variants(a, b):
 
 def find_duplicate(data, company, title, url=None, ref=None):
     for j in data["jobs"]:
-        if ref and j.get("ref") and str(j["ref"]).strip().lower() == str(ref).strip().lower() \
+        if ref and re.search(r"\d", str(ref)) and j.get("ref") and str(j["ref"]).strip().lower() == str(ref).strip().lower() \
                 and norm(j.get("company")) == norm(company):
             return j
         if url and (j.get("url") == url or url in (j.get("other_links") or [])):
