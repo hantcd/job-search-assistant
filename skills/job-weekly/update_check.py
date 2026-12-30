@@ -39,7 +39,7 @@ import re
 import sys
 import urllib.request
 
-PACK_VERSION = "4.0.0"
+PACK_VERSION = "4.1.0"
 REPO = "hantcd/job-search-assistant"
 MANIFEST_URL = "https://raw.githubusercontent.com/%s/main/updates.json" % REPO
 ROUTES = ("github-auto", "upload", "skills", "claude-code")
@@ -78,7 +78,7 @@ def _bank_from_interviews(data):
 # Each item: id, version, title, helps, needs ('' = nothing from the person), and
 # either 'data' (a job-list change made by `apply`) or 'steps' (what Claude does).
 MIGRATIONS = [
-    {"id": "4.0.0-emailed-codes", "version": "4.0.0",
+    {"id": "4.1.0-emailed-codes", "version": "4.1.0",
      "title": "Codes emailed to confirm an application",
      "helps": "an application you approved isn't held up waiting for you to copy a code from your email",
      "needs": "about 10 seconds: choose whether Claude enters them (needs Gmail connected) or you do",

@@ -136,11 +136,11 @@ Your project page looks like this. You'll use three things on it: the **+** unde
 
 ![Settings, Your Claude, Memory](docs/images/11-memory.png)
 
-**4. Install the skill pack (about 5 minutes).** Install it straight from GitHub, so new versions arrive by themselves. Click **Plugins** in the left sidebar (if you see **Customize** instead, click that and open its **Plugins** tab) (1), click **Add** (2) and choose **Add marketplace** (3). The pictures show the earlier layout; the choices have the same names.
+**4. Install the skill pack (about 5 minutes).** Install it straight from GitHub, so new versions arrive by themselves. Click **Plugins** in the left sidebar (if you see **Customize** instead, click that and open its **Plugins** tab) (1), click **Add** (2) and choose **Add marketplace**.
 
-![Customize, Plugins, + Add, Add marketplace](docs/images/17-plugins-add-marketplace.png)
+![Plugins in the left sidebar, then Add](docs/images/17-plugins-add-marketplace.png)
 
-Choose **Add from a repository**.
+Choose **Add from a repository**. (This picture and the next three show the earlier layout, so yours may look a little different.)
 
 ![Add marketplace, Add from a repository](docs/images/14-add-marketplace.png)
 
@@ -156,17 +156,15 @@ Can't add a marketplace? Download [job-search-assistant-all.zip](https://github.
 
 ![Customize, Plugins, + Add, Upload plugin](docs/images/04-plugins-upload.png)
 
-If neither works, choose **Upload plugin** again (**Upload skill** on the **Skills** tab in the earlier layout) and upload the 18 single-skill zips from the [skill pack's dist folder](https://github.com/hantcd/job-search-assistant/tree/main/dist) one at a time.
+If neither works, choose **Upload plugin** again and upload the 18 single-skill zips from the [skill pack's dist folder](https://github.com/hantcd/job-search-assistant/tree/main/dist) one at a time.
 
-![Customize, Skills, + Add, Upload skill](docs/images/05-skills-upload.png)
+**5. Connect Gmail and Indeed (optional).** On the **Plugins** page (1), search for **Gmail** (2), click it and connect, then sign in with Google yourself. It shows **Connected** when it's done. With Gmail, Claude notices employer replies, reads job alerts and saves email drafts for you to send. Do the same for **Indeed**, so Claude can search Indeed's jobs and read its company reviews directly instead of through email alerts. It's in beta, so check it covers your country. For US roles, ZipRecruiter and Dice have connectors too.
 
-**5. Connect Gmail and Indeed (optional).** On the **Plugins** page, search for **Gmail** (in the earlier layout, open the **Connectors** tab first), click it and connect, then sign in with Google yourself. It shows **Connected** when it's done. With Gmail, Claude notices employer replies, reads job alerts and saves email drafts for you to send. Do the same for **Indeed**, so Claude can search Indeed's jobs and read its company reviews directly instead of through email alerts. It's in beta, so check it covers your country. For US roles, ZipRecruiter and Dice have connectors too.
+![Plugins, then the search box](docs/images/06-connectors.png)
 
-![Customize, Connectors, search for Gmail](docs/images/06-connectors.png)
+Optional: add **Job Seek**, a free index of jobs from thousands of employers' own career pages, strong in Europe. On the **Plugins** page, click **Add** (2), choose **Add custom connector** (3), and paste `https://jseek.co/mcp` as its address. It needs no account.
 
-Optional: add **Job Seek**, a free index of jobs from thousands of employers' own career pages, strong in Europe. On the **Plugins** page (**Connectors** in the earlier layout) (1), click **Add** (2), choose **Add custom connector** (3), and paste `https://jseek.co/mcp` as its address. It needs no account.
-
-![Connectors, + Add, Add custom connector](docs/images/18-custom-connector.png)
+![Add, then Add custom connector, in the earlier layout](docs/images/18-custom-connector.png)
 
 Optional, about 2 minutes: let your automatic searches read company job systems directly, so they get full job ads instead of summaries and big job lists aren't cut short. Open **Settings → Capabilities**, click **Manage** next to **Allowed websites**, and add these one at a time in the **Add a website** box (1), clicking **Add** (2) after each: `boards-api.greenhouse.io`, `api.lever.co`, `api.eu.lever.co`, `api.ashbyhq.com`.
 

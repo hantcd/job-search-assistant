@@ -3,8 +3,10 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
-## Unreleased: applying in bulk made plain, and no outside skills
+## 4.1.0 (2026-12-30)
+Help choosing a field, a start with no CV, bulk applying made plain, and nothing else to install.
 
+**Applying in bulk, and no outside skills**
 - The alert's limit of 5 is about reading, not applying: every other good match is
   saved, counted in one line and, with the overnight batch on, in line for it.
 - The README says how bulk applying works, how a batch is approved, which emailed
@@ -14,8 +16,7 @@ what changed first.
   from a company's own board), job-apply `proof-project.md`, job-weekly
   `own-skill.md`. Claude's built-in document skills are still used for files.
 
-## Unreleased: help choosing, and a start with no CV
-
+**Help choosing, and a start with no CV**
 - **New skill, job-explore**: career guidance for anyone unsure. A spoken
   conversation, 5-8 fields compared, two or three small tests, then one main field
   and a backup the person chooses. `explore.py` fails a shortlist without a safe, a
@@ -42,9 +43,8 @@ what changed first.
 - CV and letter checks no longer fail on a curled apostrophe (O'Brien, Supermac's),
   and an excluded "Acme Ltd" matches "Acme" in the first filter.
 - The guide now matches Claude's Plugins page, which replaced Customize.
-## Unreleased: the November features
-Built on 13 November and never published; merged here with tests.
 
+**Direct routes, a typing guard and emailed codes**
 - job-connector: two direct routes, set by `network.py route`. DIRECT TO POSTER
   emails the person who posted a job in the last day; FOUNDER NOTE writes to one
   person at a newly funded company. Both count inside the week's five messages.
