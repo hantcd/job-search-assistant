@@ -176,6 +176,20 @@ class Explore(unittest.TestCase):
         jobs[0]["interviews"][0]["wants_job"] = "yes"
         self.assertEqual(self.x.revisit({"jobs": jobs}, TODAY), [])
 
+    def test_half_filled_files_never_crash(self):
+        for d in ({}, {"fields": None}, {"fields": [None, "x", {}]}, {"person": "me", "fields": [{"why": "x", "pay": 5,
+                  "tests": [], "decision": ["main"], "conflicts": "no car"}]}):
+            self.x.check(d, "", TODAY)
+            self.x.next_steps(d, TODAY)
+            self.x.page(d, "adviser")
+        self.x.revisit({"jobs": [None, {"id": [], "role_family": "X"}], "applications": "x"}, TODAY)
+
+    def test_one_private_thing_saved_as_plain_text(self):
+        d = copy.deepcopy(self.data)
+        d["person"]["private"] = "Mam is not well"
+        d["fields"][0]["day"] = "Busy, and Mam is not well"
+        self.assertIn("Busy, and [left out]", self.x.page(d, "family"))
+
     def test_command_line(self):
         path, ev = fixture("explore", "ciara.json"), fixture("explore", "ciara_evidence.md")
         for argv, want in ((["check", path, "--evidence", ev, "--today", "2026-12-30"], "PASS"),

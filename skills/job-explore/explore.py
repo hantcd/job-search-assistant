@@ -76,6 +76,15 @@ def month(s):
         return None
 
 
+def many(x):
+    """A list, whatever was saved: one string counts as a list of one."""
+    return [x] if isinstance(x, (str, dict)) else [i for i in x if i is not None] if isinstance(x, list) else []
+
+
+def rows(x):
+    return [i for i in many(x) if isinstance(i, dict)]
+
+
 def day(s):
     try:
         return datetime.date.fromisoformat(str(s)[:10])
@@ -110,9 +119,9 @@ def live(fields):
 
 def check(data, evidence, today):
     out = []
-    fields = data.get("fields") or []
-    person = data.get("person") or {}
-    said = [plain(x) for k in ("energised_by", "drained_by", "values", "said") for x in person.get(k) or []]
+    fields = rows(data.get("fields"))
+    person = data.get("person") if isinstance(data.get("person"), dict) else {}
+    said = [plain(x) for k in ("energised_by", "drained_by", "values", "said") for x in many(person.get(k))]
     lines = facts(evidence) + said
     if not fields:
         return [("FAIL", "there are no fields to compare")]
@@ -132,7 +141,7 @@ def check(data, evidence, today):
             out.append(("FAIL", "%s: kind must be safe, stretch or surprise" % who))
         if f.get("decision", "open") not in DECISIONS:
             out.append(("FAIL", "%s: decision must be one of %s" % (who, ", ".join(DECISIONS))))
-        why = f.get("why") or []
+        why = many(f.get("why"))
         if not why:
             out.append(("FAIL", "%s: no reason it fits this person" % who))
         for w in why:
@@ -167,7 +176,7 @@ def check(data, evidence, today):
                 out.append(("FAIL", "%s: %s is over 3 years old (%s): find a newer figure" % (who, key, c.get("date"))))
             elif age > 548:  # a yearly guide stays current until the next one is out
                 out.append(("WARN", "%s: %s is over 18 months old (%s): say so" % (who, key, c.get("date"))))
-        for c in f.get("conflicts") or []:
+        for c in many(f.get("conflicts")):
             out.append(("WARN", "%s clashes with a dealbreaker: %s. Say so before anything else about it"
                         % (who, plain(c))))
         text = " ".join(plain(x) for x in _strings(f))
@@ -210,7 +219,7 @@ def number(x, default=0):
 
 def suggest(f):
     """(suggestion, why, what's left) for one field, from its tests."""
-    t = f.get("tests") or {}
+    t = f.get("tests") if isinstance(f.get("tests"), dict) else {}
     left = []
     ads = int(number(t.get("ads_read")))
     if ads < ADS:
@@ -241,7 +250,7 @@ def suggest(f):
 
 
 def next_steps(data, today):
-    fields = live(data.get("fields") or [])
+    fields = live(rows(data.get("fields")))
     chosen = [f for f in fields if f.get("decision") in ("testing", "main", "backup")]
     out = []
     if not chosen:
@@ -269,24 +278,24 @@ INTERVIEWED = ("interview", "offer", "accepted")
 def revisit(data, today, min_apps=30, wait=14, min_debriefs=3):
     """[(field, what the results say)] for fields whose results question the choice."""
     sent = {}
-    for a in data.get("applications") or []:
+    for a in rows(data.get("applications")):
         if day(a.get("submitted")):
-            sent.setdefault(a.get("job_id"), day(a["submitted"]))
+            sent.setdefault(str(a.get("job_id")), day(a["submitted"]))
     groups = {}
-    for j in data.get("jobs") or []:
+    for j in rows(data.get("jobs")):
         name = plain(j.get("role_family"))
         if name:
             groups.setdefault(name, []).append(j)
     out = []
     for name, jobs in sorted(groups.items()):
-        old = [j for j in jobs if (day(j.get("applied")) or sent.get(j.get("id")))
-               and (today - (day(j.get("applied")) or sent[j.get("id")])).days >= wait]
+        old = [j for j in jobs if (day(j.get("applied")) or sent.get(str(j.get("id"))))
+               and (today - (day(j.get("applied")) or sent[str(j.get("id"))])).days >= wait]
         met = [j for j in jobs if j.get("status") in INTERVIEWED or j.get("interviews")]
         if len(old) >= min_apps and not met:
             out.append((name, "%d applications, all at least %d days old, and no interview yet. Check the CV and the "
                               "route first; if they're sound, is it the right field?" % (len(old), wait)))
-        said = [str(i.get("wants_job")).lower() for j in jobs for i in j.get("interviews") or []
-                if isinstance(i, dict) and i.get("wants_job") is not None]
+        said = [str(i.get("wants_job")).lower() for j in jobs for i in rows(j.get("interviews"))
+                if i.get("wants_job") is not None]
         no = sum(x in ("no", "false") for x in said)
         if len(said) >= min_debriefs and no * 2 > len(said):
             out.append((name, "after %d of %d interviews you didn't want the job. What put you off: the work, the "
@@ -304,32 +313,32 @@ def clean(s, private, figures=False):
 
 
 def page(data, reader):
-    person = data.get("person") or {}
-    private = person.get("private") or []
+    person = data.get("person") if isinstance(data.get("person"), dict) else {}
+    private = many(person.get("private"))
     c = lambda s: clean(s, private)  # noqa: E731
-    fields = live(data.get("fields") or [])
+    fields = live(rows(data.get("fields")))
     order = {"main": 0, "backup": 1, "testing": 2, "open": 3}
-    fields.sort(key=lambda f: order.get(f.get("decision", "open"), 3))
+    fields.sort(key=lambda f: order.get(str(f.get("decision", "open")), 3))
     out = ["# Career options I'm exploring", ""]
     if reader == "adviser":
         out += ["I'd like a second opinion on these. They came from my own answers and from sources I've linked.", ""]
         for key, label in (("energised_by", "What gives me energy"), ("drained_by", "What drains me"),
                            ("dealbreakers", "What I need or can't do")):
             if person.get(key):
-                out.append("- **%s:** %s" % (label, "; ".join(c(x) for x in person[key])))
+                out.append("- **%s:** %s" % (label, "; ".join(c(x) for x in many(person[key]))))
         out.append("")
     else:
         out += ["Nothing is decided. I'd like to hear what you think, and whether you know anyone who does one of "
                 "these.", ""]
     for f in fields:
         out.append("## %s%s" % (c(f.get("name")), {"main": " (my first choice so far)", "backup": " (my backup)",
-                                                 "testing": " (trying it out)"}.get(f.get("decision"), "")))
-        out.append("- **Why it might suit me:** %s" % "; ".join(c(w.get("says")) for w in f.get("why") or []))
+                                                 "testing": " (trying it out)"}.get(str(f.get("decision")), "")))
+        out.append("- **Why it might suit me:** %s" % "; ".join(c(w.get("says")) for w in rows(f.get("why"))))
         out.append("- **A normal day:** %s" % c(f.get("day")))
         out.append("- **How people get in:** %s%s" % (c(f.get("way_in")), " (%s)" % c(f["time_to_entry"])
                                                       if f.get("time_to_entry") else ""))
         for key, label in (("pay", "Pay"), ("demand", "Demand")):
-            x = f.get(key) or {}
+            x = f.get(key) if isinstance(f.get(key), dict) else {}
             if x.get("says"):
                 out.append("- **%s:** %s ([source](%s), %s)" % (label, clean(x["says"], private, figures=True),
                                                                 x.get("source"), x.get("date")))
@@ -369,6 +378,8 @@ def main(argv=None):
     try:
         with open(a.file, encoding="utf-8") as fh:
             data = json.load(fh)
+        if not isinstance(data, dict):
+            raise ValueError("it isn't a JSON object")
     except (OSError, ValueError) as e:
         print("FAIL  can't read %s: %s" % (a.file, e))
         return 1
