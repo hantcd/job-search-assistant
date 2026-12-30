@@ -383,7 +383,7 @@ def main(argv=None):
     wp.add_argument("--plan", help="MASTER_PLAN.md: reads its 'Weekly targets:' line (flags override it)")
     wp.add_argument("--chats", type=int, help="coffee chats a week (default 1)")
     wp.add_argument("--interviews", type=int, help="interviews a week (default 2)")
-    wp.add_argument("--capacity", type=int, help="applications a week the person can make (default 5)")
+    wp.add_argument("--capacity", type=int, help="applications a week the person can make (default: the plan's pace, else 5)")
     wp.add_argument("--today")
     a = p.parse_args(argv)
     if a.cmd == "north-star":
@@ -402,7 +402,13 @@ def main(argv=None):
         return 0
     if a.cmd == "targets":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-        t = plan_targets(open(a.plan, encoding="utf-8").read()) if a.plan and os.path.exists(a.plan) else {}
+        text = open(a.plan, encoding="utf-8").read() if a.plan and os.path.exists(a.plan) else ""
+        t = plan_targets(text)
+        if t["capacity"] is None and re.search(r"(?:applications?|top jobs) (?:a|per) (?:day|week)", text, re.I):
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "job-followup"))
+            import streak  # noqa: E402
+            st = streak.read_plan(text)  # the plan's own pace, as the streak counts it
+            t["capacity"] = st["per_week"] or st["per_day"] * len(st["days"])
         pick = lambda flag, key, default: flag if flag is not None else (t.get(key) if t.get(key) is not None
                                                                         else default)
         out = weekly_plan(json.load(open(a.file, encoding="utf-8"), object_hook=filled), today, pick(a.chats, "chats", 1),

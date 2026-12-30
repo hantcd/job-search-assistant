@@ -3,6 +3,8 @@
 import datetime
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -91,7 +93,6 @@ class Writing(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("pdflatex") and shutil.which("pdftotext"), "needs LaTeX and pdftotext")
     def test_every_preset_font_reads_cleanly(self):
-        import subprocess
         tex = open(os.path.join(ROOT, "skills", "job-cv", "jakes-resume.tex"), encoding="utf-8").read()
         read = load("job-cv", "cvtext").pdftotext
         with tempfile.TemporaryDirectory() as d:
@@ -122,6 +123,33 @@ class Answers(unittest.TestCase):
         pf = load("job-apply", "preflight")
         with self.assertRaises(ValueError):
             pf.complete({"jobs": []}, {"job_id": "x"}, "missing-shot.png", "2026-12-30T10:00")
+
+
+class SmallTools(unittest.TestCase):
+    def out(self, skill, name, *args):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "skills", skill, name + ".py"), *args],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.stderr, "")
+        return r.stdout
+
+    def test_weekly_targets_follow_the_plan(self):
+        with tempfile.TemporaryDirectory() as d:
+            jobs, plan = os.path.join(d, "p.json"), os.path.join(d, "plan.md")
+            for text, want in (("Top jobs a day: 2-3", "capacity is 15"), ("Applications a week: 5-10", "capacity is 10"),
+                               ("Weekly targets: 2 interviews, 6 applications\nTop jobs a day: 3", "capacity is 6"),
+                               ("Minutes a day: 10", "capacity is 5")):
+                with open(jobs, "w", encoding="utf-8") as fh:
+                    fh.write('{"jobs": []}')
+                with open(plan, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+                self.assertIn(want, self.out("job-weekly", "funnel", "--file", jobs, "targets", "--plan", plan), text)
+
+    def test_a_plain_text_reddit_reply_is_checked(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "r.txt")
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write("I'm job hunting in Dublin, DM me if you are hiring!")
+            self.assertIn("FAIL", self.out("job-reddit", "reddit_check", "check", f))
 
 
 FORM = """<div><label>Location*</label><div><input role="combobox" placeholder="Start typing..."></div></div>

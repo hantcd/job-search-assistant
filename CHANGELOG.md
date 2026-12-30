@@ -45,6 +45,8 @@ Each repair has a test.
   more), and counts "Spanish or Italian" as met by one of them.
 - `offer.py` takes OTE with the base included (`ote`). Entered as commission, a
   42,000 base with 70,000 OTE came out as 114,100.
+- The weekly targets use the plan's own pace ('Top jobs a day: 2-3') instead of
+  assuming 5 applications a week, and `reddit_check.py` accepts plain text.
 - A receipt needs a confirmation file that exists before a job is marked applied.
 
 **Could have sent something wrong**
