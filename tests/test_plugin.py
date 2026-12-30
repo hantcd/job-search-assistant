@@ -66,7 +66,7 @@ class Hooks(unittest.TestCase):
                 re.compile(g["matcher"])
                 for h in g["hooks"]:
                     scripts += sorted(set(re.findall(r'"(\$\{CLAUDE_PLUGIN_ROOT\}/hooks/\w+\.py)"', h["command"])))
-        self.assertEqual(len(scripts), 3)
+        self.assertEqual(len(scripts), 4)
         for s in scripts:
             self.assertTrue(os.path.exists(s.replace("${CLAUDE_PLUGIN_ROOT}", ROOT)), s)
 

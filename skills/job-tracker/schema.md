@@ -9,6 +9,7 @@ marked * are checked by `pipeline.py validate`.
 |---|---|
 | id* | `company-title`, e.g. `acme-junior-data-analyst` |
 | company*, title*, location, remote | as on the official posting |
+| source, posted_at | where it was found; `fresh-post` (someone at the company posted that they're hiring; posted_at is the post's time) and `funding` (a newly funded company) set the route |
 | url | the official link (the company's own page or ATS) |
 | other_links | copies elsewhere (LinkedIn, job sites) |
 | ref | the posting's reference number |
@@ -41,7 +42,7 @@ job_id*, pack_made*, base_cv, entries_used, answers [{question, answer}] and
 confirmation (a screenshot or the confirmation email) once submitted, and the
 archive: posting_text (as posting_guard cleaned it), cv_sent and letter_sent
 (the exact files), screening_weights* {search, scan,
-read} totalling 100, timing_call (REFERRAL FIRST, APPLY NOW + REACH OUT or
+read} totalling 100, timing_call (REFERRAL FIRST, DIRECT TO POSTER, FOUNDER NOTE, APPLY NOW + REACH OUT or
 ALREADY APPLIED, from job-connector's `network.py route`), documents (links), edits (what the person changed),
 submitted*, outcome.
 

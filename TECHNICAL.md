@@ -43,7 +43,7 @@ Rules that must never slip are enforced by the scripts, not just described.
 
 ## Agents and hooks (Cowork and Claude Code)
 
-The plugin also brings three agents and three hooks. Ordinary chats ignore
+The plugin also brings three agents and four hooks. Ordinary chats ignore
 them, so the skills fall back to doing the same steps themselves.
 
 | agent | can use | what it does |
@@ -55,6 +55,7 @@ them, so the skills fall back to doing the same steps themselves.
 | hook | when | what it does |
 |---|---|---|
 | `no_send.py` | before any mail, chat or social tool | asks you before every send, reply, forward and post (one click to approve), refuses them outright in LinkedIn, Reddit and X; asks before calendar invitations to other people |
+| `no_leak.py` | before Claude types in a web page | stops text that speaks as the assistant ("as an AI model") and any trap word a posting planted; during an apply session, drafting leftovers too. True statements about your own work with AI pass. Its own switch: **Keep assistant-sounding text out of forms** |
 | `check_joblist.py` | after Claude writes `pipeline.json` | checks the job list at once and makes Claude fix any error |
 | `flag_page.py` | after a web page, job ad or email is read | runs the posting check and quotes any hidden instructions, so they're shown to you and never followed |
 

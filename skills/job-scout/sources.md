@@ -66,3 +66,17 @@ More on step 2 of job-scout's checklist. Which sites may be read, and how: `acce
 - **Languages as a strength**: each language in PROFILE.md at B1 or above gets
   its own search ("Korean speaking" with the role family). It finds jobs with
   few applicants, not only jobs that rule people out.
+- **Fresh hiring posts**: someone at the company saying "we're hiring", under 24
+  hours old and with few reactions (under about 100). They come from keyword
+  alerts, email alerts and links the person pastes; public LinkedIn pages only
+  as MASTER_PLAN.md allows, never X or a logged-in page. Save the job with
+  source `fresh-post`, the post's link and time (`posted_at`) and the poster as
+  a contact, and alert the same day: `network.py route` gives DIRECT TO POSTER.
+  The post still goes through the posting check, and the company and role must
+  be real before anything is written.
+- **Newly funded companies**: a seed or early round in the last 30 days, from
+  funding news and start-up directories, checked with the weekly hidden-company
+  search (daily only if the person asks). Save to the `hidden` table; an open job
+  there is saved with source `funding`, and `network.py route` gives FOUNDER
+  NOTE. Note what the company does and where the person could help, with the
+  source link.

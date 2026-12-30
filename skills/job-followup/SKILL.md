@@ -25,7 +25,10 @@ The person's whole daily job, on the days and at the time they chose
 'Top jobs a day: 2-3', or 'Applications a day: 5-10'). It opens with the streak line (`streak.py`), then
 `today.py`: people waiting first (times to offer, replies, thank-yous, chat
 asks), then the jobs, best first, up to the day's maximum (10-20 jobs fit in 5
-minutes; the weekly check keeps 5-10 good ones coming):
+minutes; the weekly check keeps 5-10 good ones coming). A hiring post from the
+last day comes first, because its value fades by tomorrow. The days, the time
+and where they approve (chat or phone) are the person's choice: asked once at
+setup, never assumed, and changed whenever they say so ("move Go to 18:00"):
 1. **In the chat**: post each job's preview (answers, files, declarations),
    then one approval card of up to 16 items (AskUserQuestion: 4 questions x 4
    options, multiSelect): each green job's application and its two

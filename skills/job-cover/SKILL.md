@@ -32,6 +32,15 @@ Follow the plan's rule. The default: only where it helps (the job asks for
 one, a career change, a creative role or a top job); otherwise a 3-4 sentence
 note.
 
+## The direct note (5 lines or fewer)
+
+For job-connector's two direct routes: an email to the person who posted a job,
+or who founds a newly funded company. No letter structure, no stock enthusiasm.
+Line 1: who you are and why this post or company. Lines 2-3: one real result
+with a number that fits what they need. Line 4: the role, or where you'd help.
+Line 5: one small ask. Keep the person's plain wording; run `letter_check.py
+note.md --kind note` with `--source` and the writing check.
+
 ## The shape (usually under 350 words)
 
 1. **Open** with a genuine connection to the company or a short true story,

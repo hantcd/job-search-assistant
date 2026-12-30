@@ -74,9 +74,13 @@ def bundles(data, today):
         dl = day(j.get("deadline"))
         soon = dl is not None and 0 <= (dl - today).days <= 3
         q = q if isinstance(q, dict) else {}
+        posted = day(j.get("posted_at") or j.get("posted"))  # a hiring post is worth most in its first day
+        fresh = j.get("source") == "fresh-post" and posted is not None and 0 <= (today - posted).days <= 1
         b = {"job_id": j.get("id"), "label": "%s, %s%s" % (j.get("company"), j.get("title"),
-                                                         " (closes %s)" % dl if soon else ""),
-             "value": VALUE["APPLY"] + (25 if soon else 0) + int((j.get("fit") or j.get("career_value") or 0) / 10),
+                                                         " (closes %s)" % dl if soon else
+                                                         " (posted %s)" % ("today" if posted == today else "yesterday")
+                                                         if fresh else ""),
+             "value": VALUE["APPLY"] + (25 if soon else 0) + (30 if fresh else 0) + int((j.get("fit") or j.get("career_value") or 0) / 10),
              "person_submits": bool(q.get("person_submits")), "streak_keeper": bool(q.get("streak_keeper")),
              "readiness": (q.get("readiness") or {}).get("colour"),
              "emails": [], "linkedin": [], "invites": [], "comment": None}
