@@ -2,7 +2,8 @@
 
 Both are one short email, checked, approved one at a time, and both count inside
 the week's five messages (`focus.py`): a direct note replaces another message,
-it doesn't add one. Someone the person knows at the company always comes first
+it doesn't add one. `focus.py top` puts a fresh post first and stops at five; if it
+has no room, apply without a note. Someone the person knows at the company always comes first
 (REFERRAL FIRST).
 
 ## DIRECT TO POSTER
@@ -29,7 +30,8 @@ no open job.
    source.
 2. One person first: the founder nearest the work, or the likely hiring lead. A
    second only after 5 working days without a reply, never a third.
-3. The same direct note and checks. With an open job, apply the same day.
+3. The same direct note and checks. With an open job, apply the same day. With
+   none, save the outreach row with `route: founder_note`, so it counts in the five.
 
 Stop at the first no, as everywhere (job-followup). Unasked emails to people at
 work are covered by privacy law in Ireland, the UK and the EU: relevant to their

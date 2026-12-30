@@ -167,6 +167,32 @@ class Routes(unittest.TestCase):
         self.assertEqual([b["job_id"] for b in t.bundles({"jobs": jobs}, TODAY)], ["x", "y"])
 
 
+class TheWeeksFive(unittest.TestCase):
+    """The direct routes share the week's five messages instead of adding to them."""
+
+    def setUp(self):
+        self.f = load("job-connector", "focus")
+
+    def job(self, i, **kw):
+        return dict({"id": "j%s" % i, "company": "Co%s" % i, "title": "SDR", "status": "open", "fit": 60}, **kw)
+
+    def test_a_fresh_post_comes_first_and_an_old_one_is_not_offered(self):
+        data = {"jobs": [self.job(1, fit=95, applied="2026-12-29"), self.job(2, source="fresh-post", posted_at="2026-12-30"),
+                         self.job(3, source="fresh-post", posted_at="2026-12-20"), self.job(4, source="funding"),
+                         self.job(5)]}
+        got = self.f.top(data, TODAY)["pick"]
+        self.assertEqual([(p["job_id"], p["direct"]) for p in got],
+                         [("j2", "DIRECT TO POSTER"), ("j1", None), ("j4", "FOUNDER NOTE")])
+
+    def test_they_never_go_past_five(self):
+        out = [{"route": "founder_note", "messages": [{"date": "2026-12-29", "direction": "out"}]}] * 2
+        out += [{"route": "founder_note", "messages": [{"date": "2026-12-01", "direction": "out"}]}]
+        out += [{"stage": "chat", "messages": [{"date": "2026-12-29", "direction": "out"}]}]  # the chats have their own limit
+        data = {"jobs": [self.job(i, source="fresh-post", posted_at="2026-12-30") for i in range(8)], "outreach": out}
+        got = self.f.top(data, TODAY)
+        self.assertEqual((got["already_this_week"], len(got["pick"]), got["no_message"]), (2, 3, 5))
+
+
 class ApprovedBatch(unittest.TestCase):
     """What the batch instructions have to keep saying."""
 
