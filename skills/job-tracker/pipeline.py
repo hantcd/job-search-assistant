@@ -58,7 +58,7 @@ TEAM_WINDOW = 14
 REJECTION_WINDOW = 180  # days a rejection at a company is worth a warning before writing to its recruiters
 TABLES = ("jobs", "applications", "contacts", "outreach", "run_log", "email_log")
 # Free-form tables the skills also keep (checked only for being lists):
-OTHER_TABLES = ("hidden", "form_notes", "approvals", "today", "sessions", "answers_bank", "companies", "events", "offers", "feedback", "story_grid",
+OTHER_TABLES = ("hidden", "job_sites", "form_notes", "approvals", "today", "sessions", "answers_bank", "companies", "events", "offers", "feedback", "story_grid",
                 "keyword_bank", "watched", "network", "signals", "reddit", "linkedin_ids",
                 "question_bank", "updates", "tasks", "receipts", "standing_answers", "proof")
 

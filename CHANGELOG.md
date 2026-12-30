@@ -7,6 +7,17 @@ what changed first.
 Found by attacking, fuzzing and cross-checking 3.6.2, 4.0 and the branches after it.
 Each repair has a test.
 
+**Job boards for your industry**
+- `industry_boards.py pick` gives up to five checked boards for an industry and
+  country (Ireland and the UK so far), saying which send email alerts and which
+  you open yourself. It covers investor boards such as Y Combinator's and a16z's,
+  used to find companies whose own job feeds are then read. An industry with no
+  checked board says so and gives a search to run.
+- The weekly check counts the jobs, applications and interviews from each board,
+  and suggests dropping one that brings nothing in four weeks. You decide.
+- `hidden.py` gave wrong feed addresses for Recruitee, Personio and Teamtailor, and
+  couldn't record them or Workable.
+
 **Could have sent something wrong**
 - The send block missed Slack's send tool, `create_post` in LinkedIn, `create_tweet`
   in X, connectors listed only by an id, and any call it couldn't read. It now asks

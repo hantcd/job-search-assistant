@@ -105,6 +105,12 @@ MIGRATIONS = [
      "steps": "Draft them from PROFILE.md and past applications, confirm each with the person, and save them to "
               "standing_answers with today's date and, for right to work and sponsorship (two separate answers), the "
               "countries covered."},
+    {"id": "4.1.0-industry-boards", "version": "4.1.0",
+     "title": "Job boards for your industry",
+     "helps": "fewer, better places to look: up to five boards for your field and country, dropped if they bring nothing",
+     "needs": "about 5 minutes: pick the ones you want and sign up for their email alerts",
+     "steps": "Run job-scout's industry_boards.py pick with their target industries and country, add the ones they "
+              "choose, and give the exact alert to set up on each."},
     {"id": "4.1.0-more-feeds", "version": "4.1.0",
      "title": "Four more hiring systems read directly",
      "helps": "jobs from companies on Workable, Recruitee, Personio and Teamtailor, many of them European",

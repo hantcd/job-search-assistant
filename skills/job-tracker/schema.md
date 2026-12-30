@@ -129,7 +129,8 @@ resets when a company limits applications per person), events, offers, feedback,
 ({name, link, what it shows}: things worth opening),
 keyword_bank, watched, network, signals, form_notes (site, quirk, handling, date: job-apply's form
 memory), hidden (job-scout's `hidden.py`: growing companies most applicants miss, with source,
-funding date, size, feed and status), approvals (today's items for the job list page's Today
+funding date, size, feed and status), job_sites (job-scout's `industry_boards.py`: {name, url,
+read: alert or hand, added, status: active or dropped}), approvals (today's items for the job list page's Today
 panel: {id, date, order, kind, item, job_id, preview, readiness, choices, status: waiting,
 approved, skipped, done, failed or expired, version (the exact pack approved), accepted
 (points the person settled), closed_at, choice (Send as is, Make suggested changes, or Make suggested

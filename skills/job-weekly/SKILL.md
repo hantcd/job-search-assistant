@@ -30,7 +30,10 @@ python3 "$SKILL_DIR/update_check.py" --file jobsearch/pipeline.json done <id>
 
 1. **What's missing**: companies, title variants, sites, graduate schemes,
    locations and language-specific boards the daily search doesn't cover,
-   proposed rather than applied.
+   proposed rather than applied. Job boards: job-scout's
+   `industry_boards.py review` says which earn their place; ask before
+   dropping one (set its `status` to dropped, and the person turns off its
+   emails), then `pick` for a replacement.
 2. **Spot-check 10 saved jobs**: still open, scored sensibly, nothing
    duplicated.
 2a. **Weekly targets** (`funnel.py targets --plan MASTER_PLAN.md`, reading

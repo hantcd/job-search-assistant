@@ -67,11 +67,13 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
      source not connected). A source in MASTER_PLAN.md is never skipped
      without a reason, and `pipeline.py coverage` must pass before the run
      reports; the alert lists anything not checked, with why.
-   - **Job sites and boards**: specialist, public-sector and startup boards;
-     for remote roles, the remoteintech directory of remote-friendly
+   - **Job sites and boards**: the `job_sites` the person chose from
+     `industry_boards.py pick` (specialist, public-sector, startup and investor
+     boards for their industry and country): their alert emails, and the
+     by-hand ones as a weekly link to open. Save each job with the board's
+     name as `source`. Also, for remote roles, the remoteintech directory of remote-friendly
      companies to seed watched companies; for US graduate roles only,
-     SimplifyJobs' lists; VC portfolio job boards (for example a16z's and
-     Sequoia's), which link to each company's own ATS.
+     SimplifyJobs' lists.
    - **Connectors, Job Seek, graduate sites, LinkedIn's public listings (used
      only if MASTER_PLAN.md turns them on), Welcome to the Jungle, Handshake, Jack &
      Jill, a search for each language the person speaks, fresh hiring posts and newly
