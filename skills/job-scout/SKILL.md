@@ -209,8 +209,12 @@ apply is the person's call; for these employers they press Submit themselves.
 ## The alert
 
 Opens with 'Needs you' (things to send, decisions, deadlines) or 'Nothing
-needs you'. At most 5 jobs, freshest first among similar scores, about 150
-words each:
+needs you'. The best 5 jobs at most get a full entry, freshest first among
+similar scores, about 150 words each. That limits reading, not applying: every
+other job that passed is scored and saved, and one line says how many ("41 more
+good matches saved. Show them?"). With 'Overnight applications' above 0, the line
+is "41 more good matches in line for tonight's batch" (`overnight.py plan` has the
+number); with it at 0, offer the batch once, then don't repeat it:
 
 ```
 NEW MATCH

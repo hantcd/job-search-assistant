@@ -93,21 +93,12 @@ the wiki's "what's working" page shows 4 of 5 interviews came from referrals,
 so the chief proposes one more referral ask a week; Aoife says yes, and the
 plan and the wiki both get a dated line.
 
-## Other skills it uses (if installed)
-
-- **superpowers** (obra): dispatching-parallel-agents for splitting work,
-  verification-before-completion before calling anything done.
-- **chief-of-staff** (Matt Pocock): the original, for other long-running goals.
-Without them, follow the rules above; they're the parts this pack needs.
-
 ## What it never does
 
 - Never lets a subagent send, submit, post or change settings: subagents
   research and draft; everything else waits for the person.
 - Never runs two agents that write the job list at once.
 - Never changes the plan, a schedule or a rule without the person's yes.
-
-## Consent and safety (the same in every skill of this pack)
 
 ## Consent and safety (the same in every skill of this pack)
 

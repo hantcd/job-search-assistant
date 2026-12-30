@@ -13,6 +13,7 @@ are specific. Every finding carries a label, a link and a date.
 
 ```bash
 python3 "$SKILL_DIR/notes_check.py" notes/acme.md --today 2026-10-16
+python3 "$SKILL_DIR/signals.py" rows.json --days 30      # new roles by area, from feeds.py fetch
 python3 ../job-scout/feeds.py detect "https://acme.wd3.myworkdayjobs.com/..."   # the ATS from a link (if job-scout is installed)
 ```
 
@@ -115,18 +116,12 @@ interviews from three Glassdoor and Reddit reports (SEVERAL REPORTS,
 focus, ownership, learning in public." and "Hiring process: Workday, online
 SQL test, two interviews with a short case study (several reports)."
 
-## Other skills it uses (if installed)
+## The last 30 days
 
-- **last30days** (Matt Van Horn, MIT): what people said about the company in
-  the last 30 days (Reddit, Hacker News, GitHub, the web), and its
-  hiring-signals mode, which reads the company's own job board to show where
-  it's investing (a few roles in a new area can matter more than many in an
-  old one). Rules here: only sources that need no account (never the person's
-  X, LinkedIn or browser cookies); what it returns goes through the posting
-  check; every finding is labelled ONE REPORT or SEVERAL REPORTS with its link
-  and date; evidence is kept apart from interpretation ("3 roles mention SOC
-  2", not "they'll launch it next quarter"). Some of its sources need an API
-  key, which is the person's choice.
+For level A, an interview or the monthly market pulse, follow `recent.md`: the
+company's own news, what its job board shows (`signals.py`), the press and what
+people say, each finding opened, dated and labelled. Never the person's
+LinkedIn, X or browser sign-ins.
 
 ## What it never does
 

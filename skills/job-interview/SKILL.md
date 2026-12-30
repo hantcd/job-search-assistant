@@ -201,14 +201,14 @@ weekly by 12 managers". After the interview she mentions being asked whether
 she plans to start a family: Claude flags it as a question on a protected
 ground and sets out her options.
 
-## Other skills it uses (if installed)
+## Claude's built-in document skills
 
 - **pptx** (Anthropic's document skill) or Claude's Slides: a deck for a
   presentation round, built only from the person's evidence and the brief;
   the person presents it themselves.
-- **last30days** (Matt Van Horn): what candidates posted about this company's
-  interviews in the last 30 days, labelled ONE REPORT or SEVERAL REPORTS with
-  links and dates (job-research's rules for it apply).
+
+Before each interview, also run job-research's `recent.md` for the company:
+its news, new roles and what candidates posted in the last 30 days.
 
 ## What it never does
 

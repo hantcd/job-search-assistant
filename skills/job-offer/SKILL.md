@@ -94,7 +94,7 @@ suggests €48,500-€51,000; the email asks for €51,000 with the reason, plus
 extra day of remote work. The read-through notes a 6-month probation and a
 3-month non-compete, and lists both as questions for a solicitor.
 
-## Other skills it uses (if installed)
+## Claude's built-in document skills
 
 - **xlsx** (Anthropic's document skill): an offer comparison with pay year by
   year, its formulas recalculated and checked against `offer.py` before it's

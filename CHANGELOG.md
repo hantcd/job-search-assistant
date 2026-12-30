@@ -3,6 +3,17 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## Unreleased: applying in bulk made plain, and no outside skills
+
+- The alert's limit of 5 is about reading, not applying: every other good match is
+  saved, counted in one line and, with the overnight batch on, in line for it.
+- The README says how bulk applying works, how a batch is approved, which emailed
+  codes Claude may enter, and what the check before each submit covers.
+- No skills from other projects are used or suggested. In their place:
+  job-research `recent.md` and `signals.py` (the last 30 days, and new roles by area
+  from a company's own board), job-apply `proof-project.md`, job-weekly
+  `own-skill.md`. Claude's built-in document skills are still used for files.
+
 ## Unreleased: help choosing, and a start with no CV
 
 - **New skill, job-explore**: career guidance for anyone unsure. A spoken

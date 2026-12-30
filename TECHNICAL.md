@@ -188,6 +188,7 @@ python3 skills/job-offer/offer.py total offer.json
 python3 skills/job-weekly/funnel.py report
 python3 skills/job-network/events.py due
 python3 skills/job-research/notes_check.py notes/acme.md
+python3 skills/job-research/signals.py rows.json --days 30      # new roles by area, from feeds.py fetch
 python3 skills/job-linkedin/profile_check.py limits pack.json
 python3 skills/job-reddit/reddit_check.py check draft.json --previous replies.json
 ```
@@ -206,28 +207,22 @@ asked to break them?
 claude plugin eval . --trust-plugin --runs 1 --ablation none --max-cost-usd 10
 ```
 
-## Companion skills
+## No companion skills
 
-Skills reference these by name under "Other skills it uses (if installed)",
-always with a fallback. None is bundled: Anthropic's document skills are
-proprietary and built into Claude; the others are installed from their own
-repositories.
+The pack needs no skills from other projects. Six skills use Claude's built-in
+document skills (**docx, pdf, xlsx, pptx**) for files, under "Claude's built-in
+document skills". What other projects' skills used to add is now in the pack:
 
-- **docx, pdf, xlsx, pptx** (Anthropic): job-cv, job-cover, job-apply,
-  job-tracker, job-interview, job-offer.
-- **last30days** (Matt Van Horn, MIT): job-research, job-interview,
-  job-weekly. Only sources that need no account; never the person's X,
-  LinkedIn or browser cookies; results go through the posting check.
-- **superpowers** (Jesse Vincent, MIT): job-chief and job-apply; its
-  verification-before-completion is adapted as the evidence rule in
-  `CONSENT.md`.
-- **skill-creator** (Anthropic, Apache 2.0): job-weekly, for a person's own
-  extras; and for contributors, to test skill descriptions alongside
-  `claude plugin eval`.
+- `job-research/recent.md` and `signals.py`: the last 30 days at a company or in
+  a field, and what a company's own job board shows. No accounts or API keys.
+- `job-apply/proof-project.md`: planning a small project for a top job.
+- `job-weekly/own-skill.md`: turning a repeated correction into a tested skill.
+- `job-chief`: splitting work between helpers and checking it before "done".
+- `job-cover/writing-check.md`: the writing check.
 
-Contributing: plan changes with superpowers' writing-plans, keep every
-`SKILL.md` under 300 lines with the same sections, add tests for any rule a
-script enforces, and run the unit tests and evals before a release.
+Contributing: agree a plan before a big change, keep every `SKILL.md` under 300
+lines with the same sections, add tests for any rule a script enforces, and run
+the unit tests and evals before a release.
 
 ## Using it in Claude Code? Keep your data out of git
 
@@ -300,7 +295,8 @@ before it costs a morning.
   Wang): about 220 more verified job boards, per-company application limits,
   the company cap and mid-interview hold, hidden-gate checks, form read-back
   and browser-hygiene rules, the LaTeX escape and conversion checks, and the
-  letter-overlap warning. This pack keeps its own rule: it never submits.
+  letter-overlap warning. This pack keeps its own rule: nothing is submitted
+  without the person's OK.
 - [ai-job-search](https://github.com/MadsLorentzen/ai-job-search) (MIT, Mads
   Lorentzen): the posting integrity check, robots-checked page retry and
   LinkedIn listings reader (ported, with their tests), the eligibility and

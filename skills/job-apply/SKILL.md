@@ -72,8 +72,8 @@ company notes with its reset date.
    the application, so the referral wait is short and the default is to
    apply.
 6. **For top jobs**: 3 genuine reasons to pick from for the letter, and an
-   optional value validation project (a short analysis, mock-up or demo
-   showing how the person would help) to send the hiring manager with a short
+   optional value validation project (`proof-project.md`: a short analysis,
+   mock-up or demo showing how the person would help) to send the hiring manager with a short
    note. At small firms and founder-led companies it's the default: send the
    finished thing, not an offer to do one (Alex Hormozi: "Don't ask how you
    can provide value. Do it."), sized to an hour or two of the person's time.
@@ -253,7 +253,7 @@ Aoife Byrne (fictional), Acme, Junior Data Analyst asking 2 years (she has
 1.5: in). APPLY NOW + REACH OUT; the card is orange (SQL in her evidence, not
 on the CV: ready); she taps "Make suggested changes" and Claude submits.
 
-## Other skills it uses (if installed)
+## Claude's built-in document skills
 
 - **pdf** (Anthropic's document skill): application forms sent as fillable
   PDFs (common in the public sector): fill a copy's FILL and approved DRAFT
@@ -262,9 +262,6 @@ on the CV: ready); she taps "Make suggested changes" and Claude submits.
 - **docx**: application forms sent as Word files (competency-based forms):
   fill a copy, keep the original untouched, and check every answer fits its
   box.
-- **brainstorming** (obra/superpowers): designing the value validation project
-  for a top job: one question at a time, then 2-3 approaches with their
-  trade-offs, before building anything.
 
 ## What it never does
 
