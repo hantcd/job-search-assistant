@@ -14,6 +14,13 @@ from its industry; the person approves it in Chat 2 (MASTER_PLAN.md).
   line profile under the name; interests or volunteering where they add
   evidence; Charter or Helvetica; two pages with 5+ years' experience only if
   the plan allows.
+- **STARTER** (leaving school, or no formal job yet, any field): a 2-line
+  profile that says what they want and one true proof; then "What I've done"
+  (caring, clubs, projects, casual work, volunteering, each with what they did
+  and what came of it), education, skills with where each was used, and one
+  referee "available on request". Never an empty Experience heading or an
+  apology for having none. No date of birth, photo or PPS number. One page, in
+  the default font.
 - **CREATIVE** (design, content, media): portfolio link in the first line;
   one accent colour; a clean sans; still one column. One page.
 - **ACADEMIC** (research, lecturing): a separate multi-page CV with

@@ -1,0 +1,174 @@
+{
+ "person": {
+  "stage": "school leaver",
+  "energised_by": [
+   "I run the under-10s camogie training on Saturdays",
+   "planning the club's blitz day"
+  ],
+  "drained_by": [
+   "dreads silence in a room"
+  ],
+  "dealbreakers": [
+   "no car, so must be on a bus route"
+  ],
+  "private": [
+   "Mam is not well at the moment"
+  ]
+ },
+ "fields": [
+  {
+   "name": "Childcare",
+   "kind": "safe",
+   "why": [
+    {
+     "says": "You like being with young children",
+     "evidence": "I run the under-10s camogie training on Saturdays"
+    }
+   ],
+   "way_in": "Assistant role while doing a level 5 course",
+   "time_to_entry": "Weeks to a year",
+   "day": "Play, meals, naps, notes to parents",
+   "downside": "Tiring, and pay starts low",
+   "conflicts": [],
+   "pay": {
+    "says": "Near minimum wage to start",
+    "source": "https://example.org/pay",
+    "date": "2026-09"
+   },
+   "demand": {
+    "says": "Creches report shortages",
+    "source": "https://example.org/pay",
+    "date": "2026-05"
+   },
+   "tests": {
+    "ads_read": 5,
+    "must_haves": 4,
+    "must_haves_met": 3,
+    "chat": {
+     "date": "2027-01-08",
+     "energy": 2
+    },
+    "task": {
+     "date": "2027-01-10",
+     "energy": 2
+    }
+   },
+   "decision": "testing"
+  },
+  {
+   "name": "Physiotherapy assistant",
+   "kind": "stretch",
+   "why": [
+    {
+     "says": "You notice who is hurt",
+     "evidence": "Straps ankles and keeps the first aid bag for the under-10s"
+    }
+   ],
+   "way_in": "Healthcare assistant course",
+   "day": "Exercises with patients, equipment, notes",
+   "downside": "On your feet all day",
+   "conflicts": [],
+   "pay": {
+    "says": "HSE scale",
+    "source": "https://example.org/pay",
+    "date": "2026-08"
+   },
+   "demand": {
+    "says": "Steady hiring",
+    "source": "https://example.org/pay",
+    "date": "2026-06"
+   },
+   "decision": "open"
+  },
+  {
+   "name": "Events crew",
+   "kind": "surprise",
+   "why": [
+    {
+     "says": "You plan big days",
+     "evidence": "planning the club's blitz day"
+    }
+   ],
+   "way_in": "Casual crew, then coordinator or an apprenticeship",
+   "day": "Set-up, guests, problems, pack-down",
+   "downside": "Evenings and weekends",
+   "conflicts": [
+    "late finishes after the last bus"
+   ],
+   "pay": {
+    "says": "Hourly",
+    "source": "https://example.org/pay",
+    "date": "2026-10"
+   },
+   "demand": {
+    "says": "Seasonal",
+    "source": "https://example.org/pay",
+    "date": "2026-10"
+   },
+   "tests": {
+    "ads_read": 5,
+    "must_haves": 5,
+    "must_haves_met": 3,
+    "chat": {
+     "date": "2027-01-09",
+     "energy": 4
+    },
+    "task": {
+     "date": "2027-01-12",
+     "energy": 5
+    }
+   },
+   "decision": "testing"
+  },
+  {
+   "name": "Youth work",
+   "kind": "safe",
+   "why": [
+    {
+     "says": "You already lead young people",
+     "evidence": "I run the under-10s camogie training on Saturdays"
+    }
+   ],
+   "way_in": "Volunteer, then a level 6 or 7 course",
+   "day": "Groups, activities, listening",
+   "downside": "Funding is year to year",
+   "conflicts": [],
+   "pay": {
+    "says": "Varies by service",
+    "source": "https://example.org/pay",
+    "date": "2026-04"
+   },
+   "demand": {
+    "says": "Many part-time posts",
+    "source": "https://example.org/pay",
+    "date": "2026-04"
+   },
+   "decision": "open"
+  },
+  {
+   "name": "Hotel reception",
+   "kind": "stretch",
+   "why": [
+    {
+     "says": "You like a busy room",
+     "evidence": "dreads silence in a room"
+    }
+   ],
+   "way_in": "Apply now, training on the job",
+   "day": "Check-ins, phones, sorting problems",
+   "downside": "Shifts",
+   "conflicts": [],
+   "pay": {
+    "says": "Hourly",
+    "source": "https://example.org/pay",
+    "date": "2026-11"
+   },
+   "demand": {
+    "says": "Hiring all year",
+    "source": "https://example.org/pay",
+    "date": "2026-11"
+   },
+   "decision": "open"
+  }
+ ]
+}

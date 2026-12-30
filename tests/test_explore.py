@@ -1,0 +1,213 @@
+"""job-explore: a shortlist can't reach the person without their own reasons, sources, dates and three kinds of option."""
+
+import contextlib
+import copy
+import datetime
+import io
+import json
+import os
+import re
+import unittest
+
+from _load import ROOT, fixture, load
+
+D = datetime.date
+TODAY = D(2026, 12, 30)
+
+
+def read(name):
+    with open(fixture("explore", name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class Explore(unittest.TestCase):
+    def setUp(self):
+        self.x = load("job-explore", "explore")
+        self.data = json.loads(read("ciara.json"))
+        self.evidence = read("ciara_evidence.md")
+
+    def fails(self, data, evidence=None):
+        return [m for s, m in self.x.check(data, self.evidence if evidence is None else evidence, TODAY) if s == "FAIL"]
+
+    def warns(self, data):
+        return [m for s, m in self.x.check(data, self.evidence, TODAY) if s == "WARN"]
+
+    def changed(self, **kw):
+        d = copy.deepcopy(self.data)
+        d["fields"][0].update(kw)
+        return d
+
+    def test_a_good_shortlist_passes(self):
+        self.assertEqual(self.fails(self.data), [])
+
+    def test_no_cv_or_evidence_file_is_fine_when_reasons_quote_what_they_said(self):
+        d = copy.deepcopy(self.data)
+        d["fields"][1]["why"] = [{"says": "You plan", "evidence": "planning the club's blitz day"}]
+        self.assertEqual(self.fails(d, ""), [])
+
+    def test_safe_stretch_and_surprise_are_all_needed(self):
+        for kind in ("safe", "stretch", "surprise"):
+            d = copy.deepcopy(self.data)
+            d["fields"] = [f for f in d["fields"] if f["kind"] != kind]
+            self.assertTrue(any("no %s option" % kind in m for m in self.fails(d)), kind)
+
+    def test_invented_guessed_and_withdrawn_reasons_fail(self):
+        for quote in ("Won a national sales award", "Good at spreadsheets", "Raised €500 at a bake sale", ""):
+            self.assertTrue(self.fails(self.changed(why=[{"says": "x", "evidence": quote}])), quote)
+        self.assertTrue(self.fails(self.changed(why=[])))
+        self.assertTrue(self.fails(self.changed(why=["just a string"])))
+
+    def test_a_changed_number_isnt_support(self):
+        self.assertTrue(self.fails(self.changed(why=[{"says": "x", "evidence":
+                                                     "Trained about 40 under-10s most Saturdays for a year"}])))
+
+    def test_pay_and_demand_need_a_link_and_a_recent_date(self):
+        ok = {"says": "EUR 30k", "source": "https://hea.ie/x", "date": "2026-10"}
+        for bad in (None, {}, dict(ok, source=""), dict(ok, source="salary guide"), dict(ok, date=""),
+                    dict(ok, date="2022-01"), dict(ok, date="last year"), dict(ok, date="2028-01")):
+            self.assertTrue(self.fails(self.changed(pay=bad)), bad)
+            self.assertTrue(self.fails(self.changed(demand=bad)), bad)
+        self.assertEqual(self.fails(self.changed(pay=ok)), [])
+        self.assertEqual(self.fails(self.changed(pay=dict(ok, date="2026"))), [])
+        self.assertTrue(any("over a year old" in m for m in self.warns(self.changed(pay=dict(ok, date="2025-03")))))
+
+    def test_promises_fail(self):
+        for text in ("This is perfect for you", "A guaranteed job", "You'll love it", "It's recession-proof"):
+            self.assertTrue(any("promise" in m for m in self.fails(self.changed(day=text))), text)
+
+    def test_clash_with_a_dealbreaker_is_said(self):
+        self.assertTrue(any("Events crew clashes" in m for m in self.warns(self.data)))
+        d = copy.deepcopy(self.data)
+        del d["fields"][0]["conflicts"]
+        self.assertTrue(any("not checked against the dealbreakers" in m for m in self.warns(d)))
+
+    def test_one_main_field(self):
+        d = copy.deepcopy(self.data)
+        d["fields"][0]["decision"] = d["fields"][2]["decision"] = "main"
+        self.assertTrue(any("main fields" in m for m in self.fails(d)))
+
+    def test_next_suggests_from_what_was_tried(self):
+        out = "\n".join(self.x.next_steps(self.data, TODAY))
+        self.assertIn("Childcare: PARK", out)
+        self.assertIn("Events crew: KEEP", out)
+        self.assertIn("It's your call", out)
+        self.assertNotIn("Hotel reception", out)
+
+    def test_nothing_tried_means_keep_testing(self):
+        s, _, left = self.x.suggest({"name": "Nursing"})
+        self.assertEqual(s, "KEEP TESTING")
+        self.assertEqual(len(left), 3)
+        s, _, _ = self.x.suggest({"tests": {"chat": {"energy": 5}}})
+        self.assertEqual(s, "KEEP TESTING")
+
+    def test_liked_but_far_away_suggests_a_bridge(self):
+        s, _, _ = self.x.suggest({"tests": {"ads_read": 5, "must_haves": 6, "must_haves_met": 1,
+                                            "chat": {"energy": 5}, "task": {"energy": 4}}})
+        self.assertEqual(s, "KEEP, WITH A BRIDGE")
+
+    def test_all_parked_is_a_useful_result(self):
+        d = {"fields": [dict(self.data["fields"][0])]}
+        self.assertIn("useful result", "\n".join(self.x.next_steps(d, TODAY)))
+
+    def test_pages_leave_private_things_out(self):
+        d = copy.deepcopy(self.data)
+        d["fields"][0]["downside"] = "Mam is not well at the moment, call 087 123 4567 or ciara@example.com"
+        for reader in ("adviser", "family"):
+            page = self.x.page(d, reader)
+            for leak in ("Mam is not well", "087 123", "@example.com"):
+                self.assertNotIn(leak, page)
+            self.assertIn("Events crew", page)
+            self.assertIn("(https://example.org/pay)", page)
+        self.assertNotIn("What drains me", self.x.page(d, "family"))
+
+    def test_pay_ranges_arent_mistaken_for_phone_numbers(self):
+        for pay in ("30000-36000 a year", "EUR 30 000 - 36 000", "30,000-36,000 in 2025-2026"):
+            d = self.changed(pay={"says": pay, "source": "https://hea.ie", "date": "2026-10"}, day="Shifts 09-17, 2026-2027")
+            page = self.x.page(d, "adviser")
+            self.assertIn(pay, page)
+            self.assertIn("2026-2027", page)
+
+    def test_page_leaves_out_parked_fields_and_puts_the_choice_first(self):
+        d = copy.deepcopy(self.data)
+        d["fields"][0]["decision"] = "parked"
+        d["fields"][2]["decision"] = "main"
+        page = self.x.page(d, "adviser")
+        self.assertNotIn("Childcare", page)
+        self.assertLess(page.index("Events crew (my first choice so far)"), page.index("Youth work"))
+
+    def jobs(self, n, **kw):
+        return [dict({"id": "j%d" % i, "role_family": "Marketing", "status": "applied", "applied": "2026-12-01"}, **kw)
+                for i in range(n)]
+
+    def test_revisit_after_thirty_quiet_applications(self):
+        self.assertEqual(len(self.x.revisit({"jobs": self.jobs(30)}, TODAY)), 1)
+        self.assertEqual(self.x.revisit({"jobs": self.jobs(29)}, TODAY), [])
+        self.assertEqual(self.x.revisit({"jobs": self.jobs(200, applied="2026-12-29")}, TODAY), [], "too soon to judge")
+        one = self.jobs(40)
+        one[0]["status"] = "interview"
+        self.assertEqual(self.x.revisit({"jobs": one}, TODAY), [])
+
+    def test_revisit_counts_applications_dated_only_on_their_record(self):
+        jobs = self.jobs(30, applied="")
+        apps = [{"job_id": j["id"], "submitted": "2026-12-01T10:00"} for j in jobs]
+        self.assertEqual(len(self.x.revisit({"jobs": jobs, "applications": apps}, TODAY)), 1)
+
+    def test_revisit_when_they_keep_not_wanting_the_job(self):
+        jobs = self.jobs(3, status="interview")
+        for j, w in zip(jobs, ("no", False, "yes")):
+            j["interviews"] = [{"date": "2026-12-10", "wants_job": w}]
+        found = self.x.revisit({"jobs": jobs}, TODAY)
+        self.assertEqual(len(found), 1)
+        self.assertIn("2 of 3", found[0][1])
+        jobs[0]["interviews"][0]["wants_job"] = "yes"
+        self.assertEqual(self.x.revisit({"jobs": jobs}, TODAY), [])
+
+    def test_command_line(self):
+        path, ev = fixture("explore", "ciara.json"), fixture("explore", "ciara_evidence.md")
+        for argv, want in ((["check", path, "--evidence", ev, "--today", "2026-12-30"], "PASS"),
+                           (["next", path], "KEEP"), (["page", path, "--for", "family"], "# Career options")):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(self.x.main(argv), 0)
+            self.assertIn(want, out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.x.main(["next", "missing.json"]), 1)
+
+
+class Everyday(unittest.TestCase):
+    """The experience interview, for someone who has never had a formal job."""
+
+    def test_asks_about_real_life_not_managers(self):
+        d = load("job-cv", "depth")
+        got = d.questions(read("ciara_evidence.md"), "camogie", [], [], TODAY)
+        self.assertEqual(got["families"][0], "everyday")
+        text = " ".join(q["ask"] for q in got["questions"])
+        for wrong in ("hired to do", "promotion", "your manager", "against target"):
+            self.assertNotIn(wrong, text)
+        self.assertIn("counting on you", text)
+
+    def test_formal_jobs_are_unchanged(self):
+        d = load("job-cv", "depth")
+        got = d.questions("## Account Executive, Acme (Jan 2025 - present)\n- sold things\n", "Acme", [], [], TODAY)
+        self.assertIn("hired to do", got["questions"][0]["ask"])
+
+    def test_debrief_reads_whether_they_want_the_job(self):
+        b = load("job-interview", "debrief")
+        base = {"date": "2026-12-01", "job": "x", "stage": "final", "interviewers": [{"role": "Manager"}], "promised": [],
+                "questions": [{"q": "a", "went": "good"}] * 3}
+        self.assertFalse([r for r in b.check(dict(base, wants_job="no")) if r[0] == "FAIL"])
+        self.assertTrue([r for r in b.check(dict(base, wants_job="maybe later")) if r[0] == "FAIL"])
+
+
+class Words(unittest.TestCase):
+    """What the instructions have to keep saying."""
+
+    def test_age_and_free_help(self):
+        with open(os.path.join(ROOT, "skills", "job-explore", "routes.md"), encoding="utf-8") as fh:
+            routes = fh.read()
+        self.assertIn("aged 18 or over", routes)
+        self.assertTrue(re.search(r"0818 07 4000", routes) and re.search(r"0800 100 900", routes))
+
+
+if __name__ == "__main__":
+    unittest.main()

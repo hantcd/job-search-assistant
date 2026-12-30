@@ -163,8 +163,9 @@ mock-interview (Yunyue Li).
 
 - **A debrief within a day** (5 minutes; a voice note is fine): who
   interviewed, the questions asked and how each went (good, ok, stuck), where
-  it went wrong, what went well, anything promised, next steps and a gut score
-  1-5. Check it with `debrief.py check`, save it on the job's interviews list,
+  it went wrong, what went well, anything promised, next steps, a gut score
+  1-5, and whether they'd still want the job (`wants_job`: several 'no's in one
+  field and job-weekly suggests looking at the field again). Check it with `debrief.py check`, save it on the job's interviews list,
   and add its questions to the question bank (`debrief.py bank`): questions
   asked twice or more, and the ones that got stuck, are practised first.
   The next round's brief, the next mock and job-weekly all start from it.

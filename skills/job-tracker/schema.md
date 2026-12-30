@@ -27,7 +27,7 @@ marked * are checked by `pipeline.py validate`.
 | route* | portal, agency, referral or direct; agency also records the agency |
 | alerted* | date the person was alerted |
 | last_reply, last_follow_up | dates, for follow-ups by stage |
-| interviews | [{date, stage, format, questions, feedback, thank_you_sent}] |
+| interviews | [{date, stage, format, questions, feedback, thank_you_sent, wants_job (yes, unsure or no: would they take it?)}] |
 | rejected | date the application was rejected (set by `move`) |
 | notes | dated lines, e.g. `2026-10-16: open -> applied` |
 | fetch_attempts, first_unreachable, last_fetch_error | failed page loads (closed as unreachable after 3 tries over 48+ hours) |

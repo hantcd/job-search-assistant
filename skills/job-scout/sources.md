@@ -17,7 +17,7 @@ More on step 2 of job-scout's checklist. Which sites may be read, and how: `acce
   their own Indeed profile, and anything in it that isn't in EVIDENCE.md is
   shown to them to confirm before it's used.
 - **Job Seek** (jseek.co), if the person added it as a custom connector
-  (Customize > Connectors > + > `https://jseek.co/mcp`; free, no account):
+  (Plugins > Add > custom connector: `https://jseek.co/mcp`; free, no account):
   jobs gathered from thousands of employers' own career pages, searchable
   by keywords, location, seniority, technology, work mode and salary, with
   the date each job was first seen. It widens watched companies beyond

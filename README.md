@@ -27,7 +27,7 @@ to paste into any Claude chat, free plan included, no setup.
 > 1. You need a paid Claude plan (Pro or Max), a computer, and a folder of
 >    your CVs and documents.
 > 2. In Claude, create a project called *Job Search Assistant*.
-> 3. In Claude, click **Customize → Plugins → + Add → Add marketplace → Add
+> 3. In Claude, click **Plugins → Add → Add marketplace → Add
 >    from a repository**, type `hantcd/job-search-assistant`, leave **Sync
 >    automatically** on and click **Sync**; then **Add** it from the
 >    **Discover** tab. New versions then arrive by themselves. The guide has
@@ -81,6 +81,10 @@ Once it's set up, Claude works on your job search every weekday:
   round, and for offers, the lines you won't cross and a rehearsal of the
   call. CVs can't quietly overclaim: 'led' where you 'contributed' is
   flagged.
+- **Helps you work out what to aim for**, if you're not sure: a 10-minute spoken
+  conversation (no CV needed), 5-8 fields compared on fit, way in, pay and
+  demand with sources, then small tests before you choose. It gives you a page
+  to take to a careers adviser, and it never picks for you.
 - **Add-ons when you need them**: a one-page portfolio website built from
   your real results (checked so nothing is exaggerated or private), and a
   career-switch plan: what transfers, the bridge roles that get you there,
@@ -99,7 +103,7 @@ applications, so it works both routes.
 
 ## How it works
 
-- **Skills**: this repository is a pack of 17 *skills*, instruction sets that
+- **Skills**: this repository is a pack of 18 *skills*, instruction sets that
   teach Claude how to do each part of a job search well (finding jobs, CVs,
   cover letters, messages, interviews and more). You install them in Claude
   in one step.
@@ -135,10 +139,12 @@ applications, so it works both routes.
 
 ## What you need
 
+- To be **18 or over**, which Claude requires.
 - A **Claude Pro or Max** plan, used on a computer (the website or the desktop
   app). Your phone works later, for alerts.
 - **45–60 minutes**, in one sitting or a few. Or [try it in 10 minutes](QUICKSTART.md) first.
-- **One folder of documents**: your CVs (old ones too), your LinkedIn data
+- **No CV yet? That's fine**: you can start by talking.
+- Otherwise, **one folder of documents**: your CVs (old ones too), your LinkedIn data
   export, transcripts or course lists, certificates, links to your work, past
   cover letters, and 3–5 things you wrote yourself so Claude learns your style.
   Messy is fine. The [guide](GUIDE.md) lists everything, including how to get
@@ -156,7 +162,7 @@ The **[guide](GUIDE.md)** walks you through every step with the exact text to
 paste into Claude and a checklist after each one. In short:
 
 1. **Create a project in Claude** called *Job Search Assistant*, and add the
-   skill pack straight from GitHub (**Customize → Plugins → + Add → Add
+   skill pack straight from GitHub (**Plugins → Add → Add
    marketplace**, `hantcd/job-search-assistant`, **Sync automatically** on),
    so new versions arrive by themselves. Or upload
    [job-search-assistant-all.zip](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip)
@@ -188,8 +194,8 @@ common problems, each with the exact words to say to Claude.
 | file | what it's for |
 |---|---|
 | [GUIDE.pdf](https://github.com/hantcd/job-search-assistant/raw/main/GUIDE.pdf) | the step-by-step guide, to read offline or print |
-| [job-search-assistant-all.zip](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip) | all 17 skills in one file: attach it in a Claude chat to install them (in Cowork, it also installs as a plugin) |
-| [Single-skill zips](https://github.com/hantcd/job-search-assistant/tree/main/dist) | the same skills one at a time, to upload under **Customize > Skills** instead |
+| [job-search-assistant-all.zip](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip) | all 18 skills in one file: attach it in a Claude chat to install them (in Cowork, it also installs as a plugin) |
+| [Single-skill zips](https://github.com/hantcd/job-search-assistant/tree/main/dist) | the same skills one at a time, to upload under **Plugins** instead |
 
 ## Questions
 

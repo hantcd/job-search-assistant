@@ -1,5 +1,5 @@
 {
- "about": "The experience interview's questions. 'core' runs for every thin role, in order, skipping any whose 'covered' pattern already matches the role's evidence; each family adds what hiring managers in that field look for. Sources: Topgrading's chronological interview (Smart), Lou Adler's most-significant-accomplishment probes, Laszlo Bock's 'X relative to Y by doing Z', resume writers' accomplishment questions (Jazvac; PARWCC), NACE Job Outlook 2025, McKinsey's resume advice.",
+ "about": "The experience interview's questions. 'core' runs for every thin role, in order, skipping any whose 'covered' pattern already matches the role's evidence; each family adds what hiring managers in that field look for, and its 'skip_core' drops core questions that only make sense for a formal job. Sources: Topgrading's chronological interview (Smart), Lou Adler's most-significant-accomplishment probes, Laszlo Bock's 'X relative to Y by doing Z', resume writers' accomplishment questions (Jazvac; PARWCC), NACE Job Outlook 2025, McKinsey's resume advice.",
  "core": [
   {"id": "mandate", "ask": "What were you hired to do there, and what would 'great' have looked like after a year? Who did you report to?",
    "why": "Hiring managers judge results against the job's goal (Topgrading's first question about every role).",
@@ -112,6 +112,14 @@
    "asks": [
     "How many hours a week, and did your responsibility grow while you were there?",
     "Tell me about one problem you solved there, start to finish.",
-    "Did you lead, organise or train anyone, even informally?"]}
+    "Did you lead, organise or train anyone, even informally?"]},
+  "everyday": {"match": "\\b(babysit\\w*|child ?mind\\w*|minding|work experience|transition year|prefect|team captain|under-\\d+s|scouts?|girl guides|family (?:business|farm|shop)|carer for|caring for|school (?:project|play|council|shop|magazine)|no formal job)\\b",
+   "skip_core": ["mandate", "scope", "proof", "new", "recognition", "hard", "boss", "tools", "left"],
+   "asks": [
+    "What did you do each time, from arriving to leaving?",
+    "Who was counting on you, and roughly how many people or how often?",
+    "Tell me about a time something went wrong or someone was upset. What did you do?",
+    "What did you start, change or organise that wasn't your job to do?",
+    "What did someone say about how you did it: a parent, a coach, a teacher, a customer?"]}
  }
 }
