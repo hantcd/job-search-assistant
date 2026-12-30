@@ -273,6 +273,10 @@ class QuietSearch(unittest.TestCase):
         self.assertIn("Brightwater", kept)
         for gone in ("Northlight", "Eastwind", "Acme"):
             self.assertNotIn(gone, kept)
+        self.verdict({"current_job": self.PREFS["current_job"]}, company="x")  # no triage block yet
+        kept = json.dumps(t.triage(rows, t.rules_from(self.path), (), TODAY)["keep"])
+        self.assertNotIn("Northlight", kept)
+        self.assertIn("Acme", kept)
 
 
 class Apostrophes(unittest.TestCase):

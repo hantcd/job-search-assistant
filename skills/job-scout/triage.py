@@ -50,7 +50,7 @@ def rules_from(prefs_path):
     cur = prefs.get("current_job") if isinstance(prefs.get("current_job"), dict) else {}
     group = cur.get("group") or []
     own = [c for c in [cur.get("employer")] + (group if isinstance(group, list) else [group]) if c]
-    if rules and own:  # never show someone in work a job at their own employer or its group
+    if own:  # never show someone in work a job at their own employer or its group
         rules["exclude_companies"] = list(rules.get("exclude_companies") or []) + own
     return rules
 
@@ -118,8 +118,8 @@ def main(argv=None):
     rows = json.load(open(a.rows, encoding="utf-8"))
     seen = seen_keys(json.load(open(a.pipeline, encoding="utf-8"))) if a.pipeline else set()
     rules = rules_from(a.prefs)
-    if not rules:
-        print("WARN  no triage block in %s: nothing was filtered by title, place, age or company. Add one "
+    if not set(rules) - {"exclude_companies"}:
+        print("WARN  no triage block in %s: nothing was filtered by title, place or age. Add one "
               "(score.py example-prefs shows it)." % (a.prefs or "the preferences (pass --prefs)"), file=sys.stderr)
     out = triage(rows, rules, seen, today)
     if a.json:
