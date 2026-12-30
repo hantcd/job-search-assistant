@@ -60,7 +60,7 @@ TABLES = ("jobs", "applications", "contacts", "outreach", "run_log", "email_log"
 # Free-form tables the skills also keep (checked only for being lists):
 OTHER_TABLES = ("hidden", "form_notes", "approvals", "today", "sessions", "answers_bank", "companies", "events", "offers", "feedback", "story_grid",
                 "keyword_bank", "watched", "network", "signals", "reddit", "linkedin_ids",
-                "question_bank", "updates")
+                "question_bank", "updates", "tasks", "receipts", "standing_answers", "proof")
 
 STALE_DAYS = 28  # 'stale' after 4 weeks with no news
 LIFETIME_CAP = 2  # applications to one company, ever, unless the person raises it

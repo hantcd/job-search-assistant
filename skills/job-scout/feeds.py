@@ -10,6 +10,7 @@ fetch tool, save the JSON, and pass it with --from-file.
     python3 feeds.py fetch greenhouse intercom --title analyst --location dublin
     python3 feeds.py fetch lever someco --from-file someco.json --days 30
     python3 feeds.py detect "https://job-boards.greenhouse.io/intercom/jobs/123"
+    python3 feeds.py access                             # setup and each run: can we reach the feeds at all?
     python3 feeds.py boards                             # the verified company list
     python3 feeds.py live "https://jobs.lever.co/someco/0a1b..."      # still open? (Greenhouse, Lever, Ashby)
     python3 feeds.py questions "https://job-boards.greenhouse.io/intercom/jobs/123"   # the form's questions
@@ -60,6 +61,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -310,6 +312,31 @@ def single_row(kind, data, company=""):
     raise ValueError("Ashby has no single-job address: use fetch on the board")
 
 
+ACCESS_URL = {k: v.format(token="stripe") for k, v in LIGHT.items()}
+
+
+def access(opener=urllib.request.urlopen):
+    """Which hiring systems this session can reach. Any answer from the system itself, even 'no such board', counts."""
+    opened, blocked = [], {}
+    for kind, url in sorted(ACCESS_URL.items()):
+        try:
+            with opener(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20):
+                opened.append(kind)
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                opened.append(kind)
+            else:
+                blocked[kind] = "HTTP %d" % e.code
+        except Exception as e:  # a proxy refusal, no network
+            blocked[kind] = str(e)[:120]
+    say = ""
+    if blocked:
+        say = ("Couldn't check %s feeds this run. To fix it: Claude's Settings > Capabilities > Allowed websites (on the "
+               "web), add %s." % (", ".join(sorted(blocked)), ", ".join(
+                   urllib.parse.urlparse(ACCESS_URL[k]).netloc for k in sorted(blocked))))
+    return {"open": opened, "blocked": blocked, "say": say}
+
+
 def fetch(kind, token):
     req = urllib.request.Request(FEEDS[kind].format(token=token), headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -352,6 +379,7 @@ def main(argv=None):
     d = sub.add_parser("detect")
     d.add_argument("url")
     sub.add_parser("boards")
+    sub.add_parser("access", help="which hiring systems can this session reach?")
     lv = sub.add_parser("live")
     lv.add_argument("url")
     lv.add_argument("--from-file", help="the API response saved another way (web fetch)")
@@ -362,6 +390,10 @@ def main(argv=None):
     qs.add_argument("--out")
     a = p.parse_args(argv)
 
+    if a.cmd == "access":
+        out = access()
+        print(json.dumps(out, indent=1))
+        return 3 if out["blocked"] else 0
     if a.cmd == "url":
         print((LIGHT if a.light else FEEDS)[a.kind].format(token=a.token))
         return 0
