@@ -110,12 +110,18 @@ STOCK_KEEN = re.compile(r"sincerest enthusiasm|express my (?:sincere |sincerest 
                         r"perfect fit|thank you in advance|very interested in the work|passionate about|dream (?:job|role)", re.I)
 
 
+GAP = re.compile(r"\[[A-Za-z][^\]\n]{0,40}\](?!\()|\{[a-z_ ]{2,30}\}|<[a-z][a-z ]{1,30}>|\bXX+\b|\bTODO\b|\bTBD\b", re.I)
+
+
 def check(channel, text, subject="", role="", stage="", ref=""):
     res = []
 
     def add(name, status, detail):
         res.append((name, status, detail))
 
+    gaps = sorted({m.group(0) for m in GAP.finditer("%s\n%s" % (subject, text))})
+    if gaps:
+        add("gaps to fill", "FAIL", "still has %s" % ", ".join(gaps))
     words = len(re.findall(r"[A-Za-z0-9'’-]+", text))
     if channel == "comment":
         add("length", "PASS" if len(text) <= 300 else "WARN", "%d characters (under 300)" % len(text))
