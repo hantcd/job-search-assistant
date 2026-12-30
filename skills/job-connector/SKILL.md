@@ -27,6 +27,7 @@ python3 "$SKILL_DIR/network.py" --file jobsearch/pipeline.json match --write   #
 python3 "$SKILL_DIR/network.py" --file jobsearch/pipeline.json route --job <id>  # REFERRAL FIRST or APPLY NOW + REACH OUT
 python3 "$SKILL_DIR/network.py" --file jobsearch/pipeline.json plan --job <id>   # best 2 now, the next 2 if nobody replies
 python3 "$SKILL_DIR/outreach.py" manager --file ad.txt   # the hiring manager's title, from the ad
+python3 "$SKILL_DIR/focus.py" top   # this week's five; also: brief (the person writes), sent (one tap after Send)
 python3 ../job-tracker/pipeline.py contact-check siobhan-kelly-acme --job acme-junior-data-analyst --today 2026-10-20
 python3 "$SKILL_DIR/emails.py" guess --name "Siobhan Kelly" --domain acme.ie --known "Ciara Doyle ciara.doyle@acme.ie"
 python3 "$SKILL_DIR/emails.py" privacy --method company-pattern     # or lookup-tool, contact-database, work-phone, mobile
@@ -40,6 +41,19 @@ python3 "$SKILL_DIR/emails.py" privacy --method company-pattern     # or lookup-
 - Writes contacts and outreach rows (job-tracker): channel, how details were
   found, the privacy decision, drafts, the exact yes, each send's date and
   time slot.
+
+## Five messages a week, proof first
+
+`focus.py top` picks the five best applications of the week. Only those get
+messages; hundreds of unsent drafts help nobody. Look for people the person
+knows **before** applying, because some referral schemes only count if they come
+first. Lead with one useful thing (a two-minute demo, a short finding about the
+company's product), never "I've just applied".
+
+**The person can write it**: `focus.py brief` gives the facts, the proof and the
+limits with no draft, and Claude then checks their text for truth, length and
+tone without rewriting it. After they send on LinkedIn, one tap records it
+(`focus.py sent`), so follow-ups and reports stay right.
 
 ## Who to contact, per job
 
@@ -70,11 +84,6 @@ job's function in that office.
 - **The recruiter**: the after-applying note the day the person applies
   (APPLY NOW + REACH OUT), or, on a REFERRAL FIRST job, after about a week of
   silence, with the job link and the person's 2-3 strongest matches.
-- **Pasted lists** (a company's LinkedIn People tab, an alumni page): suggest
-  who to ask and why.
-- **Former employers** that are hiring: a warm note to the person's old
-  manager on what's new since they left.
-
 ### Where the names come from
 
 - **Who posted the role**: `outreach.py find --posts --role "..."` searches
@@ -112,7 +121,8 @@ rules (banking, consulting, tech, Irish and UK graduate schemes):
 Google searches built by `outreach.py find`, read on Google's results page
 only (never open anything on linkedin.com), and the scheduled "Referral
 search (on your computer)" task that runs them in the desktop app's browser:
-see `finding-people.md` in this folder for the method and limits, the
+see `finding-people.md` in this folder for the method and limits, pasted
+lists and former employers, the
 LinkedIn searches only the person can run (`outreach.py linkedin`: their
 alumni tab, the company's People tab ending on 1st and 2nd-degree
 connections, a people search), and which strangers answer most.
@@ -224,19 +234,9 @@ calls or texts anyone. Contact-data tools cost money: stay within the weekly
 lookup limit in MASTER_PLAN.md (default 20) and look up only the 2-3 people
 `rank` puts first.
 
-Before using any address or number the person wasn't given, show its source
-and label (`emails.py privacy`), one line of reasoning and a safer
-alternative, and let the person decide; record the source, the label and the
-decision with the contact. Reply rates (recruiter and sales data, 2025-26):
-LinkedIn messages get about 2-3 times the replies of cold email, and people
-who got both an email and a LinkedIn message replied more often than either
-alone, so an email adds to the LinkedIn note, never replaces it. Claude never
-pings a mail server itself; if an email bounces, switch to LinkedIn or a
-mutual contact rather than trying other guesses. If someone asks how the
-person got their details, say so plainly. If someone asks not to be
-contacted, stop, mark them do-not-contact, and delete their details once no
-longer needed. This is information, not legal advice: the person makes the
-privacy call.
+Before using details the person wasn't given: show the source and label
+(`emails.py privacy`), one line of reasoning and a safer alternative; the person
+decides. Bounces, questions and stop requests: `finding-people.md`.
 
 ## Sending: one click for the person
 

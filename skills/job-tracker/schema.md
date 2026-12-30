@@ -32,6 +32,8 @@ marked * are checked by `pipeline.py validate`.
 | notes | dated lines, e.g. `2026-10-16: open -> applied` |
 | fetch_attempts, first_unreachable, last_fetch_error | failed page loads (closed as unreachable after 3 tries over 48+ hours) |
 | closed_reason | e.g. unreachable |
+| proof | the item of proof chosen for this job (a demo, a one-page case) |
+| connections_reviewed | the date the person decided about people they know there |
 | apply_queue | on the apply list: {added, preview (every question and answer, files, declarations word for word), person_submits (the employer asks AI agents not to apply: the person presses Submit), streak_keeper (a real, open job below the usual Fit, kept ready so the streak can go on), readiness (job-apply's readiness card: colour, red, orange, green, choices)} |
 
 ## applications
@@ -42,6 +44,22 @@ archive: posting_text (as posting_guard cleaned it), cv_sent and letter_sent
 read} totalling 100, timing_call (REFERRAL FIRST, APPLY NOW + REACH OUT or
 ALREADY APPLIED, from job-connector's `network.py route`), documents (links), edits (what the person changed),
 submitted*, outcome.
+
+## receipts
+One per submitted application (job-apply's `preflight.py`): job_id, version (the
+id of exactly what was approved and sent), checked, status (open, complete or not
+sent), sent, confirmation, files [{name, sha256}], answers, declarations,
+posting_text. While one is open, no other application gets a GO.
+
+## tasks
+What needs the person: id, kind (interview, reply, code, answer, story, proof,
+contact, follow-up, other), item, minutes, jobs [job ids], created, expires, due,
+status (open, done, failed, dropped, expired), closed. Kept by `tasks.py`.
+
+## standing_answers
+Settled once by the person: topic, answer, confirmed (date), scope (for right to
+work: the countries it covers). Used by job-apply's `answers.py` for 180 days, and
+always shown before sending. Never a legal declaration, health or criminal record.
 
 ## contacts
 id* (`name-company`), name, role, company, linkedin, email*, email_confidence*
@@ -97,16 +115,19 @@ by `linkedin_jobs.py --joblist`. A listing whose id is lower than one seen 2+
 days earlier was first posted before then: a repost.
 
 ## run_log
-time*, task*, sources_checked, new, updated, closed, errors, stopped_early (and why).
+time*, task*, sources_checked, blocked (sources that couldn't be reached, [] when all could), new,
+updated, closed, errors, stopped_early (and why).
 
 ## Other tables
-companies (company notes, plus limit_max, limit_window_days, limit_scope and
-resets when a company limits applications per person), events, offers, feedback, story_grid,
+companies (company notes, research_level A, B or C, excluded, plus limit_max, limit_window_days, limit_scope and
+resets when a company limits applications per person), events, offers, feedback, story_grid, proof
+({name, link, what it shows}: things worth opening),
 keyword_bank, watched, network, signals, form_notes (site, quirk, handling, date: job-apply's form
 memory), hidden (job-scout's `hidden.py`: growing companies most applicants miss, with source,
 funding date, size, feed and status), approvals (today's items for the job list page's Today
 panel: {id, date, order, kind, item, job_id, preview, readiness, choices, status: waiting,
-approved or skipped, choice (Send as is, Make suggested changes, or Make suggested
+approved, skipped, done, failed or expired, version (the exact pack approved), accepted
+(points the person settled), closed_at, choice (Send as is, Make suggested changes, or Make suggested
 changes and save to profile), skip_reason, decided_at}; job-followup), today (one row "now": {welcome, date}, the streak
 line the page shows), sessions ({date, minutes, approved, skipped}: the 5-minute promise,
 measured), answers_bank ({question, answer, reuse, date}: answers the person gave once to

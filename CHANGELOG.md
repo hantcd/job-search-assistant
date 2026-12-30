@@ -3,6 +3,55 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## 4.0.0 (2026-12-30)
+Rules that used to be instructions are now checks.
+
+**One check before every submit**
+- job-apply `preflight.py`: GO, ASK or STOP for one application exactly as it will
+  be sent. It covers company limits, the same job sent before, exclusions, earlier
+  "don't apply" notes, people the person knows there, the Fit score, the research
+  level, the weekly pace, claims in answers as well as the CV, answers only the
+  person can give, box limits, the employer's AI rule and approval of that exact
+  version. A check that couldn't run is a STOP.
+- A receipt after each submit keeps the ad, the answers, the files and the
+  confirmation. Nothing else gets a GO until it's saved.
+
+**A big batch overnight, your OK in the morning**
+- job-apply `overnight.py`: 2-3 top jobs a day in full, and up to a number you
+  choose prepared while you sleep. Each open question is asked once however many
+  forms need it. Nothing is submitted without your final OK, and a short night is
+  reported as short, never padded.
+
+**Less admin**
+- job-tracker `tasks.py`: one task list, ten minutes a day, best first. Low-value
+  tasks expire, and every approval ends as done, failed or expired.
+- job-apply `answers.py`: standing answers, confirmed once and dated. Questions
+  about something that happened to you use a saved story or ask for one, never a
+  draft. Degree, licence, employer agreement and AI-use questions come to you.
+- job-tracker `health.py`: when to slow a blocked task down, two quiet weeks, old
+  packs, and a budget mode (normal, light, off).
+
+**Finding and scoring**
+- job-scout `feeds.py access` tests the job feeds; a blocked one is reported as
+  "couldn't check", never "nothing new".
+- `gates.py` reads right to work, where you must live, required degrees and
+  licences, and "no AI" rules.
+- `score.py`: levels A, B and C, and a different bar for one type of job.
+- `learn.py fit`: whether a higher Fit really leads to interviews, from 20 outcomes.
+
+**Facts, people and voice**
+- job-cv `facts.py`: one facts file with history, conflicts, and which sent
+  applications used an old version.
+- job-connector `focus.py`: the five messages worth sending each week, proof
+  first; a "you write it" brief; one tap to record a sent message.
+- job-cover: your own writing from before AI comes first, then writers in your
+  field from before 2020, nearest country first (`voice-models.md`). The writing
+  check now covers how to write well, not only what to avoid.
+- After a rejection with no interview, the advice is to send nothing.
+
+Setup asks for standing answers and two stories first. Long skills moved detail
+into reference files.
+
 ## 3.6.2 (2026-12-30)
 Repairs, each one replayed in `tests/test_repairs.py`.
 

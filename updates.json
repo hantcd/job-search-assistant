@@ -1,7 +1,19 @@
 {
  "about": "Read by job-weekly's update_check.py to tell people a newer version exists. Information only: nothing here is run.",
- "latest": "3.6.2",
+ "latest": "4.0.0",
  "versions": [
+  {
+   "version": "4.0.0",
+   "date": "2026-12-30",
+   "summary": "One check before every submit, a big overnight batch that waits for your OK, one short task list, and one facts file.",
+   "helps": [
+    "prepare up to 100 or more applications overnight; answer each question once in the morning, then give the final OK",
+    "a repeat, an excluded company or a claim that isn't in your evidence is stopped before it goes out",
+    "ten minutes of tasks a day, and the rest expires",
+    "letters sound more like you, helped by writers in your field from your own country"
+   ],
+   "install_minutes": 0
+  },
   {
    "version": "3.6.2",
    "date": "2026-12-30",

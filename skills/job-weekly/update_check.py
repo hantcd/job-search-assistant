@@ -39,7 +39,7 @@ import re
 import sys
 import urllib.request
 
-PACK_VERSION = "3.6.2"
+PACK_VERSION = "4.0.0"
 REPO = "hantcd/job-search-assistant"
 MANIFEST_URL = "https://raw.githubusercontent.com/%s/main/updates.json" % REPO
 ROUTES = ("github-auto", "upload", "skills", "claude-code")
@@ -78,6 +78,38 @@ def _bank_from_interviews(data):
 # Each item: id, version, title, helps, needs ('' = nothing from the person), and
 # either 'data' (a job-list change made by `apply`) or 'steps' (what Claude does).
 MIGRATIONS = [
+    {"id": "4.0.0-plan-lines", "version": "4.0.0",
+     "title": "Your pace: top jobs by day, an optional batch overnight",
+     "helps": "2-3 jobs a day done in full, and as many as you choose prepared while you sleep, waiting for your OK",
+     "needs": "about 1 minute: how many top jobs a day, and how many to prepare overnight (0 for none)",
+     "steps": "Add 'Top jobs a day: N', 'Overnight applications: N', 'Minutes a day: 10', 'Research level: B', 'Company "
+              "cap: 2' and 'Budget mode: normal' to MASTER_PLAN.md. Remove an old 'Applications a week' line only if "
+              "they say so. For a batch, offer an evening task that runs job-apply's overnight.md; it prepares and never "
+              "submits."},
+    {"id": "4.0.0-one-task-list", "version": "4.0.0",
+     "title": "One task list, ten minutes a day",
+     "helps": "no second spreadsheet, no approvals left open for weeks",
+     "needs": "about 5 minutes if you keep tasks somewhere else: which ones still matter",
+     "steps": "Run tasks.py sweep. Move only the tasks they still want into the tasks table, then say the old list can "
+              "be archived; don't delete it."},
+    {"id": "4.0.0-standing-answers", "version": "4.0.0",
+     "title": "Answers that forms keep asking for, settled once",
+     "helps": "right to work, notice, relocation, education and the like stop holding applications up",
+     "needs": "about 5 minutes: confirm each answer",
+     "steps": "Draft them from PROFILE.md and past applications, confirm each with the person, and save them to "
+              "standing_answers with today's date and, for right to work, the countries covered."},
+    {"id": "4.0.0-facts-file", "version": "4.0.0",
+     "title": "One facts file with its history",
+     "helps": "a fact you corrected can't come back, and you see which applications used the old one",
+     "needs": "about 15 minutes: choose the right version where your files disagree",
+     "steps": "Move facts from EVIDENCE.md, its updates and CORRECTIONS.md into FACTS.json with job-cv's facts.py, "
+              "confirming each conflict; export EVIDENCE.md; run affected and show the live applications."},
+    {"id": "4.0.0-voice", "version": "4.0.0",
+     "title": "A voice closer to yours",
+     "helps": "letters and messages follow how you wrote before AI, helped by writers in your field from your country",
+     "needs": "2 or 3 things you wrote yourself before you used AI",
+     "steps": "Update VOICE.md from them, then follow job-cover's voice-models.md: 2-3 writers from before 2020, nearest "
+              "country first, confirmed by the person."},
     {"id": "3.6.2-applied-dates", "version": "3.6.2",
      "title": "Applications without a date counted again",
      "helps": "reports, the streak and the limit per company see every application you sent",

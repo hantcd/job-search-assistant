@@ -15,6 +15,9 @@ weekly capacity in MASTER_PLAN.md) and on request.
 python3 "$SKILL_DIR/answers.py" form.json --bank jobsearch/pipeline.json  # what Claude fills, what's the person's, saved answers
 python3 "$SKILL_DIR/answers.py" lengths filled.json   # answers the form would cut off
 python3 "$SKILL_DIR/readiness.py" build --map reqmap.json --years-need 4 --years-have 2.5  # red, orange, green
+python3 "$SKILL_DIR/preflight.py" check --pack pack.json --source EVIDENCE.md   # the one check before every submit
+python3 "$SKILL_DIR/preflight.py" receipt --pack pack.json --confirmation shot.png   # straight after Submit
+python3 "$SKILL_DIR/overnight.py" plan      # tonight's jobs; then `morning` and `answer` (overnight.md)
 python3 ../job-tracker/pipeline.py can-apply <job-id>   # caps, limits and mid-interview holds (job-tracker)
 python3 "$SKILL_DIR/apply_form.py" scan URL --out form.json   # the form's questions, for answers.py
 python3 ../job-scout/feeds.py questions GREENHOUSE_JOB_URL --out form.json   # Greenhouse: the exact questions, no browser needed
@@ -47,7 +50,9 @@ company notes with its reset date.
 2. **Cover letter or note** (job-cover), following the plan's rule.
 3. **Form answers** (or the typical ones for the role), reusing the person's
    saved answers where they fit. `answers.py` sorts each question: FILL (a
-   fact from their files), DRAFT (written from evidence, for approval), YOU
+   fact from their files), DRAFT (written from evidence, for approval), STORY
+   (something that happened to the person: a saved story, or a five-minute
+   interview, never invented), STANDING (settled once by the person), YOU
    (eligibility and sponsorship, salary history, diversity and equality
    questions, health, criminal record, age, declarations: left blank and
    flagged), and passwords, which Claude never types. Never volunteer
@@ -108,10 +113,28 @@ it when the person taps Approve; if the connector can't attach files, save
 it as a draft instead and the person attaches the two PDFs and sends it.
 Record it as applied only once it's in their Sent folder. Idea from Dossier (AienTech); none of its text is used.
 
-## Before applying: the checklist
+## The check before every submit
 
-Readiness card chosen · CV and note approved · answers checked, YOU items answered ·
-company notes read · route followed · not already applied through an agency (or directly).
+`preflight.py check` answers GO, ASK or STOP for one application exactly as it
+will be sent, and nothing is submitted without a GO. It checks company limits,
+the same job sent before, exclusions, an earlier "don't apply" note, people the
+person knows there, the Fit score, the research level, the weekly pace, every
+claim against the evidence, answers only the person can give, answers too long
+for the box, the employer's AI rule, and that the person approved this exact
+version. ASK points go to the person; the ones they settle are listed in the
+approval row's `accepted`. A STOP is fixed, never argued away.
+
+GO opens a **receipt**. After Submit, `preflight.py receipt` saves the ad's
+text, the answers, the files and the confirmation, and marks the job applied.
+The next application gets no GO until that's done, or `not-sent` closes it.
+
+## Top jobs by day, the rest overnight
+
+The plan's 'Top jobs a day' (2-3) are done in full, with the person's hand in
+the key answer. 'Overnight applications: 100' prepares many more while they
+sleep; the morning asks each open question once and takes the final OK, and
+only then does anything go out. The method, and what a night run may never
+do: `overnight.md`.
 
 ## The apply list
 
@@ -154,6 +177,9 @@ session). Claude never presses Submit for these employers.
 
 ## Form filling and apply sessions
 
+Accounts, form traps, browser hygiene and form memory: `form-filling.md` in
+this folder. Read it before opening a form.
+
 **Apply on the company's own site**: the official link job-scout found (the
 employer's careers page or its ATS), not LinkedIn Easy Apply or a job board's
 quick apply, unless the ad takes applications only there. The employer's own
@@ -161,21 +187,7 @@ form reaches the hiring team directly, and its record is the one that counts.
 
 Only in a session the person is in, in a browser they can see: they log
 in; Claude never types passwords; Claude fills the form from the pack and
-pastes text run through job-cover's `clean_text.py`.
-
-**A site that needs an account the person doesn't have** (Workday and
-others): encouraged, since an account is what lets the next application be
-one tap. Where the site offers "Continue with Google" (or LinkedIn), the person
-clicks it. Otherwise Claude fills the sign-up form (name, the person's
-job-search email) and, in the password field, picks the browser's own
-"Suggest strong password" so the browser's password manager makes and saves
-it: the person clicks Use and Save (in Chrome, Google Password Manager) and
-then Create account. Claude never sees, types,
-writes down or stores a password; where the browser can't suggest one, the
-person types it. Claude then reads the verification email in Gmail and opens
-its link, and records on the job list that an account exists there (site and
-email, never the password). Never for a site asking for payment or ID
-documents. Two ways:
+pastes text run through job-cover's `clean_text.py`. Two ways:
 
 - **Playwright** (Claude Code on the person's computer): for a Greenhouse
   job, job-scout's `feeds.py questions` lists the exact questions from
@@ -213,11 +225,6 @@ it); the form is LinkedIn Easy Apply (the person does it there); or nobody is
 there to approve (scheduled tasks prepare, never submit). An apply session is
 several applications in a row, one approval each (ticked together in one card).
 
-**Browser hygiene.** Work only in Claude's own tab or tab group; never read,
-close or navigate the person's other tabs. Reuse one tab from form to form, and
-never leave a half-filled form behind, except one waiting at Submit for the
-person's approval. Close Claude's tabs when the session ends.
-
 **Before asking to submit, read the form back**: no required field left
 invalid or empty; every value read back from the page matches the pack (some
 widgets show a value that isn't saved; Ashby forms can wipe text typed while the
@@ -225,31 +232,6 @@ page is still loading, so fill, wait, and check again); every answer fits its
 field (`answers.py lengths`: many forms cut text at 255 characters without
 warning); the right CV file is attached. The approval card then shows the
 person the full list of questions and answers.
-
-**Form memory**: after each form, save what was learned to the job list's
-`form_notes` table (site or ATS tenant, the quirk, how it was handled: a
-Workday tenant's extra page, a dropdown that wants "Ireland" not "Republic of
-Ireland", a degree list's wording), and read it before filling any form on
-the same site, so each form goes faster and fails less (idea from
-jobautopilot's knowledge base). Never stores passwords or answers to YOU
-questions.
-
-**Form traps** (from real applications):
-- Read consent fields: a marketing or talent-pool consent isn't a condition of
-  applying, and 'required' means an option must be picked, not that it must be
-  Yes. Interview-recording consent is the person's choice.
-- File upload: use the browser tool's upload, never the 'Attach' button (it
-  opens a system dialog no tool can use). If a company embeds a Greenhouse form
-  on its own site and the upload field is invisible, open
-  `https://job-boards.greenhouse.io/embed/job_app?for=<board>&token=<job id>`.
-- Identical titles can hide different roles (an internship and a full-time job
-  both called 'Analyst'): read the first paragraph before filling.
-- A posting with no form whose 'How to apply' says to email someone is outreach
-  (job-connector), not a form.
-- A graded work sample, a test of the person's knowledge, or a 'please don't use
-  AI' question is the person's alone: fill everything else and hand it back.
-- A field asking for something not in the person's files: leave it, flag it,
-  and ask; never guess.
 
 **After the application is submitted**, save the record on the applications row: every
 question and the answer given, the files attached, and the confirmation (a

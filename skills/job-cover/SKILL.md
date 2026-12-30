@@ -58,8 +58,10 @@ Address a person or the team where known.
 ## Steps
 
 1. Draft from the ad, company notes and EVIDENCE.md, in the person's voice
-   (VOICE.md).
-2. Run the writing check (`writing-check.md`): mark AI tells strongest first,
+   (VOICE.md): how they really write comes first. Where their samples don't
+   show how to do something, learn it from the writers in `voice-models.md`.
+2. Run the writing check (`writing-check.md`), and the humanizer skill if it's
+   installed: read for the point first, then mark AI tells strongest first,
    rewrite in the person's voice, and confirm the rewrite added or dropped no
    fact. Their writing samples override the patterns (if they use dashes,
    keep them).

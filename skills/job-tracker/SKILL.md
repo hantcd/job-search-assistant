@@ -21,6 +21,9 @@ python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json stale --today 20
 python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json export --what jobs --out jobs.csv
 python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json can-apply acme-junior-data-analyst --prefs PREFERENCES_AND_SCORING.md
 python3 "$SKILL_DIR/pipeline.py" --file jobsearch/pipeline.json fix-dates   # missing applied dates, from the application records
+python3 "$SKILL_DIR/tasks.py" day --file jobsearch/pipeline.json                    # what needs the person, 10 minutes worth
+python3 "$SKILL_DIR/tasks.py" sweep --file jobsearch/pipeline.json                  # expire old tasks, end old approvals
+python3 "$SKILL_DIR/health.py" advice --file jobsearch/pipeline.json                # blocked feeds, unused packs
 python3 "$SKILL_DIR/health.py" check --file jobsearch/pipeline.json --expect "daily search=1-5@08:00,13:00"  # missed runs
 python3 "$SKILL_DIR/health.py" since --file jobsearch/pipeline.json --task "daily search"  # catch up from here
 python3 "$SKILL_DIR/wrapup.py" plan --file jobsearch/pipeline.json --job acme-junior-data-analyst  # got the job
@@ -105,9 +108,8 @@ The daily email task reads replies from employers and updates the job list:
 an interview invite sets the status and runs job-interview's brief; an offer
 runs job-offer. It flags recruiter messages from the wrong domain, or asking
 for ID, bank details, payment, software installs or a move to another app
-before a written offer, and offers made before any real interview. Instant
-automated rejections get a polite draft asking for feedback or a human review
-(job-followup). It never sends or deletes email, and never changes labels.
+before a written offer, and offers made before any real interview. What to do
+about a rejection (usually nothing) is job-followup's. It never sends or deletes email, and never changes labels.
 
 Every status change cites the email it came from (sender, date, subject) in
 the email_log table, judged from the full message, never the subject or
@@ -128,6 +130,22 @@ runs are reported once ("2 runs missed yesterday; caught up now"), never again
 that day. To use less of the plan: job-scout's `triage.py` drops plain misfits
 before anything is read; research notes are short except for the top 3; packs
 stop at the day's maximum; Sonnet runs everything that isn't complicated.
+
+A run that couldn't reach a source records it in the run log's `blocked` list and
+says "couldn't check", never "nothing new". `health.py advice` then says when to
+slow a blocked task down, when two weeks of prepared work have gone unused (ask
+once: carry on, slow down or pause?), and which packs are too old to send.
+MASTER_PLAN.md's 'Budget mode: normal, light or off' (`health.py mode`) sets how
+much runs by itself.
+
+## One list, ten minutes a day
+
+The job list is the only tracker. Anything that needs the person is a row in
+`tasks`, never a second spreadsheet: `tasks.py add` (the same request twice stays
+one task), `tasks.py day` (what fits in 'Minutes a day', default 10, best first)
+and `tasks.py sweep`, run daily, which lets low-value tasks expire and ends every
+approval as done, failed or expired. The morning review of an overnight batch
+(job-apply) has its own time.
 
 ## When the person gets the job
 

@@ -60,7 +60,15 @@ written live. Nothing that isn't approved goes out.
 - **The first win comes first**: in a person's first session, before any
   setting is perfect, one real application or referral ask goes out.
 
+**With an overnight batch** (MASTER_PLAN.md 'Overnight applications'), the session
+starts with job-apply's morning review: the open questions once each, the points
+to settle, then the final OK. Submitting follows while the person is there.
+Other tasks come from job-tracker's `tasks.py day`, ten minutes' worth.
+
 ## The streak
+
+Sending is the easy part to count, so say the week's conversations and
+interviews beside it, and never suggest a weaker application to save a streak.
 
 A planned day counts when at least one application went in (one email alone
 doesn't). One application keeps it, so a busy day still counts; the daily
@@ -146,9 +154,11 @@ can-follow-up` refuses anything a rule forbids; never draft past a NO.
 - Agency roles: follow up with the agency recruiter, not the employer.
 - After 4 weeks with no news: mark 'stale'.
 - Deadlines: reminders 3 days and 1 day before closing.
-- Instant automated rejections: a polite draft asking for feedback or a human
-  review (EU and UK data protection law gives rights around solely automated
-  decisions).
+- Rejections (`followup.py after-rejection`): with no interview, send nothing.
+  After an interview, thank them within 2 days and ask one narrow question.
+  Never argue. If a rejection came within 2 days and the person clearly met the
+  ad's requirements, they may ask for a human review (EU and UK data protection
+  law covers solely automated decisions): their choice, not a default.
 
 ## Steps
 
