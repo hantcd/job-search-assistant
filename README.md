@@ -34,9 +34,9 @@ to paste into any Claude chat, free plan included, no setup.
 > 2. In Claude, create a project called *Job Search Assistant*.
 > 3. In Claude, click **Plugins → Add → Add marketplace → Add
 >    from a repository**, type `hantcd/job-search-assistant`, leave **Sync
->    automatically** on and click **Sync**; then **Add** it from the
->    **Discover** tab. New versions then arrive by themselves. The guide has
->    pictures of every screen.
+>    automatically** on and click **Sync**; then search the Plugins page for
+>    *Job Search Assistant* and click **Add**. New versions then arrive by
+>    themselves. The guide has pictures of the main screens.
 > 4. Open [the guide](GUIDE.md) and follow Steps 2 to 6: two short chats about
 >    you (about 10 minutes each), then Claude builds and tests everything.
 > 5. From then on, read the alerts and tap Approve on what you like: Claude

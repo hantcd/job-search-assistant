@@ -69,8 +69,8 @@ disable the plugin). The hooks need `python3`.
 **In the Claude app (web or desktop):** turn on Settings > Capabilities >
 Create and edit files. Then either:
 - Plugins > Add > Add marketplace > Add from a repository >
-  `hantcd/job-search-assistant`, 'Sync automatically' on, Sync; then add the
-  plugin from Discover. New versions then arrive by themselves, and
+  `hantcd/job-search-assistant`, 'Sync automatically' on, Sync; then search
+  the Plugins page for it and click Add. New versions then arrive by themselves, and
   job-weekly's `update_check.py` applies the setup changes that come with
   them (automatically when they need nothing from you, as optional items
   when they do); or

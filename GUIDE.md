@@ -136,11 +136,11 @@ Your project page looks like this. You'll use three things on it: the **+** unde
 
 ![Settings, Your Claude, Memory](docs/images/11-memory.png)
 
-**4. Install the skill pack (about 5 minutes).** Install it straight from GitHub, so new versions arrive by themselves. Click **Plugins** in the left sidebar (if you see **Customize** instead, click that and open its **Plugins** tab) (1), click **Add** (2) and choose **Add marketplace**.
+**4. Install the skill pack (about 5 minutes).** Install it straight from GitHub, so new versions arrive by themselves. Click **Plugins** in the left sidebar (1), click **Add** (2) and choose **Add marketplace**. No **Plugins** in your sidebar? In Claude's new look it's under **Explore**; on some work accounts it's still called **Customize**.
 
 ![Plugins in the left sidebar, then Add](docs/images/17-plugins-add-marketplace.png)
 
-Choose **Add from a repository**. (This picture and the next three show the earlier layout, so yours may look a little different.)
+Choose **Add from a repository**. (Your window may look slightly different from this picture and the next.)
 
 ![Add marketplace, Add from a repository](docs/images/14-add-marketplace.png)
 
@@ -148,13 +148,9 @@ In the box, type `hantcd/job-search-assistant` (1). Leave **Sync automatically**
 
 ![The repository, Sync automatically, Sync](docs/images/15-marketplace-sync.png)
 
-Find **Job Search Assistant** on the Plugins page (under **Discover** in the earlier layout) (1) and click **Add** (2). It then shows under **Your plugins** (**Yours** in the earlier layout).
-
-![Discover, then Add](docs/images/16-marketplace-add.png)
+Back on the Plugins page, search for **Job Search Assistant** and click **Add**. It then shows under **Your plugins**.
 
 Can't add a marketplace? Download [job-search-assistant-all.zip](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip) instead, and under **Plugins → Add** choose **Upload plugin** and pick the zip. Claude then tells you when a new version is out, and updating takes a 2-minute re-upload.
-
-![Customize, Plugins, + Add, Upload plugin](docs/images/04-plugins-upload.png)
 
 If neither works, choose **Upload plugin** again and upload the 18 single-skill zips from the [skill pack's dist folder](https://github.com/hantcd/job-search-assistant/tree/main/dist) one at a time.
 
@@ -162,9 +158,7 @@ If neither works, choose **Upload plugin** again and upload the 18 single-skill 
 
 ![Plugins, then the search box](docs/images/06-connectors.png)
 
-Optional: add **Job Seek**, a free index of jobs from thousands of employers' own career pages, strong in Europe. On the **Plugins** page, click **Add** (2), choose **Add custom connector** (3), and paste `https://jseek.co/mcp` as its address. It needs no account.
-
-![Add, then Add custom connector, in the earlier layout](docs/images/18-custom-connector.png)
+Optional: add **Job Seek**, a free index of jobs from thousands of employers' own career pages, strong in Europe. On the **Plugins** page, click **Add**, choose **Add custom connector**, and paste `https://jseek.co/mcp` as its address. If it asks for a name, call it *Job Seek*. It needs no account.
 
 Optional, about 2 minutes: let your automatic searches read company job systems directly, so they get full job ads instead of summaries and big job lists aren't cut short. Open **Settings → Capabilities**, click **Manage** next to **Allowed websites**, and add these one at a time in the **Add a website** box (1), clicking **Add** (2) after each: `boards-api.greenhouse.io`, `api.lever.co`, `api.eu.lever.co`, `api.ashbyhq.com`.
 

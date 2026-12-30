@@ -389,7 +389,7 @@ MIGRATIONS = [
      "title": "Get future versions automatically",
      "helps": "new versions of the pack arrive by themselves, with no downloads",
      "needs": "about 3 minutes, once: Plugins > Add > Add marketplace > Add from a repository > "
-              "hantcd/job-search-assistant with 'Sync automatically' on > Sync; then add it from Discover and "
+              "hantcd/job-search-assistant with 'Sync automatically' on > Sync; then search the Plugins page for it, click Add and "
               "remove the uploaded copy",
      "when": lambda d: _route(d) not in ("github-auto", "claude-code"),
      "steps": "Once done, record the route: update_check.py route github-auto."},
