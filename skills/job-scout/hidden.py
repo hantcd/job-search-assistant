@@ -111,8 +111,8 @@ def add(data, company, source, url, why, today, funded=None, size=None, industry
 
 
 def feeds(company):
-    from feeds import LIGHT  # noqa: E402
-    return [{"kind": k, "token": s, "url": LIGHT[k].format(token=s)} for s in slugs(company) for k in LIGHT]
+    from feeds import LIGHT, address  # noqa: E402
+    return [{"kind": k, "token": s, "url": address(LIGHT, k, s)} for s in slugs(company) for k in LIGHT]
 
 
 def set_feed(data, company, kind, token, open_roles=None):
@@ -189,7 +189,8 @@ def main(argv=None):
     sf = sub.add_parser("set-feed")
     sf.add_argument("--file", required=True)
     sf.add_argument("--company", required=True)
-    sf.add_argument("--kind", required=True, choices=("greenhouse", "lever", "ashby", "none"))
+    sf.add_argument("--kind", required=True, choices=("greenhouse", "lever", "ashby", "workable", "recruitee", "personio",
+                                                         "teamtailor", "none"))
     sf.add_argument("--token", default="")
     sf.add_argument("--open-roles", type=int)
     r = sub.add_parser("rank")

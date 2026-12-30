@@ -159,6 +159,8 @@ python3 skills/job-cv/depth.py questions --evidence EVIDENCE.md --role "Acme" --
 python3 skills/job-network/booking.py slots --events busy.json --start 2026-11-09
 python3 skills/job-weekly/funnel.py --file jobsearch/pipeline.json targets --plan MASTER_PLAN.md
 python3 skills/job-scout/hidden.py queries --industry fintech --place Dublin --country IE
+python3 skills/job-scout/industry_boards.py pick --industry payments --industry sales --country IE
+python3 skills/job-scout/industry_boards.py review --file jobsearch/pipeline.json
 python3 skills/job-scout/hidden.py rank --file jobsearch/pipeline.json --industry fintech --place Dublin
 python3 skills/job-network/chat_prep.py check prep.md
 python3 skills/job-linkedin/post_check.py post.txt --format document

@@ -59,10 +59,16 @@ More on step 2 of job-scout's checklist. Which sites may be read, and how: `acce
   and scores it. Any reply to Jack is a draft for the person to send.
   Signing up shares their CV with Jack & Jill: the person's choice.
 - **More places to look** (checked by hand, one page at a time where their
-  robots.txt allows): Workable's public search (jobs.workable.com), Y
-  Combinator's Work at a Startup, a16z's portfolio job board, and curated
+  robots.txt allows): Workable's public search (jobs.workable.com) and curated
   start-up lists the person already uses. Each job is confirmed on the
   employer's own page.
+- **Boards for the person's industry** (`industry_boards.py`, list in
+  `industry_boards.json`): `pick` gives up to five for their industries and
+  country, `add` records the ones they want, and the weekly check's `review`
+  suggests dropping any that bring nothing in four weeks. Investor boards
+  (Y Combinator, a16z, Sequoia, Index, Accel) are for finding companies: run
+  `feeds.py detect` on a job link the person found there, watch that company,
+  and read its own feed from then on.
 - **Languages as a strength**: each language in PROFILE.md at B1 or above gets
   its own search ("Korean speaking" with the role family). It finds jobs with
   few applicants, not only jobs that rule people out.
