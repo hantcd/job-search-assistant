@@ -70,9 +70,9 @@ a reason to look somewhere, never a verdict.
    the routes too: work, apprenticeship, further education, college
    (`routes.md`). For someone in work, "stay" and "move inside the company"
    are on the list as fields, judged the same way. Run `explore.py check` and
-   fix every FAIL before they see it. Look figures up; never quote pay or
-   demand from memory, and write "not found" with where you looked when that's
-   the truth.
+   fix every FAIL before they see it. Look figures up from the sources in
+   `figures.md`, for someone starting out in their place; never from memory,
+   and write "not found" with where you looked when that's the truth.
 5. **React and choose 2-3 to try.** Ask what they'd be curious to spend a day
    doing and what made them wince; both are useful. Dropping a field is
    progress. Then test each one cheaply, in this order:

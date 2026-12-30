@@ -26,7 +26,7 @@ named it). decision: open, testing, main, backup, parked or dropped.
 
 check: FAIL a shortlist without a safe, a stretch and a surprise option; a reason that isn't in the person's own
   words or evidence; a pay or demand claim with no link or date, or older than 3 years; a promise ("perfect for
-  you"). WARN on 1-2 year old figures, fewer than 5 or more than 8 fields, no downside, a clash with a dealbreaker.
+  you"). WARN on pay that doesn't say whose it is, figures over 18 months old, fewer than 5 or more than 8 fields, no downside, a clash with a dealbreaker.
 next: what's still untested for each field being tested, and what the tests so far suggest: keep, park or keep
   testing. It never picks the career: the person does.
 page: a short summary for a careers adviser or for family. Anything in "private", and any email address, phone
@@ -48,6 +48,8 @@ ADS = 5
 PROMISE = re.compile(r"\b(perfect (?:for you|fit|match|career)|guarantee\w*|born to|dream job|"
                      r"you(?:'ll| will) (?:definitely|certainly|love|succeed)|can't go wrong|recession[- ]proof|"
                      r"always (?:be )?in demand|your true calling)\b", re.I)
+STAGE = re.compile(r"\b(start\w*|entry|junior|graduate|trainee|apprentice|assistant|average|median|typical\w*|scale|point \d|"
+                   r"first year|years?|experience\w*|hour\w*|not found|minimum wage|varies)\b", re.I)
 CONTACT = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+|(?<![\w,.])(?:\+|\(?0)\d[\d ()-]{6,}\d(?!\w)|"
                      r"\b(?:born|date of birth|dob)\b[^.\n]*", re.I)
 STOP = set("a an and are as at be been but by did do doing for from had has have i in is it like likes me my of on or "
@@ -152,6 +154,8 @@ def check(data, evidence, today):
                 continue
             if not re.match(r"^https?://[^\s/]+\.[^\s/]+", str(c.get("source") or "")):
                 out.append(("FAIL", "%s: %s has no link to its source" % (who, key)))
+            if key == "pay" and not STAGE.search(plain(c["says"])):
+                out.append(("WARN", "%s: say who the pay is for (to start, with 3 years, an average)" % who))
             d = month(c.get("date"))
             if not d:
                 out.append(("FAIL", "%s: %s has no date (YYYY or YYYY-MM)" % (who, key)))
@@ -161,8 +165,8 @@ def check(data, evidence, today):
                 out.append(("FAIL", "%s: %s is dated in the future (%s)" % (who, key, c.get("date"))))
             elif age > 3 * 366:
                 out.append(("FAIL", "%s: %s is over 3 years old (%s): find a newer figure" % (who, key, c.get("date"))))
-            elif age > 366:
-                out.append(("WARN", "%s: %s is over a year old (%s): say so" % (who, key, c.get("date"))))
+            elif age > 548:  # a yearly guide stays current until the next one is out
+                out.append(("WARN", "%s: %s is over 18 months old (%s): say so" % (who, key, c.get("date"))))
         for c in f.get("conflicts") or []:
             out.append(("WARN", "%s clashes with a dealbreaker: %s. Say so before anything else about it"
                         % (who, plain(c))))

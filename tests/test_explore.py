@@ -40,6 +40,14 @@ class Explore(unittest.TestCase):
     def test_a_good_shortlist_passes(self):
         self.assertEqual(self.fails(self.data), [])
 
+    def test_a_graduate_with_real_irish_figures(self):
+        """Figures and links looked up on 30 December 2026, including two that weren't found."""
+        res = self.x.check(json.loads(read("tomas.json")), read("tomas_evidence.md"), TODAY)
+        self.assertEqual([m for s, m in res if s != "PASS"], [])
+        page = self.x.page(json.loads(read("tomas.json")), "family")
+        self.assertNotIn("owes", page)
+        self.assertIn("Not found in the summary", page)
+
     def test_no_cv_or_evidence_file_is_fine_when_reasons_quote_what_they_said(self):
         d = copy.deepcopy(self.data)
         d["fields"][1]["why"] = [{"says": "You plan", "evidence": "planning the club's blitz day"}]
@@ -69,7 +77,13 @@ class Explore(unittest.TestCase):
             self.assertTrue(self.fails(self.changed(demand=bad)), bad)
         self.assertEqual(self.fails(self.changed(pay=ok)), [])
         self.assertEqual(self.fails(self.changed(pay=dict(ok, date="2026"))), [])
-        self.assertTrue(any("over a year old" in m for m in self.warns(self.changed(pay=dict(ok, date="2025-03")))))
+        self.assertTrue(any("over 18 months old" in m for m in self.warns(self.changed(pay=dict(ok, date="2025-03")))))
+
+    def test_pay_says_whose_it_is(self):
+        pay = {"says": "EUR 33-38k", "source": "https://example.org", "date": "2026-10"}
+        self.assertTrue(any("who the pay is for" in m for m in self.warns(self.changed(pay=pay))))
+        pay["says"] = "EUR 33-38k with a year's experience"
+        self.assertFalse(any("who the pay is for" in m for m in self.warns(self.changed(pay=pay))))
 
     def test_promises_fail(self):
         for text in ("This is perfect for you", "A guaranteed job", "You'll love it", "It's recession-proof"):
@@ -215,7 +229,7 @@ class References(unittest.TestCase):
             folder = os.path.join(ROOT, "skills", skill)
             with open(os.path.join(folder, "SKILL.md"), encoding="utf-8") as fh:
                 text = fh.read()
-            for name in ("formats.md", "first-interview.md", "adjustments.md", "first-job.md", "conversation.md",
+            for name in ("figures.md", "formats.md", "first-interview.md", "adjustments.md", "first-job.md", "conversation.md",
                          "routes.md"):
                 if "`%s`" % name in text:
                     self.assertTrue(os.path.exists(os.path.join(folder, name)), "%s: %s" % (skill, name))

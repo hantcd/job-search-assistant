@@ -1,0 +1,145 @@
+{
+ "person": {
+  "stage": "graduate, history degree",
+  "energised_by": [
+   "Explaining the museum's odd objects to school groups",
+   "sorting out who was on which shift at the students' union bar"
+  ],
+  "drained_by": [
+   "writing the same report every week alone"
+  ],
+  "dealbreakers": [
+   "has to stay in Limerick"
+  ],
+  "private": [
+   "owes his parents money"
+  ]
+ },
+ "fields": [
+  {
+   "name": "HR administration",
+   "kind": "safe",
+   "why": [
+    {
+     "says": "You sort people out and keep it fair",
+     "evidence": "sorting out who was on which shift at the students' union bar"
+    }
+   ],
+   "way_in": "HR or office assistant roles, then a part-time certificate",
+   "day": "Starters and leavers, rotas, questions, records",
+   "downside": "Rules and records every day",
+   "conflicts": [],
+   "pay": {
+    "says": "EUR 33-42k with 0-2 years' experience",
+    "source": "https://linkpersonnel.ie/wp-content/uploads/2026/02/2026-Link-Salary-Surveys.pdf",
+    "date": "2026-01"
+   },
+   "demand": {
+    "says": "Not found in the summary: the full Bulletin has a page for each job",
+    "source": "https://a.storyblok.com/f/70398/x/14f80a4cdf/national-skills-bulletin-2026-infographic.pdf",
+    "date": "2026-10"
+   },
+   "decision": "open"
+  },
+  {
+   "name": "Customer service, then customer success",
+   "kind": "safe",
+   "why": [
+    {
+     "says": "You explain things to strangers",
+     "evidence": "Explaining the museum's odd objects to school groups"
+    }
+   ],
+   "way_in": "Apply now, training on the job",
+   "day": "Calls, emails, fixing problems",
+   "downside": "Upset people, and targets",
+   "conflicts": [],
+   "pay": {
+    "says": "EUR 31-37k with 0-2 years' experience",
+    "source": "https://linkpersonnel.ie/wp-content/uploads/2026/02/2026-Link-Salary-Surveys.pdf",
+    "date": "2026-01"
+   },
+   "demand": {
+    "says": "Not found in the summary: the full Bulletin has a page for each job",
+    "source": "https://a.storyblok.com/f/70398/x/14f80a4cdf/national-skills-bulletin-2026-infographic.pdf",
+    "date": "2026-10"
+   },
+   "decision": "open"
+  },
+  {
+   "name": "Marketing",
+   "kind": "stretch",
+   "why": [
+    {
+     "says": "You made a dull topic popular",
+     "evidence": "Wrote the society's Instagram stories, which 900 people followed"
+    }
+   ],
+   "way_in": "Marketing assistant, with a small campaign to show",
+   "day": "Posts, emails, numbers, meetings",
+   "downside": "Crowded for beginners",
+   "conflicts": [],
+   "pay": {
+    "says": "EUR 33-38k with a year's experience in one guide, EUR 40-50k with 0-2 years in another",
+    "source": "https://www.excelrecruitment.com/wp-content/uploads/2025/11/2026-Sales-Marketing-Salary-Guide.pdf",
+    "date": "2025-11"
+   },
+   "demand": {
+    "says": "Not found in the summary: the full Bulletin has a page for each job",
+    "source": "https://a.storyblok.com/f/70398/x/14f80a4cdf/national-skills-bulletin-2026-infographic.pdf",
+    "date": "2026-10"
+   },
+   "decision": "open"
+  },
+  {
+   "name": "Secondary teaching",
+   "kind": "stretch",
+   "why": [
+    {
+     "says": "Groups of teenagers don't scare you",
+     "evidence": "Explaining the museum's odd objects to school groups"
+    }
+   ],
+   "way_in": "Two-year professional master's",
+   "day": "Classes, marking, parents",
+   "downside": "Two more years of study",
+   "conflicts": [],
+   "pay": {
+    "says": "On the public teachers' pay scale: look up the current point 1",
+    "source": "https://www.gov.ie/en/department-of-education/",
+    "date": "2026"
+   },
+   "demand": {
+    "says": "Shortage of secondary teachers in some subjects",
+    "source": "https://a.storyblok.com/f/70398/x/14f80a4cdf/national-skills-bulletin-2026-infographic.pdf",
+    "date": "2026-10"
+   },
+   "decision": "open"
+  },
+  {
+   "name": "Special needs assistant",
+   "kind": "surprise",
+   "why": [
+    {
+     "says": "You were patient with one child for a whole tour",
+     "evidence": "Stayed with a boy who was overwhelmed by the noise until he could rejoin his class"
+    }
+   ],
+   "way_in": "Level 5 course or experience, then school vacancies",
+   "day": "One or two pupils all day",
+   "downside": "Hours follow the school year",
+   "conflicts": [],
+   "pay": {
+    "says": "On a public pay scale: look up the current point 1",
+    "source": "https://www.gov.ie/en/department-of-education/",
+    "date": "2026"
+   },
+   "demand": {
+    "says": "More posts funded, and strong growth in education jobs",
+    "source": "https://a.storyblok.com/f/70398/x/14f80a4cdf/national-skills-bulletin-2026-infographic.pdf",
+    "date": "2026-10"
+   },
+   "decision": "open"
+  }
+ ]
+}
