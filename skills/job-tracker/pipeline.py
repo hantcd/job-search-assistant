@@ -306,6 +306,15 @@ def validate(data):
 
 # ---------------------------------------------------------------- jobs
 
+def variants(a, b):
+    """True for two real roles that differ only in brackets, 'AE (Spend)' and 'AE (Billing)', each with its own posting."""
+    inside = [norm(" ".join(re.findall(r"\((.*?)\)", str(j.get("title") or "")))) for j in (a, b)]
+    if not all(inside) or inside[0] == inside[1]:
+        return False
+    la, lb = ({k for k in job_links(j) if names_one_job(k)} for j in (a, b))
+    return bool(la and lb and not la & lb)
+
+
 def find_duplicate(data, company, title, url=None, ref=None):
     for j in data["jobs"]:
         if ref and j.get("ref") and str(j["ref"]).strip().lower() == str(ref).strip().lower() \
@@ -314,7 +323,8 @@ def find_duplicate(data, company, title, url=None, ref=None):
         if url and (j.get("url") == url or url in (j.get("other_links") or [])):
             return j
         if norm(j.get("company")) == norm(company) and norm(j.get("title")) == norm(title) \
-                and j.get("status") not in ("closed", "rejected", "withdrawn", "ignored"):
+                and j.get("status") not in ("closed", "rejected", "withdrawn", "ignored") \
+                and not variants(j, {"title": title, "url": url}):
             return j
     return None
 
@@ -643,6 +653,10 @@ def can_apply(data, job_id, today, cap=LIFETIME_CAP, exclusions=None):
         same_ref = same_co and job.get("ref") and str(j.get("ref") or "").strip().lower() == str(job["ref"]).strip().lower()
         shared = links & job_links(j)
         same_link = any(names_one_job(k) for k in shared)
+        if same_title and not (same_ref or same_link) and variants(job, j):
+            ask.append("very close to %s (%s), already applied to: check they're two different roles"
+                       % (j.get("title"), j.get("id")))
+            continue
         if not (same_title or same_ref or same_link):
             if shared:
                 ask.append("shares a link with %s (%s), already applied to: check it isn't the same job"
