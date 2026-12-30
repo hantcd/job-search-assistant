@@ -90,6 +90,16 @@ class Uploads(unittest.TestCase):
         self.assertEqual([r[1] for r in report if r[0] == "BY HAND"], labels[4:])
 
 
+class Facts(unittest.TestCase):
+    def test_one_topic_however_it_is_typed(self):
+        f, facts = load("job-cv", "facts"), []
+        f.add(facts, "merchants signed", "Signed 180 merchants", "export", "2026-12-30")
+        f.add(facts, "Merchants  Signed", "Signed 190 merchants", "memory", "2026-12-30")
+        f.add(facts, "\u5546\u4eba", "5 shops", "memory", "2026-12-30")
+        self.assertEqual([x["topic"] for x in facts], ["merchants signed", "merchants signed", "\u5546\u4eba"])
+        self.assertEqual(len(f.problems(facts)), 1)
+
+
 class Others(unittest.TestCase):
     def test_two_long_tasks_stay_two(self):
         t, p = load("job-tracker", "tasks"), load("job-tracker", "pipeline")

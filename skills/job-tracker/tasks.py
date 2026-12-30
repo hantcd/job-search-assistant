@@ -80,6 +80,9 @@ def for_today(data, today, budget=10):
             used += m
         else:
             later.append(t)
+    if later and not show:  # nothing fits the minutes: show the most useful one, or it would wait forever
+        show, later = later[:1], later[1:]
+        used = show[0]["minutes"]
     return show, later, used
 
 

@@ -38,6 +38,13 @@ class Tasks(unittest.TestCase):
         self.t.add(d, TODAY, "interview", "Acme prep", 45)
         self.assertEqual([x["kind"] for x in self.t.for_today(d, TODAY, 10)[0]], ["interview"])  # shown though it's long
 
+    def test_a_task_longer_than_the_limit_still_comes_up(self):
+        d = self.data()
+        self.t.add(d, TODAY, "proof", "Demo")
+        self.t.add(d, TODAY, "other", "Long tidy", 30)
+        show, later, used = self.t.for_today(d, TODAY, 5)
+        self.assertEqual(([x["item"] for x in show], len(later), used), (["Demo"], 1, 10))
+
     def test_what_is_due_or_holds_up_more_jobs_comes_first(self):
         a, b = ({"kind": "answer", "expires": on(5), "jobs": ["x"]}, {"kind": "answer", "expires": on(5), "jobs": ["x", "y"]})
         self.assertGreater(self.t.value(b, TODAY), self.t.value(a, TODAY))
