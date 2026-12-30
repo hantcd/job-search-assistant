@@ -410,7 +410,7 @@ def rejected_on(data, job):
     return last_activity(data, job)
 
 
-def contact_check(data, contact_id, today, job_id=None):
+def contact_check(data, contact_id, today, job_id=None, own=()):
     """Run before drafting or sending anything to one person.
 
     Returns (verdict, reasons): STOP (never contact), CHECK (tell the person each
@@ -424,6 +424,9 @@ def contact_check(data, contact_id, today, job_id=None):
     stop, check = [], []
     if c.get("do_not_contact"):
         stop.append("%s asked not to be contacted: never again, on any channel" % name)
+    if works_at(company, own):
+        check.append("%s works where the person works now, or in the same group: a message about jobs could tell their "
+                     "employer they're looking. Only if they trust this person with that" % name)
     if not c.get("employer_checked"):
         check.append("UNVERIFIED: search results go out of date. Open %s's profile and check they still work at %s"
                      % (name, company or "this company"))
@@ -623,7 +626,21 @@ def read_exclusions(path):
     prose = "\n".join(x.group(1) for x in re.finditer(r"^#+[^\n]*\bexclu\w*[^\n]*\n(.*?)(?=^#|\Z)", text,
                                                       re.S | re.M | re.I))
     return {"companies": rules.get("exclude_companies") or [], "industries": rules.get("exclude_industries") or [],
+            "own": own_employer(prefs),
             "prose": prose, "set_up": "exclude_companies" in rules or "exclude_industries" in rules}
+
+
+def own_employer(prefs):
+    """The person's current employer and its group, from current_job {employer, group: [...]}. Nothing goes there."""
+    cur = prefs.get("current_job") if isinstance(prefs.get("current_job"), dict) else {}
+    group = cur.get("group") or []
+    return [str(c) for c in [cur.get("employer")] + (group if isinstance(group, list) else [group]) if norm(c)]
+
+
+def works_at(company, own):
+    """The company is the person's own employer or in its group ('Acme Ireland' and 'Acme' match 'Acme Ltd')."""
+    co = norm(company)
+    return bool(co) and any((co + " ").startswith(norm(c) + " ") or (norm(c) + " ").startswith(co + " ") for c in own)
 
 
 def excluded(data, job, rules):
@@ -634,6 +651,12 @@ def excluded(data, job, rules):
     row = next((c for c in data.get("companies") or [] if norm(c.get("company") or c.get("name")) == co), {})
     if row.get("excluded"):
         block.append("%s is marked excluded in the companies table" % job.get("company"))
+    if works_at(job.get("company"), rules.get("own", [])):
+        block.append("%s is where the person works now, or part of the same group: an application there isn't private"
+                     % job.get("company"))
+    if rules.get("own") and job.get("route") == "agency":
+        ask.append("an agency holds this one: ask which company it is, and that the CV goes nowhere without the "
+                   "person's yes, so it can't land at their own employer")
     for c in rules.get("companies", []):
         if norm(c) and (co + " ").startswith(norm(c) + " "):
             block.append("%s is on the excluded companies list" % job.get("company"))
@@ -836,6 +859,7 @@ def main(argv=None):
     cc = sub.add_parser("contact-check")
     cc.add_argument("contact_id")
     cc.add_argument("--job")
+    cc.add_argument("--prefs", default="PREFERENCES_AND_SCORING.md", help="for the person's current employer")
     cc.add_argument("--today")
     e = sub.add_parser("export")
     e.add_argument("--what", default="jobs", choices=TABLES + OTHER_TABLES)
@@ -939,7 +963,8 @@ def main(argv=None):
             print("%s %s the apply list" % (a.job_id, "added to" if a.action == "add" else "removed from"))
             return 0
         if a.cmd == "contact-check":
-            verdict, reasons = contact_check(data, a.contact_id, today_from(a.today), a.job)
+            own = read_exclusions(a.prefs)["own"] if os.path.exists(a.prefs) else ()
+            verdict, reasons = contact_check(data, a.contact_id, today_from(a.today), a.job, own)
             print(verdict)
             for r in reasons:
                 print("  - " + r)

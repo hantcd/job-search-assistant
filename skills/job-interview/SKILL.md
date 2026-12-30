@@ -50,6 +50,16 @@ process; an executive the bigger picture. A guess from a title is labelled as
 one, and research on panellists is public and professional only
 (job-connector's rules).
 
+## Which kind of interview is it?
+
+- **Tests, recorded video, assessment centres**: `formats.md`, with a practice
+  plan for each. Practice only: the real one is the person's alone.
+- **Their first interview ever**, or the first in years: `first-interview.md`
+  before anything below. No scores.
+- **Something about the process might need changing for them** (time, format,
+  access): `adjustments.md`. Mention once that it's possible; whether to ask is
+  their choice, and nothing is disclosed without their words.
+
 ## The brief
 
 1. **Stages and what each tests**, labelled as in the company notes, with
@@ -163,8 +173,9 @@ mock-interview (Yunyue Li).
 
 - **A debrief within a day** (5 minutes; a voice note is fine): who
   interviewed, the questions asked and how each went (good, ok, stuck), where
-  it went wrong, what went well, anything promised, next steps and a gut score
-  1-5. Check it with `debrief.py check`, save it on the job's interviews list,
+  it went wrong, what went well, anything promised, next steps, a gut score
+  1-5, and whether they'd still want the job (`wants_job`: several 'no's in one
+  field and job-weekly suggests looking at the field again). Check it with `debrief.py check`, save it on the job's interviews list,
   and add its questions to the question bank (`debrief.py bank`): questions
   asked twice or more, and the ones that got stuck, are practised first.
   The next round's brief, the next mock and job-weekly all start from it.

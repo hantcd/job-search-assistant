@@ -78,6 +78,8 @@ def overlaps(text, refs, threshold=0.7):
 
 def check(text, company, role="", team="", sources=(), others=(), kind="letter", cv="", ad="", gap=""):
     res = []
+    quotes = {0x2018: "'", 0x2019: "'"}  # Dunne's and Dunne\u2019s are the same company
+    text, company, others = text.translate(quotes), company.translate(quotes), [o.translate(quotes) for o in others]
 
     def add(name, status, detail):
         res.append((name, status, detail))

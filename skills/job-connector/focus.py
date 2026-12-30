@@ -6,7 +6,9 @@
     python3 focus.py sent --file jobsearch/pipeline.json --contact CONTACT_ID [--job JOB_ID]   # one tap after Send
 
 top    ranks this week's applications (and top jobs not sent yet) by level, people known there and Fit, and stops
-       at five, counting those already messaged this week. No message is drafted for the rest.
+       at five, counting those already messaged this week. No message is drafted for the rest. A hiring post from
+       today or yesterday comes first, before applying (its poster is the message), and a newly funded company's
+       job counts too: both routes share the same five.
 brief  gives the facts, one item of proof and the limits, with no draft: the "you write it" mode. Check the
        person's own text afterwards with outreach.py check and the truth check.
 sent   records a message the person sent, today, so the follow-up clock starts. Draft counts and sent counts
@@ -26,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "job-tracker"))
 import pipeline  # noqa: E402
-from network import same_company  # noqa: E402
+from network import fresh_post, same_company  # noqa: E402
 
 PER_WEEK = 5
 
@@ -42,24 +44,42 @@ def messaged(data, job_id, since=None):
     return False
 
 
+def direct(job, today):
+    """The direct route this job takes before anyone has applied, or None (job-connector's direct-routes.md)."""
+    source = str(job.get("source") or "").strip().lower()
+    if source == "fresh-post" and fresh_post(job, today):
+        return "DIRECT TO POSTER"
+    return "FOUNDER NOTE" if source == "funding" else None
+
+
+def founder_notes(data, since):
+    """Notes sent this week to a founder with no job behind them (outreach rows with route 'founder_note')."""
+    return sum(1 for o in data.get("outreach") or [] if o.get("route") == "founder_note" and not o.get("job_id") and any(
+        m.get("direction") == "out" and (pipeline.day_or_none(str(m.get("date"))[:10]) or datetime.date.min) >= since
+        for m in o.get("messages") or []))
+
+
 def top(data, today, n=PER_WEEK):
     monday = today - datetime.timedelta(days=today.weekday())
     sent = pipeline.submitted_dates(data)
-    done = sum(messaged(data, j.get("id"), monday) for j in data["jobs"])
+    done = sum(messaged(data, j.get("id"), monday) for j in data["jobs"]) + founder_notes(data, monday)
     rows = []
     for j in data["jobs"]:
         d = pipeline.day_or_none(j.get("applied")) or sent.get(j.get("id"))
         recent = d and (today - d).days <= 10
-        if j.get("status") not in ("new", "open", "applied") or not (recent or j.get("apply_queue")) \
+        if j.get("status") not in ("new", "open", "applied") or not (recent or j.get("apply_queue")
+                                                                       or direct(j, today)) \
                 or messaged(data, j.get("id")):
             continue
         known = [c for c in (data.get("network") or []) + (data.get("contacts") or [])
                  if same_company(j.get("company"), c.get("company")) and not c.get("do_not_contact")]
         rows.append((bool(known), j["fit"] if isinstance(j.get("fit"), (int, float)) else 0, bool(j.get("proof")), j, known))
-    rows.sort(key=lambda r: (-(r[1] + 15 * r[0] + 10 * r[2]), str(r[3].get("id"))))
+    rows.sort(key=lambda r: (direct(r[3], today) != "DIRECT TO POSTER", -(r[1] + 15 * r[0] + 10 * r[2]),
+                             str(r[3].get("id"))))
     left = max(0, n - done)
     return {"already_this_week": done, "pick": [
         {"job_id": j.get("id"), "company": j.get("company"), "title": j.get("title"), "fit": j.get("fit"),
+         "direct": direct(j, today),
          "people": list(dict.fromkeys(c.get("name") for c in known))[:3], "proof": j.get("proof")
          or next((p.get("name") for p in data.get("proof") or []), None)}
         for _, _, _, j, known in rows[:left]],

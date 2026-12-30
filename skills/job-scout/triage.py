@@ -45,14 +45,24 @@ def norm(s):
     return " ".join(re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s)).split())
 
 
+def firm(s):
+    """A company name without its legal ending, so 'Acme Ltd' and 'Acme' match."""
+    return re.sub(r"\s+(?:ltd|limited|plc|inc|llc|gmbh|dac|uc|clg|sa|ag|bv)$", "", norm(s))
+
+
 def rules_from(prefs_path):
     if not prefs_path or not os.path.exists(prefs_path):
         return {}
     text = open(prefs_path, encoding="utf-8").read()
-    if prefs_path.endswith(".json"):
-        return json.loads(text).get("triage", {})
     m = re.search(r"```json\s*(\{.*?\})\s*```", text, re.S)
-    return json.loads(m.group(1)).get("triage", {}) if m else {}
+    prefs = json.loads(text) if prefs_path.endswith(".json") else json.loads(m.group(1)) if m else {}
+    rules = dict(prefs.get("triage") or {})
+    cur = prefs.get("current_job") if isinstance(prefs.get("current_job"), dict) else {}
+    group = cur.get("group") or []
+    own = [c for c in [cur.get("employer")] + (group if isinstance(group, list) else [group]) if c]
+    if own:  # never show someone in work a job at their own employer or its group
+        rules["exclude_companies"] = list(rules.get("exclude_companies") or []) + own
+    return rules
 
 
 def triage(rows, rules, seen=(), today=None):
@@ -60,7 +70,7 @@ def triage(rows, rules, seen=(), today=None):
     titles = [norm(t) for t in rules.get("titles", [])]
     excl = [norm(t) for t in rules.get("exclude_titles", [])]
     places = [norm(p) for p in rules.get("locations", [])]
-    companies = [norm(c) for c in rules.get("exclude_companies", []) if norm(c)]
+    companies = [firm(c) for c in rules.get("exclude_companies", []) if firm(c)]
     industries = [norm(i).replace("defense", "defence") for i in rules.get("exclude_industries", []) if norm(i)]
     days = rules.get("days")
     keep, dropped, batch = [], {}, set()
@@ -77,7 +87,7 @@ def triage(rows, rules, seen=(), today=None):
             drop("already on the job list")
         elif key in batch or dup_key in batch:
             drop("duplicate in this batch")
-        elif any((norm(r.get("company")) + " ").startswith(c + " ") for c in companies):
+        elif any((firm(r.get("company")) + " ").startswith(c + " ") for c in companies):
             drop("excluded company")
         elif any(" %s " % i in " %s " % norm(" ".join(str(r.get(k) or "") for k in ("industry", "company", "title")))
                  .replace("defense", "defence") for i in industries):
@@ -118,8 +128,8 @@ def main(argv=None):
     rows = json.load(open(a.rows, encoding="utf-8"))
     seen = seen_keys(json.load(open(a.pipeline, encoding="utf-8"), object_hook=filled)) if a.pipeline else set()
     rules = rules_from(a.prefs)
-    if not rules:
-        print("WARN  no triage block in %s: nothing was filtered by title, place, age or company. Add one "
+    if not set(rules) - {"exclude_companies"}:
+        print("WARN  no triage block in %s: nothing was filtered by title, place or age. Add one "
               "(score.py example-prefs shows it)." % (a.prefs or "the preferences (pass --prefs)"), file=sys.stderr)
     out = triage(rows, rules, seen, today)
     if a.json:

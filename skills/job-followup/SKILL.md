@@ -25,7 +25,10 @@ The person's whole daily job, on the days and at the time they chose
 'Top jobs a day: 2-3', or 'Applications a day: 5-10'). It opens with the streak line (`streak.py`), then
 `today.py`: people waiting first (times to offer, replies, thank-yous, chat
 asks), then the jobs, best first, up to the day's maximum (10-20 jobs fit in 5
-minutes; the weekly check keeps 5-10 good ones coming):
+minutes; the weekly check keeps 5-10 good ones coming). A hiring post from the
+last day comes first, because its value fades by tomorrow. The days, the time
+and where they approve (chat or phone) are the person's choice: asked once at
+setup, never assumed, and changed whenever they say so ("move Go to 18:00"):
 1. **In the chat**: post each job's preview (answers, files, declarations),
    then one approval card of up to 16 items (AskUserQuestion: 4 questions x 4
    options, multiSelect): each green job's application and its two
@@ -75,7 +78,9 @@ doesn't). One application keeps it, so a busy day still counts; the daily
 number is the goal, not the bar. From Duolingo's published experiments: the
 person starts with 2 streak freezes, earns one per 10 days done and holds at
 most 2, and a missed planned day uses one; with none left, 2 applications on
-the next planned day win the streak back. Milestones at 3, 7, 14, 30, 50 and
+the next planned day win the streak back. 'Streak counts: any useful step' in
+MASTER_PLAN.md also counts a message sent, a chat, an interview or a finished
+story, proof or contact task: offer it to anyone still choosing a field. Milestones at 3, 7, 14, 30, 50 and
 100 days, or the person's own goal; a streak without freezes is perfect.
 - Open every session and the prep run's message with `streak.py`'s line
   ("12-day streak. One application keeps it going today."), the week's bar,

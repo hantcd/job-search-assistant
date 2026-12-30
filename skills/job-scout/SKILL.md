@@ -74,7 +74,8 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
      Sequoia's), which link to each company's own ATS.
    - **Connectors, Job Seek, graduate sites, LinkedIn's public listings (used
      only if MASTER_PLAN.md turns them on), Welcome to the Jungle, Handshake, Jack &
-     Jill, and a search for each language the person speaks**: `sources.md`.
+     Jill, a search for each language the person speaks, fresh hiring posts and newly
+     funded companies**: `sources.md`.
    - **Email job alerts** in Gmail (LinkedIn, Indeed, IrishJobs and the rest in access.md) and keyword
      alerts (F5Bot); the feeds of the `hidden` table's companies (`hidden.py`).
      Read the emails, never the person's accounts.

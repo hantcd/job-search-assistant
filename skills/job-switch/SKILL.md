@@ -29,7 +29,8 @@ python3 "$SKILL_DIR/switch_map.py" story story.txt --source EVIDENCE.md   # the 
 
 ## Steps
 
-1. **The target**: one or two target roles, confirmed with the person. Take
+1. **The target**: one or two target roles, confirmed with the person. If they
+   don't have one yet, use job-explore first. Take
    their requirements from 10+ real ads (the keyword bank), not a generic
    list.
 2. **The map** (`switch_map.py map`): each requirement against the person's

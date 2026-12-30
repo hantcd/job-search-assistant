@@ -1,5 +1,5 @@
 {
-  "description": "Job Search Assistant safeguards: every send waits for the person's one-click yes (never in LinkedIn, Reddit or X), check the job list after every change, run the posting check on everything read. Works with python3, python or py (Windows); if none is found, sending stays blocked.",
+  "description": "Job Search Assistant safeguards: every send waits for the person's one-click yes (never in LinkedIn, Reddit or X), check the job list after every change, run the posting check on everything read, and keep text that speaks as the assistant out of application forms. Works with python3, python or py (Windows); if none is found, sending stays blocked.",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,6 +8,16 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/no_send.py\" 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/hooks/no_send.py\" 2>/dev/null || py -3 \"${CLAUDE_PLUGIN_ROOT}/hooks/no_send.py\" || { echo \"Job Search Assistant: Python was not found, so sending stays blocked. Install Python 3.\" >&2; exit 2; }",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__.*([Cc]hrome|[Bb]rowser|[Pp]laywright).*__(computer|form_input|browser_batch|javascript_tool|browser_type|browser_fill_form|fill|type)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/no_leak.py\" 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/hooks/no_leak.py\" 2>/dev/null || py -3 \"${CLAUDE_PLUGIN_ROOT}/hooks/no_leak.py\"",
             "timeout": 10
           }
         ]

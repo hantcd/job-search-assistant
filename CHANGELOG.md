@@ -3,6 +3,50 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## Unreleased: help choosing, and a start with no CV
+
+- **New skill, job-explore**: career guidance for anyone unsure. A spoken
+  conversation, 5-8 fields compared, two or three small tests, then one main field
+  and a backup the person chooses. `explore.py` fails a shortlist without a safe, a
+  stretch and a surprise option, a reason that isn't the person's own, a pay or
+  demand figure without a link and a date, and any promise.
+- Setup and the quick start work with no documents. People leaving school get
+  questions about real life, the routes after school compared, a script for local
+  employers and a one-page CV layout for someone with no formal job.
+- Setup says early that Claude is for people aged 18 or over, and where younger
+  people can get free help.
+- A page to take to a careers adviser, or to show family, with private things out.
+- `explore.py revisit`: 30 quiet applications in one field, or several interviews
+  for jobs they didn't want, and the weekly check asks whether it's the right field.
+- job-interview: tests, video interviews and assessment centres (`formats.md`), a
+  first interview ever, and asking for adjustments without disclosing more than the
+  person wants.
+- job-offer: a first job explained before signing, and a one-page first 90 days.
+- For someone in work: their employer and its group (`current_job`) are dropped by
+  the first filter and blocked before submit, an agency ad asks who it's for, and
+  `contact-check` flags a colleague before any message about jobs.
+- job-followup: the streak can count any useful step instead of only applications
+  ('Streak counts: any useful step'). Off unless the person chooses it.
+- job-network: who to ask when you think you know nobody.
+- CV and letter checks no longer fail on a curled apostrophe (O'Brien, Supermac's),
+  and an excluded "Acme Ltd" matches "Acme" in the first filter.
+- The guide now matches Claude's Plugins page, which replaced Customize.
+## Unreleased: the November features
+Built on 13 November and never published; merged here with tests.
+
+- job-connector: two direct routes, set by `network.py route`. DIRECT TO POSTER
+  emails the person who posted a job in the last day; FOUNDER NOTE writes to one
+  person at a newly funded company. Both count inside the week's five messages.
+- job-scout: fresh hiring posts and newly funded companies as sources; a fresh
+  post opens the day's list.
+- job-cover: the direct note, five lines or fewer.
+- A typing guard (`hooks/no_leak.py`): text that speaks as the assistant, and trap
+  words planted in postings, stay out of forms. The November draft also blocked
+  true answers such as "I built this with Claude"; this one doesn't.
+- job-apply `apply-run.md`: working through an approved batch, crash recovery, what
+  stops one form without stopping the rest, and clean tabs at the end.
+- Emailed codes still go to the person. The November draft let Claude enter them.
+
 ## 4.0.0 (2026-12-30)
 Rules that used to be instructions are now checks.
 

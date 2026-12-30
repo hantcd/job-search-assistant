@@ -98,6 +98,11 @@ python3 "$SKILL_DIR/update_check.py" --file jobsearch/pipeline.json done <id>
 3. **The Monday summary line**: conversations and replies, not just
    applications (job-tracker `summary`).
 4. **Usage**: a rough note of the automatic tasks' share of the allowance.
+4a. **Is it the right field?** (`../job-explore/explore.py revisit --file
+   ...`): 30+ applications in one field, all two weeks old, with no
+   interview, or debriefs saying they didn't want the jobs. Check the CV and
+   route first; if they're sound, ask one question and offer job-explore.
+   Never change the field yourself.
 5. **Alert threshold** (`funnel.py thresholds --fit <threshold>`, from
    PREFERENCES_AND_SCORING.md): with 10+ jobs scored and none alert-worthy,
    an optional item: what drags Fit down (the

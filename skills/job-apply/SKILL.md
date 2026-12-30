@@ -179,8 +179,9 @@ session). Claude never presses Submit for these employers.
 
 ## Form filling and apply sessions
 
-Accounts, form traps, browser hygiene and form memory: `form-filling.md` in
-this folder. Read it before opening a form.
+Accounts, form traps and form memory: `form-filling.md` in this folder. Read it
+before opening a form. Several approved at once: `apply-run.md` (tabs, crashes,
+what stops one form and not the rest, the wrap-up).
 
 **Apply on the company's own site**: the official link job-scout found (the
 employer's careers page or its ATS), not LinkedIn Easy Apply or a job board's

@@ -10,7 +10,7 @@ debrief.json, written within a day of the interview (5 minutes; a voice note is 
    "questions": [{"q": "Tell me about a time a dashboard was wrong", "went": "good|ok|stuck",
                   "story": "claims dashboard", "note": "they pushed on how I checked the numbers"}],
    "stuck": "...", "went_well": "...", "promised": ["send the SQL sample"],
-   "next_steps": "they'll be in touch by Friday", "gut": 3}
+   "next_steps": "they'll be in touch by Friday", "gut": 3, "wants_job": "yes|unsure|no"}
 
 check: the parts that feed what comes next are there. The thank-you uses the
 interviewers and what was promised; the next round's brief and the next mock
@@ -57,6 +57,9 @@ def check(d):
     g = d.get("gut")
     if g is not None and not (isinstance(g, int) and 1 <= g <= 5):
         out.append(("FAIL", "gut", "a number from 1 to 5"))
+    w = d.get("wants_job")
+    if w is not None and str(w).lower() not in ("yes", "unsure", "no"):
+        out.append(("FAIL", "wants_job", "yes, unsure or no: having met them, would you take it?"))
     if not any(r[0] == "FAIL" for r in out):
         stuck = [q["q"] for q in qs if q.get("went") == "stuck"]
         out.append(("PASS", "debrief", "%d questions; practise next: %s" % (len(qs), "; ".join(stuck) or "nothing stuck")))

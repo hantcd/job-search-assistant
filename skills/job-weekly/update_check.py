@@ -44,10 +44,10 @@ REPO = "hantcd/job-search-assistant"
 MANIFEST_URL = "https://raw.githubusercontent.com/%s/main/updates.json" % REPO
 ROUTES = ("github-auto", "upload", "skills", "claude-code")
 INSTALL_HOW = {
-    "upload": "Download job-search-assistant-all.zip from github.com/%s, then Customize > Plugins > + Add > "
+    "upload": "Download job-search-assistant-all.zip from github.com/%s, then Plugins > Add > "
               "Upload plugin and pick it (about 2 minutes)." % REPO,
     "skills": "Download the changed skill zips from the dist folder on github.com/%s and upload each under "
-              "Customize > Skills > + Add > Upload skill (about 5 minutes)." % REPO,
+              "Plugins > Add > Upload plugin, one zip at a time (about 5 minutes)." % REPO,
     "claude-code": "Run: claude plugin marketplace update job-search-assistant (about 1 minute).",
     "": "Install it the way you installed the pack (about 2 minutes); see the guide's 'Updating' section.",
 }
@@ -155,7 +155,7 @@ MIGRATIONS = [
     {"id": "1.8.0-job-seek", "version": "1.8.0",
      "title": "Jobs from thousands more company career pages",
      "helps": "job-scout also searches Job Seek's free index of employers' own career pages (strong in Europe)",
-     "needs": "1 minute: Customize > Connectors > + > add a custom connector with the address https://jseek.co/mcp",
+     "needs": "1 minute: Plugins > Add > Add custom connector, with the address https://jseek.co/mcp",
      "steps": "Once the person has added it, note 'Job Seek connected' in MASTER_PLAN.md's sources, and offer "
               "the one-line change to the watched-companies task ('companies without a feed: also Job Seek'); "
               "change the task only with their yes."},
@@ -226,7 +226,7 @@ MIGRATIONS = [
      "title": "Work emails (and phone numbers, if you want them) for the people on each job",
      "helps": "an email alongside each LinkedIn note: people who got both replied more often than to either alone "
               "(recruiter data, 2025-26); Handshake's recruiter lists as another source of names",
-     "needs": "about 5 minutes: connect RocketReach or Apollo (Customize > Connectors), or Orthogonal for Hunter "
+     "needs": "about 5 minutes: connect RocketReach or Apollo (on the Plugins page), or Orthogonal for Hunter "
               "(pay per search, about $0.01); choose whether to look up work phone numbers (often personal mobiles, "
               "HIGH privacy risk) and whether Claude may read Handshake recruiter lists with you present",
      "when": lambda d: True,
@@ -374,7 +374,7 @@ MIGRATIONS = [
     {"id": "1.8.0-auto-install", "version": "1.8.0",
      "title": "Get future versions automatically",
      "helps": "new versions of the pack arrive by themselves, with no downloads",
-     "needs": "about 3 minutes, once: Customize > Plugins > + Add > Add marketplace > Add from a repository > "
+     "needs": "about 3 minutes, once: Plugins > Add > Add marketplace > Add from a repository > "
               "hantcd/job-search-assistant with 'Sync automatically' on > Sync; then add it from Discover and "
               "remove the uploaded copy",
      "when": lambda d: _route(d) not in ("github-auto", "claude-code"),

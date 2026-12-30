@@ -52,8 +52,9 @@ EXAMPLE_PREFS = {
                "exclude_companies": [], "exclude_industries": []},
     "_exceptions": "optional, a different bar for one type of job: [{\"titles\": [\"sdr\", \"bdr\"], \"alert_fit\": 55, "
                    "\"career_value\": 62}] (career_value replaces the current-job bar)",
-    "_current_job": "optional, for someone in work: {\"career_value\": 64, \"margin\": 5, \"confirmed\": \"2026-12-30\"} (their current job "
-                    "rated on the same Career Value parts); alerts then only include jobs that beat it by the margin",
+    "_current_job": "optional, for someone in work: {\"career_value\": 64, \"margin\": 5, \"confirmed\": \"2026-12-30\", "
+                    "\"employer\": \"Northlight\", \"group\": [\"Northlight Holdings\"]} (their current job "
+                    "rated on the same Career Value parts); alerts then only include jobs that beat it by the margin, and nothing is ever sent to the employer or its group",
 }
 
 

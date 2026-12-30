@@ -179,16 +179,16 @@ referral wait is short, and the default is to apply.
   Specific, never stock enthusiasm ("sincerest enthusiasm", "incredible
   fit"). To anyone else the ask is small: a quick word with the recruiter or
   hiring manager, or 10 minutes on what the team looks for, never "refer me"
-  in a first message. The person can turn the recruiter note off ("just
-  apply").
+  in a first message. The person can turn the recruiter note off.
 - **Three touches per person, then stop** (David DeGenova's "reaching out 2-3
   times isn't weird"): (1) where they posted about the role (`find --posts`),
   a short, specific comment on that post (`outreach.py check --channel
   comment`), saved with about_role: Claude pastes it, the person clicks Post;
   (2) the message or email; (3) one nudge after 5 working days. A
   comment never counts as a follow-up (job-followup).
-- **ALREADY APPLIED**: ask the best-placed person for a word with the
-  recruiter.
+- **DIRECT TO POSTER** (a hiring post under 24 hours old) and **FOUNDER NOTE**
+  (a newly funded company): one short email, then apply: `direct-routes.md`.
+- **ALREADY APPLIED**: ask the best-placed person there for a word.
 
 Check every ask with `outreach.py check --stage ask` and every nudge with
 `--stage nudge`. Building a network without a job in mind (job-network) can

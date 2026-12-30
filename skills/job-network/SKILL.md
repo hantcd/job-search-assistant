@@ -44,6 +44,21 @@ challenge, upcoming projects or goals (which can feed a value validation
 project); a thank-you note. Opt-in: once a month, one person at a top watched
 company with no open roles. Messages follow job-connector's rules.
 
+**"I don't know anyone."** Common for students, school leavers and people new to
+a country, and rarely true. Ask one at a time and save the names they give, with
+how they know them:
+- Who taught, coached or managed you and would remember you kindly?
+- Who in your family, or your friends' families, works anywhere near this?
+- Who was a year or two ahead of you and has started work?
+- Any customer, neighbour or club member who asks how you're getting on?
+Start with whoever is easiest to talk to, not the most important. First message,
+in the person's words and three lines at most: how they know each other, what
+they're trying to find out, and one easy question ("Could I ask you about your
+first year there, for 15 minutes?"). Someone who knows them can also pass a
+question on. Then alumni: the college's alumni office or mentoring scheme, before
+strangers. Never message on their behalf without the usual yes, and never use a
+relative's private number or address.
+
 **Preparing for a chat** (David DeGenova's conversation prep, Post Grad
 Project; ideas only), checked with `chat_prep.py check`:
 
