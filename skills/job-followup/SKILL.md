@@ -1,6 +1,6 @@
 ---
 name: job-followup
-description: "Runs the person's 5-minute daily session ('Go') and their streak: replies, bookings, 10-20 applications with emails and LinkedIn touches, plus follow-ups. Use for 'Go', 'streak', 'what's due'."
+description: "Runs the person's short daily session ('Go') and their streak: replies, bookings, the morning review of prepared applications, and follow-ups. Use for 'Go', 'streak', 'what's due'."
 ---
 
 # job-followup
@@ -22,7 +22,7 @@ python3 "$SKILL_DIR/followup.py" --file jobsearch/pipeline.json can-follow-up si
 
 The person's whole daily job, on the days and at the time they chose
 (MASTER_PLAN.md: 'Session days: Mon, Tue, Wed, Thu, Fri at 08:30',
-'Applications a day: 5-10'). It opens with the streak line (`streak.py`), then
+'Top jobs a day: 2-3', or 'Applications a day: 5-10'). It opens with the streak line (`streak.py`), then
 `today.py`: people waiting first (times to offer, replies, thank-yous, chat
 asks), then the jobs, best first, up to the day's maximum (10-20 jobs fit in 5
 minutes; the weekly check keeps 5-10 good ones coming):
@@ -60,7 +60,15 @@ written live. Nothing that isn't approved goes out.
 - **The first win comes first**: in a person's first session, before any
   setting is perfect, one real application or referral ask goes out.
 
+**With an overnight batch** (MASTER_PLAN.md 'Overnight applications'), the session
+starts with job-apply's morning review: the open questions once each, the points
+to settle, then the final OK. Submitting follows while the person is there.
+Other tasks come from job-tracker's `tasks.py day`, ten minutes' worth.
+
 ## The streak
+
+Sending is the easy part to count, so say the week's conversations and
+interviews beside it, and never suggest a weaker application to save a streak.
 
 A planned day counts when at least one application went in (one email alone
 doesn't). One application keeps it, so a busy day still counts; the daily
@@ -146,9 +154,11 @@ can-follow-up` refuses anything a rule forbids; never draft past a NO.
 - Agency roles: follow up with the agency recruiter, not the employer.
 - After 4 weeks with no news: mark 'stale'.
 - Deadlines: reminders 3 days and 1 day before closing.
-- Instant automated rejections: a polite draft asking for feedback or a human
-  review (EU and UK data protection law gives rights around solely automated
-  decisions).
+- Rejections (`followup.py after-rejection`): with no interview, send nothing.
+  After an interview, thank them within 2 days and ask one narrow question.
+  Never argue. If a rejection came within 2 days and the person clearly met the
+  ad's requirements, they may ask for a human review (EU and UK data protection
+  law covers solely automated decisions): their choice, not a default.
 
 ## Steps
 

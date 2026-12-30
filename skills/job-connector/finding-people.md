@@ -125,3 +125,26 @@ LinkedIn searches the person runs (never from Claude reading LinkedIn).
   stage `invite` and status `drafted`, each with why, and sends one line:
   "16 people ready: say Connection session (about 2 minutes)". The session
   works through that queue; anything left rolls to the next day.
+
+## Two more places to look
+
+- **Pasted lists** (a company's LinkedIn People tab, an alumni page): suggest
+  who to ask and why.
+- **Former employers** that are hiring: a warm note to the person's old
+  manager on what's new since they left.
+
+## Using details the person wasn't given
+
+Before using any address or number the person wasn't given, show its source
+and label (`emails.py privacy`), one line of reasoning and a safer
+alternative, and let the person decide; record the source, the label and the
+decision with the contact. Reply rates (recruiter and sales data, 2025-26):
+LinkedIn messages get about 2-3 times the replies of cold email, and people
+who got both an email and a LinkedIn message replied more often than either
+alone, so an email adds to the LinkedIn note, never replaces it. Claude never
+pings a mail server itself; if an email bounces, switch to LinkedIn or a
+mutual contact rather than trying other guesses. If someone asks how the
+person got their details, say so plainly. If someone asks not to be
+contacted, stop, mark them do-not-contact, and delete their details once no
+longer needed. This is information, not legal advice: the person makes the
+privacy call.

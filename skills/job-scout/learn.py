@@ -148,6 +148,32 @@ def patterns(data, min_apps=20):
     return out
 
 
+def fit_check(data, min_known=20):
+    """Does a higher Fit lead to more interviews? Needs 20 outcomes before it says anything."""
+    with_applied(data)
+    known = [j for j in data.get("jobs", []) if j.get("applied") and isinstance(j.get("fit"), (int, float))
+             and (j.get("status") in INTERVIEWED + ("rejected",) or j.get("interviews") or j.get("ghosted"))]
+    unscored = sum(1 for j in data.get("jobs", []) if j.get("applied") and not isinstance(j.get("fit"), (int, float)))
+    out = {"outcomes": len(known), "sent_without_a_score": unscored}
+    if len(known) < min_known:
+        out["note"] = "too few to tell: %d of %d outcomes. Until then the weights are a guess." % (len(known), min_known)
+        return out
+    rows = {}
+    for j in known:
+        r = rows.setdefault(band(j["fit"]), [0, 0])
+        r[0] += j.get("status") in INTERVIEWED or bool(j.get("interviews"))
+        r[1] += 1
+    out["by_fit"] = {k: "%d of %d" % tuple(v) for k, v in sorted(rows.items(), reverse=True)}
+    hi = [j for j in known if j["fit"] >= 70]
+    lo = [j for j in known if j["fit"] < 70]
+    if min(len(hi), len(lo)) >= 8:
+        rate = lambda js: sum(j.get("status") in INTERVIEWED or bool(j.get("interviews")) for j in js) / len(js)  # noqa: E731
+        if rate(hi) <= rate(lo):
+            out["suggest"] = ("Jobs scored 70+ aren't getting more interviews than the rest. Look at what the score "
+                              "rewards before trusting it to pick.")
+    return out
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Learn from skips and outcomes.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -157,10 +183,14 @@ def main(argv=None):
     s.add_argument("--days", type=int, default=28)
     t = sub.add_parser("patterns")
     t.add_argument("--file", default="jobsearch/pipeline.json")
+    fc = sub.add_parser("fit")
+    fc.add_argument("--file", default="jobsearch/pipeline.json")
     a = p.parse_args(argv)
     with open(a.file, encoding="utf-8") as fh:
         data = json.load(fh, object_hook=filled)
-    if a.cmd == "skips":
+    if a.cmd == "fit":
+        print(json.dumps(fit_check(data), indent=1))
+    elif a.cmd == "skips":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
         print(json.dumps(skips(data, today, a.days), indent=1, ensure_ascii=False))
     else:

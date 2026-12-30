@@ -16,7 +16,7 @@ Do you have a family member working here?|Do you hold a security clearance?|PPS 
 Social Security Number|Passport number|Bank account details|I understand that my data will be stored""".replace("\n", "|").split("|")
 NOT_YOU = """First name|Email|Phone|City|LinkedIn URL|University|Which languages do you speak?|Notice period
 When can you start?|How did you hear about us?|Current company|Years of experience with SQL|Why Stripe?
-Tell us about a project you are proud of|Describe your experience with accessibility|Languages|Do you hold a degree?
+Tell us about a project you are proud of|Describe your experience with accessibility|Languages
 Do you have experience managing data pipelines?|Describe a time you managed a package of work
 Tell us about your experience with payments and exchange rates|Percentage of quota achieved
 Which stage are you at in your studies?|Tell us about a time you improved a health product

@@ -9,6 +9,9 @@ form.json: a list of questions, each a string or {"label": "...", "type": "text|
 Each question gets one of:
   FILL       a fact from PROFILE.md or EVIDENCE.md (name, links, education, availability)
   DRAFT      a written answer Claude drafts from evidence, for the person to approve
+  STORY      something that happened to the person ("your most memorable cold call"). Never drafted from
+             nothing: use the saved story that fits (--bank's story_grid), or ask for it in a five-minute
+             interview, once, and save it
   YOU        only the person answers: the right to work and sponsorship, salary history,
              expected pay (Claude may suggest a market-based range), diversity and
              equality questions, health and adjustments, criminal record, age or date
@@ -20,6 +23,12 @@ Consent questions get a note: a marketing or talent-pool consent (sharing your
 details for advertising, newsletters, future roles) is not a condition of being
 considered, and 'required' means an option must be picked, not that it must be
 Yes. Recording consent for interviews is the person's choice.
+
+Standing answers: the job list's standing_answers table holds what the person settled once: {topic, answer,
+confirmed (date), scope}. A question on that topic becomes STANDING: filled with their words, and still shown
+before sending. Topics: right to work (scope lists the countries it covers), notice, relocation, licence,
+education, pay, marketing consent, privacy notice, recording, diversity, AI use, video. One over 180 days old, or
+about a country outside its scope, goes back to YOU. Legal declarations, health and criminal record never stand.
 
 With --bank, the job list's answers_bank table ({question, answer, reuse: true, date})
 holds answers the person gave once and said to reuse (notice period, a salary-range
@@ -39,6 +48,7 @@ Ideas from please-hire-me's field notes (MIT, Alex Wang).
 """
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -58,7 +68,8 @@ HEALTH = (r"health|medical|criminal|convict|offence|garda vett|background check|
 DECLARATION = (r"i (?:agree|consent|confirm|declare|certify|understand|accept|authori[sz]e)\b|\bconsent\b|opt[- ](?:in|out)|"
                r"terms and conditions|privacy (?:notice|policy)|declaration|signature|by submitting|acknowledg|"
                r"data (?:protection|transfer|processing)|gdpr|export control|sanction|embargo|"
-               r"previously (?:worked|been employed)|worked for .* before|non-?compete|restrictive covenant|"
+               r"previously (?:worked|been employed)|worked for .* before|non-?(?:compete|solicit)|restrictive covenant|"
+               r"agreement with (?:your|a|any) (?:current|former|previous)|"
                r"conflicts? of interest|(?:dismissed|fired|terminated) from|"
                r"(?:relative|family member|relation)s?\b.{0,40}(?:work|employ)")
 IDENTITY = (r"\bpps\b|national insurance|social security|\bssn\b|passport|driving licen[cs]e number|tax (?:number|id)|"
@@ -67,18 +78,28 @@ MARKETING = (r"marketing|newsletter|talent (?:community|pool)|(?:email|contact|n
              r"future (?:job |roles|opportunities|openings|vacancies)")
 PAY = (r"salar|remunerat|compensation|\bpay (?:expect|require|range|rate)|(?:expected|desired|current|minimum|target) pay|"
        r"(?:current|expected|desired) (?:package|base|ote)\b|\bote\b|(?:day|hourly|daily) rate")
+CREDENTIALS = (r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|\bdid you graduate\b|"
+               r"have you graduated|highest (?:level of )?(?:education|qualification)|driving licen[cs]e|driver'?s licen[cs]e")
+AI_USE = (r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|"
+          r"\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b")
+STORY = (r"a time (?:when|you|that)|most memorable|proudest|example of (?:a|when|how you|something you)|"
+         r"(?:frustrated|angry|difficult) (?:customer|client|colleague)|best (?:month|quarter|deal)|"
+         r"biggest (?:win|failure|mistake|achievement)|"
+         r"tell us about (?:a|an|something) (?:\w+ ){0,3}(?:you|achievement|deal|project)")
 PAST_PAY = r"(?:current|previous|past|last|present|history).{0,20}(?:salar|pay\b|compensation|package|base\b|ote\b)|salary history"
 
 RULES = [
     ("SKIP-PASSWORD", r"password|passcode|security question|one-time code|otp\b|verification code"),
-    # A story about work is drafted from evidence even when it mentions health, pay or disability.
-    ("DRAFT", r"^(?:please )?(?:describe|tell us about|give (?:us )?an example of|share an example of) (?:a|an|your|one) "
-              r"(?:time|project|example|experience|situation|occasion|achievement)"),
+    # Something that happened to them is a story, even when it mentions health, pay or disability.
+    ("STORY", STORY),
+    ("DRAFT", r"^(?:please )?(?:describe|tell us about) your (?:\w+ ){0,2}experience"),
+    ("YOU", AI_USE),
     ("YOU", ELIGIBILITY),
     ("YOU", PAY + "|" + PAST_PAY),
     ("YOU", DIVERSITY),
     ("YOU", HEALTH),
     ("YOU", DECLARATION),
+    ("YOU", CREDENTIALS),
     ("YOU", IDENTITY),
     ("YOU", r"referee|reference(?:'s|s')? (?:name|email|phone|contact)"),
     ("YOU", MARKETING),
@@ -154,13 +175,73 @@ def bank_answer(label, bank):
     return best if score >= 0.6 else None
 
 
+STANDING = {
+    "right to work": r"right to work|work permit|authori[sz]ed to work|eligible to work|visa|sponsor",
+    "notice": r"notice period|when (?:can|could) you start|start date|earliest start",
+    "relocation": r"relocat|willing to move",
+    "licence": r"driving licen[cs]e|driver'?s licen[cs]e",
+    "education": r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|did you graduate|have you graduated|highest (?:level of )?(?:education|qualification)",
+    "pay": r"(?:expected|desired) (?:salary|pay|compensation)|(?:salary|compensation|pay) expectation",
+    "marketing consent": r"marketing|newsletter|talent (?:community|pool)|future (?:roles|opportunities|openings|vacancies)",
+    "privacy notice": r"privacy (?:notice|policy)|data (?:protection|processing)|gdpr",
+    "recording": r"record(?:ed|ing)?\b.{0,30}interview|interview.{0,20}record",
+    "diversity": r"gender|\bsex\b|pronoun|ethnic|\brace\b|sexual orientation|disabilit|veteran|religio|traveller",
+    "ai use": r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b",
+    "video": r"(?:record|send|submit|provide|share|upload|link to).{0,30}\b(?:video|loom)\b",
+}
+NEVER_STANDS = re.compile(r"criminal|conviction|offence|garda vett|medical|\bhealth\b|i (?:certify|declare|confirm)|declaration|"
+                          r"signature|date of birth|\bage\b", re.I)
+COUNTRY = re.compile(r"\b(uk|united kingdom|us|usa|united states|eu|european union|ireland|canada|australia|germany|france|"
+                     r"netherlands|spain|switzerland|singapore|india)\b", re.I)
+SAME = {"united kingdom": "uk", "usa": "us", "united states": "us", "european union": "eu"}
+IN_EU = {"ireland", "germany", "france", "netherlands", "spain"}
+
+
+def standing_answer(label, rows, today):
+    """The person's settled answer for this question, or None."""
+    low = (label or "").lower()
+    if NEVER_STANDS.search(low):
+        return None
+    for topic, rx in STANDING.items():
+        if not re.search(rx, low):
+            continue
+        for r in rows or []:
+            if str(r.get("topic", "")).lower() != topic or not str(r.get("answer") or "").strip():
+                continue
+            try:
+                age = (today - datetime.date.fromisoformat(str(r.get("confirmed"))[:10])).days
+            except ValueError:
+                continue
+            if not 0 <= age <= 180:
+                continue
+            if topic == "right to work":
+                scope = {SAME.get(x.strip().lower(), x.strip().lower()) for x in r.get("scope") or []}
+                asked = {SAME.get(x.lower(), x.lower()) for x in COUNTRY.findall(low)}
+                if not asked or not all(c in scope or ("eu" in scope and c in IN_EU) for c in asked):
+                    continue  # no country named, or one it doesn't cover: the person answers
+            return r
+    return None
+
+
+def saved_story(label, stories):
+    """The saved story whose themes or name fit the question best, or None."""
+    words = {w[:6] for w in re.findall(r"[a-z]{4,}", (label or "").lower())}
+    best, score = None, 0
+    for s in stories or []:
+        have = {w[:6] for w in re.findall(r"[a-z]{4,}", " ".join([str(s.get("name", ""))] + list(s.get("themes") or [])).lower())}
+        if len(words & have) > score:
+            best, score = s, len(words & have)
+    return best
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Which form questions Claude may fill and which are yours.")
     p.add_argument("form", help="form.json, or 'lengths' then filled.json")
     p.add_argument("filled", nargs="?")
     p.add_argument("--bank", help="the job list (its answers_bank table)")
     a = p.parse_args(argv)
-    bank = json.load(open(a.bank, encoding="utf-8"), object_hook=filled).get("answers_bank", []) if a.bank else []
+    joblist = json.load(open(a.bank, encoding="utf-8"), object_hook=filled) if a.bank else {}
+    bank, today = joblist.get("answers_bank", []), datetime.date.today()
     if a.form == "lengths":
         bad = lengths(json.load(open(a.filled, encoding="utf-8")))
         for b in bad:
@@ -173,7 +254,18 @@ def main(argv=None):
         label = q if isinstance(q, str) else q.get("label", "")
         req = (not isinstance(q, str)) and bool(q.get("required"))
         kind = classify(label)
-        banked = bank_answer(label, bank) if kind in ("YOU", "DRAFT", "FILL") else None
+        fixed = standing_answer(label, joblist.get("standing_answers"), today) if kind in ("YOU", "FILL", "DRAFT") else None
+        if fixed:
+            print("%-13s %s  [settled %s: %s]" % ("STANDING", label, fixed["confirmed"], fixed["answer"]))
+            continue
+        banked = bank_answer(label, bank) if kind == "STORY" else None
+        if kind == "STORY" and not banked:
+            s = saved_story(label, joblist.get("story_grid"))
+            print("%-13s %s  [%s]" % (kind, label, "your saved story: %s" % s.get("name") if s else
+                                      "no story saved: a five-minute interview, once"))
+            blocked += 1 if req and not s else 0
+            continue
+        banked = bank_answer(label, bank) if kind in ("YOU", "DRAFT", "FILL") else banked
         if banked:
             print("%-13s %s  [your saved answer: %s]" % ("BANK", label, banked.get("answer")))
             continue

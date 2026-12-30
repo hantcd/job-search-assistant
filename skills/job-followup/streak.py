@@ -7,6 +7,7 @@
 MASTER_PLAN.md lines it reads (defaults in brackets):
   Session days: Mon, Tue, Wed, Thu, Fri at 08:30      [weekdays at 08:30]
   Applications a day: 5-10                              [5-10: at least 5, at most 10]
+  Top jobs a day: 2-3                                   [the same thing, with an overnight batch]
   Applications a week: 5-10                             [none; sets the week's goal, and the day's
                                                          maximum when there is no daily line]
   Streak goal: 30                                       [7, then 14, 30, 50, 100]
@@ -70,7 +71,7 @@ def read_plan(text):
             m = re.search(r"\b(\d{1,2})[:.](\d\d)\b", low)
             if m:
                 out["time"] = "%02d:%s" % (int(m.group(1)), m.group(2))
-        m = re.search(r"applications? (?:a|per) day:?\s*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?", low)
+        m = re.search(r"(?:applications?|top jobs) (?:a|per) day:?\W*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?", low)
         if m:
             lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
             out["per_day_min"], out["per_day"] = min(lo, hi), max(lo, hi)

@@ -130,6 +130,17 @@ python3 skills/job-scout/feeds.py questions GREENHOUSE_URL     # a Greenhouse jo
 python3 skills/job-scout/score.py score ratings.json --prefs PREFERENCES_AND_SCORING.md
 python3 skills/job-tracker/pipeline.py can-apply acme-junior-data-analyst --prefs PREFERENCES_AND_SCORING.md
 python3 skills/job-tracker/pipeline.py fix-dates
+python3 skills/job-apply/preflight.py check --pack pack.json --source EVIDENCE.md    # GO, ASK or STOP before every submit
+python3 skills/job-apply/preflight.py receipt --pack pack.json --confirmation shot.png
+python3 skills/job-apply/overnight.py plan                    # tonight's batch; then morning and answer
+python3 skills/job-tracker/tasks.py day --minutes 10          # the one task list
+python3 skills/job-tracker/health.py advice                   # blocked feeds, unused packs
+python3 skills/job-cv/facts.py affected                       # who was sent a fact you've since corrected
+python3 skills/job-scout/feeds.py access                      # can this session reach the hiring systems?
+python3 skills/job-scout/learn.py fit                         # does a higher Fit lead to more interviews?
+python3 skills/job-connector/focus.py top                     # the five messages worth sending this week
+python3 skills/job-cover/voice_models.py pick candidates.json --country IE --field sales
+python3 tools/build_zips.py                                   # rebuild dist/ after any change
 python3 skills/job-connector/network.py --file jobsearch/pipeline.json route --job acme-junior-data-analyst
 python3 skills/job-connector/network.py --file jobsearch/pipeline.json plan --job acme-junior-data-analyst
 python3 skills/job-followup/today.py --file jobsearch/pipeline.json --plan MASTER_PLAN.md --budget 300 --evidence EVIDENCE.md

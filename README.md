@@ -14,7 +14,8 @@ keeps track of what happens next.
 - **It respects employers' rules.** If a company asks AI agents not to apply,
   you review the form and press Submit yourself.
 
-Once it's set up, it takes a few minutes a day. Setup takes 45–60 minutes,
+Once it's set up, it takes a few minutes a day. If you want volume, it can also
+prepare a large batch overnight and wait for your final OK in the morning. Setup takes 45–60 minutes,
 with no coding. It's free and open source.
 
 **[Read the step-by-step guide](GUIDE.md)** · **[Download the guide as a PDF](https://github.com/hantcd/job-search-assistant/raw/main/GUIDE.pdf)** · **[Download the skill pack](https://github.com/hantcd/job-search-assistant/raw/main/dist/job-search-assistant-all.zip)**

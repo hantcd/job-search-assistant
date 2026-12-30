@@ -25,8 +25,8 @@ python3 ../job-scout/feeds.py detect "https://acme.wd3.myworkdayjobs.com/..."   
 
 ## When
 
-Only for alert-worthy jobs, or when the person asks, and before a chat or an
-interview. Reuse notes under 3 months old; refresh them every 3 months.
+Before any application, to MASTER_PLAN.md's 'Research level' (default B), and
+before a chat or an interview. Reuse notes under 3 months old; refresh them every 3 months.
 
 ## Steps
 
@@ -61,13 +61,36 @@ interview. Reuse notes under 3 months old; refresh them every 3 months.
    FOUND or OUT OF DATE. Only CONFIRMED facts are used; the rest are fixed,
    dropped or put to the person.
 
+## Levels
+
+| Level | Answers | For |
+|---|---|---|
+| C | the ad, and that the job is open | not enough to apply |
+| B | why the job exists, the hiring system, who gets in, the AI rule for applicants, what it changed | every application |
+| A | B, plus who doesn't get in and why, the hiring stages, something recent | top jobs and interviews |
+
+- **Why the job exists**: growth, a leaver, a new market, a new product. From the
+  ad, the company's news and its other open roles.
+- **Who gets in**: what recent hires in this role did before (public professional
+  pages, the company's own posts), as a pattern, never a list of people.
+- **What it changed**: the line in the CV, the answer or the message that's
+  different because of the research. If nothing changed, it wasn't research yet.
+- Fewer than 5 reports is too few to tell: say how many there were.
+
+`notes_check.py` works out the level. Save it as `research_level` on the company's
+row, one row or page per company, and keep the log of what was sent elsewhere.
+
 ## Notes format
 
 ```
 # Acme Ltd
 Researched: 2026-10-16
 - Values: customer focus, ownership, learning in public (OFFICIAL, https://acme.ie/careers, 2026-10-16)
-- Applies through Workday (OFFICIAL, application link, 2026-10-16)
+- Applies through: Workday (OFFICIAL, https://acme.wd3.myworkdayjobs.com, 2026-10-16)
+- Why the job exists: a second claims team opens in January (OFFICIAL, https://acme.ie/news, 2026-10-02)
+- Who gets in: 4 recent analysts, 3 from insurance or audit (SEVERAL REPORTS, https://..., 2026-10)
+- AI rule: found no rule in the ad or on the careers page (OFFICIAL, https://acme.ie/careers, 2026-10-16)
+- What it changed: the CV opens with the claims dashboard (GUESS, 2026-10-16)
 - Stages: online SQL test, then two interviews, one with a short case study (SEVERAL REPORTS, https://..., 2026-09)
 - Team size (fill in)
 ```

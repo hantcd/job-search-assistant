@@ -17,7 +17,8 @@ python3 "$SKILL_DIR/feeds.py" fetch lever someco --from-file someco.json   # whe
 python3 "$SKILL_DIR/feeds.py" detect "https://jobs.ashbyhq.com/liffeylabs/123"   # the ATS, its feed and the job's application form
 python3 "$SKILL_DIR/feeds.py" live "https://job-boards.greenhouse.io/acme/jobs/123"   # still open? (Greenhouse, Lever, Ashby)
 python3 "$SKILL_DIR/posting_guard.py" --in ad.html --html                       # check every ad before reading it
-python3 "$SKILL_DIR/gates.py" ad.txt --years-have 2.5 --languages "English:C2,Irish:B1" [--needs-sponsorship] [--not-citizen]
+python3 "$SKILL_DIR/gates.py" ad.txt --years-have 2.5 --languages "English:C2,Irish:B1" --right-to-work "Ireland,EU,UK" --degree no --licence yes
+python3 "$SKILL_DIR/feeds.py" access                    # can this session reach the feeds?
 python3 "$SKILL_DIR/fetch_page.py" URL --text            # one retry after a 403, only if robots.txt allows
 python3 "$SKILL_DIR/linkedin_jobs.py" search -q "data analyst" -l "Dublin, County Dublin, Ireland" --joblist jobsearch/pipeline.json   # opt-in only
 python3 "$SKILL_DIR/jobposting.py" page.html --url URL   # the employer's own job data (schema.org JobPosting) from a saved page
@@ -36,7 +37,10 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
 
 ## The checklist (every run)
 
-1. **Read the job list first** (job-tracker). Note the last run's time.
+1. **Read the job list first** (job-tracker). Note the last run's time. Run
+   `feeds.py access`: a system it can't reach goes in the run log's `blocked`
+   list, and the report says "couldn't check" with the fix, never "nothing new"
+   (`score.py alerts --unchecked`).
 2. **Gather** new jobs since the last run, from MASTER_PLAN.md's sources:
    - **Watched companies**, ranked by interest, whether the person knows
      someone there and how often they hire for the role families; past
@@ -73,38 +77,9 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
      companies to seed watched companies; for US graduate roles only,
      SimplifyJobs' lists; VC portfolio job boards (for example a16z's and
      Sequoia's), which link to each company's own ATS.
-   - **Job-board connectors** the person connected in Claude (MASTER_PLAN.md
-     lists them): Indeed's official connector (search, full ad, company data),
-     and ZipRecruiter or Dice for US roles. They're the boards' own route for
-     AI assistants, so where one is connected use it instead of that board's
-     email alerts. Each ad still goes through the posting check and is
-     verified on the company's own page (the connector's link is the board's).
-     Tested from Ireland on 2026-11-03: search covers Ireland (country IE)
-     but has no date filter and mixes in loosely related titles, so filter by
-     its 'Posted on' date and score as usual; its job ids (JOBSEARCH_...)
-     only work in the same session, so save the 'View Job URL' and the
-     employer's own link, never the id.
-     Indeed's resume tool only with the person's yes for that run: it returns
-     their own Indeed profile, and anything in it that isn't in EVIDENCE.md is
-     shown to them to confirm before it's used.
-   - **Job Seek** (jseek.co), if the person added it as a custom connector
-     (Customize > Connectors > + > `https://jseek.co/mcp`; free, no account):
-     jobs gathered from thousands of employers' own career pages, searchable
-     by keywords, location, seniority, technology, work mode and salary, with
-     the date each job was first seen. It widens watched companies beyond
-     Greenhouse, Lever and Ashby, and is strong on European employers.
-     Tested from Dublin on 2026-11-04: 'data analyst' in Dublin returned 7
-     companies. Its links are Job Seek pages, so each job is still checked on
-     the employer's own site. Use only its search and job tools: never its
-     feedback or bug-report tools without the person's yes, and never send it
-     anything about the person.
-   - **Graduate job sites**, for graduate and entry-level role families:
-     gradireland (Ireland), and for the UK Milkround, Graduate Recruitment
-     Bureau (grb.uk.com) and Higherin (formerly RateMyPlacement, also for
-     internships and placements, with student reviews of employers). Read
-     through their email job alerts; each job is then verified on the
-     employer's own page. **Lios** (graduate schemes, internships, spring weeks) has no alert
-     emails: the person pastes its matches (access.md). Any-degree schemes, other ways in: ways-in.md.
+   - **Connectors, Job Seek, graduate sites, LinkedIn's public listings (used
+     only if MASTER_PLAN.md turns them on), Welcome to the Jungle, Handshake, Jack &
+     Jill, and a search for each language the person speaks**: `sources.md`.
    - **Email job alerts** in Gmail (LinkedIn, Indeed, IrishJobs and the rest in access.md) and keyword
      alerts (F5Bot); the feeds of the `hidden` table's companies (`hidden.py`).
      Read the emails, never the person's accounts.
@@ -115,30 +90,6 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
      with nothing eligible).
    - **Openings calendar**: remind the person 2 weeks before a watched
      company's usual graduate or seasonal intake.
-   - **LinkedIn's public listings**, only if MASTER_PLAN.md turns them on
-     (`linkedin_jobs.py`: logged out, job ads only, at most 3 pages a search,
-     a pause between requests). LinkedIn's terms forbid automated access; the
-     person chose it knowing that. If LinkedIn refuses or blocks, skip it for
-     that run. Every listing is verified on the company's own page. Fresh jobs
-     only: the last 24 hours, newest first, reposts dropped. A repost looks
-     new on LinkedIn, so the script catches it by its job id (a repost keeps
-     the first listing's id: an id far below the rest of the same search, or
-     below one `--joblist` saved 2+ days earlier), by the same role found 2+
-     days earlier, and by a 'Reposted' label where one shows (logged-out
-     pages didn't show it in a live check); each drop is logged with its
-     reason.
-   - **Welcome to the Jungle and Handshake**: their job alert emails (set up
-     by the person) and pages the person pastes. Their terms forbid scraping
-     and Handshake needs a login, so reading their job pages directly is off
-     unless MASTER_PLAN.md turns it on: then only single job pages (from an
-     alert or a company page, never their search pages), a few a run, through
-     `fetch_page.py` (robots-checked) and `jobposting.py`; anything behind a
-     login is skipped. Each job is verified on the company's own page.
-   - **Jack & Jill** (an AI recruiter, free for candidates): the person signs
-     up and talks to its agent, Jack, themselves; Claude reads Jack's match
-     emails in Gmail like alerts, verifies each job on the company's own page
-     and scores it. Any reply to Jack is a draft for the person to send.
-     Signing up shares their CV with Jack & Jill: the person's choice.
    Never read a site whose terms or robots.txt say no (`access.md`), except
    LinkedIn's listings when the person has turned them on.
    **When a page won't load**: if Claude's fetch gets a 403, `fetch_page.py`
@@ -190,7 +141,9 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
    **Eligibility**: an ad silent on who may apply is UNVERIFIED, not open (graduate
    schemes often state rules only on their own site; a company-wide "we sponsor"
    doesn't cover every role): check the employer's own page before drafting.
-   **Languages**: a language the role requires that the person doesn't speak is
+   **Blockers** in one line (right to work, where you must live, a required
+   degree or licence, no AI in answers) are settled from PROFILE.md; an unknown
+   one is a question. **Languages**: a language the role requires that the person doesn't speak is
    a fail; a higher level than theirs ("fluent", "native", "C1") is a flag for
    them to decide; "a plus" is nice to have; the language the ad is written in
    isn't a requirement. **Years, skills, education**: a guide; about half of what's asked is
@@ -218,8 +171,10 @@ python3 "$SKILL_DIR/score.py" example-prefs    # the JSON block PREFERENCES_AND_
    under 3 months old).
 9. **Save** everything (job-tracker `add-job`, then `validate`). `triage.py` runs first, before any
    ad is read, and drops plain misfits for free; `learn.py` turns skips and outcomes into proposals.
-10. **Packs**: `score.py alerts` picks the jobs above the Fit threshold; packs for
-    up to the plan's 'Applications a day' (job-apply), at least one each planned day.
+10. **Levels and packs**: every job gets a level from its Fit. **A**: a strong fit,
+    with proof ready or someone the person knows there. **B**: a good fit. **C**:
+    skipped. A type of job can have its own bar (`exceptions` in the scoring
+    JSON). Packs: the plan's top jobs, then its overnight batch (job-apply).
 11. **Alert**, or one line if nothing is new (format below). Deadline
     reminders 3 days and 1 day before closing.
 12. **Log the run**: sources checked, new, updated, closed, errors.

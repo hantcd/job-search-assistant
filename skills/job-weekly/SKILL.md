@@ -88,7 +88,13 @@ python3 "$SKILL_DIR/update_check.py" --file jobsearch/pipeline.json done <id>
    stays under 2% after 30 applications, calibrate says "quality first": no
    lower threshold, but more referral-first jobs and tighter tailoring
    (career-ops's author: 68 applications, 12 interview processes, 1 offer).
-   Also offer `wrapup.py anonymise --older-than 365` for old contacts.
+   `learn.py fit` checks the score itself: from 20 outcomes, whether a higher
+   Fit really leads to more interviews. Also offer `wrapup.py anonymise --older-than 365` for old contacts.
+2f. **Loose ends**: job-cv's `facts.py check` (facts with no source, two live
+   versions) and `facts.py affected` (sent applications that used an old one);
+   job-tracker's `tasks.py sweep` and `health.py advice`. With an overnight
+   batch, report how many were prepared, approved and sent, and the interview
+   rate beside the number: if it stays under 2%, say so and suggest fewer.
 3. **The Monday summary line**: conversations and replies, not just
    applications (job-tracker `summary`).
 4. **Usage**: a rough note of the automatic tasks' share of the allowance.

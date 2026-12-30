@@ -61,7 +61,7 @@ TABLES = ("jobs", "applications", "contacts", "outreach", "run_log", "email_log"
 # Free-form tables the skills also keep (checked only for being lists):
 OTHER_TABLES = ("hidden", "form_notes", "approvals", "today", "sessions", "answers_bank", "companies", "events", "offers", "feedback", "story_grid",
                 "keyword_bank", "watched", "network", "signals", "reddit", "linkedin_ids",
-                "question_bank", "updates")
+                "question_bank", "updates", "tasks", "receipts", "standing_answers", "proof")
 
 # Fields that must have one shape, or every report that reads them stops.
 SHAPES = {"jobs": {"interviews": list, "other_links": list, "company": str, "title": str},

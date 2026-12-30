@@ -50,7 +50,9 @@ EXAMPLE_PREFS = {
     "triage": {"titles": ["data analyst", "bi analyst"], "exclude_titles": ["senior", "principal", "director"],
                "locations": ["dublin", "ireland", "remote"], "days": 30,
                "exclude_companies": [], "exclude_industries": []},
-    "_current_job": "optional, for someone in work: {\"career_value\": 64, \"margin\": 5} (their current job "
+    "_exceptions": "optional, a different bar for one type of job: [{\"titles\": [\"sdr\", \"bdr\"], \"alert_fit\": 55, "
+                   "\"career_value\": 62}] (career_value replaces the current-job bar)",
+    "_current_job": "optional, for someone in work: {\"career_value\": 64, \"margin\": 5, \"confirmed\": \"2026-12-30\"} (their current job "
                     "rated on the same Career Value parts); alerts then only include jobs that beat it by the margin",
 }
 
@@ -83,6 +85,34 @@ def read_prefs(path):
         t["alert_fit"] = convert_threshold(t, f)
         t.setdefault("pack_fit", t["alert_fit"] + 2)
     return prefs
+
+
+def bars(job, prefs):
+    """(alert_fit, pack_fit, current-job bar) for one job, with the exception for its type of job if there is one."""
+    t = dict((prefs or {}).get("thresholds") or {"alert_fit": 60})
+    if "alert_fit" not in t:
+        t["alert_fit"] = convert_threshold(t, (prefs or {}).get("fit") or {})
+    cur = (prefs or {}).get("current_job") or {}
+    bar = cur["career_value"] + cur.get("margin", 5) if cur.get("career_value") is not None else None
+    title = " %s " % re.sub(r"[^a-z0-9]+", " ", str(job.get("title") or "").lower())
+    for x in (prefs or {}).get("exceptions") or []:
+        if any(" %s " % re.sub(r"[^a-z0-9]+", " ", w.lower()).strip() in title for w in x.get("titles") or []):
+            if "alert_fit" in x:
+                t.update(alert_fit=x["alert_fit"], pack_fit=x.get("pack_fit", x["alert_fit"] + 2))
+            if "career_value" in x and bar is not None:
+                bar = x["career_value"]
+            break
+    return t["alert_fit"], t.get("pack_fit", t["alert_fit"] + 2), bar
+
+
+def level(job, prefs=None, knows_someone=False):
+    """A: a strong fit with proof ready or someone the person knows there. B: a good fit. C: skip."""
+    alert, _, _ = bars(job, prefs)
+    fit = job.get("fit") or 0
+    if fit < alert:
+        return "C"
+    strong = ((prefs or {}).get("thresholds") or {}).get("level_a_fit", alert + 10)
+    return "A" if fit >= strong and (knows_someone or job.get("proof")) else "B"
 
 
 def fit_of(cv, att, f):
@@ -191,7 +221,7 @@ def score_all(jobs, prefs, today):
         att, att_b, n2 = part_score(watt, job.get("attainability", {}), "attainability")
         level, checks = confidence(wcv, watt, job)
         age = age_days(job.get("posted"), today)
-        row = {"id": job.get("id"), "fit": fit_of(cv, att, prefs.get("fit", {})),
+        row = {"id": job.get("id"), "title": job.get("title", ""), "fit": fit_of(cv, att, prefs.get("fit", {})),
                "career_value": cv, "attainability": att, "confidence": level,
                "checks": checks, "apply_today": age is not None and 0 <= age < 2,
                "age_days": age, "score_breakdown": {"career_value": cv_b, "attainability": att_b},
@@ -223,23 +253,19 @@ def rank(rows):
 
 
 def alerts(scored, prefs):
-    t = prefs.get("thresholds", {})
     f = prefs.get("fit", {"career_value": 60, "attainability": 40})
-    fit_min = t["alert_fit"] if "alert_fit" in t else convert_threshold(t, f)
     for r in scored:
         r.setdefault("fit", fit_of(r["career_value"], r["attainability"], f))
-    keep = [r for r in scored if r["fit"] >= fit_min
+    keep = [r for r in scored if r["fit"] >= bars(r, prefs)[0]
             and r.get("legitimacy") != "SUSPICIOUS" and not r.get("alerted")]
     cur = prefs.get("current_job")
     if cur and cur.get("career_value") is not None:
         # Someone already in work only hears about jobs that beat the one they have, on their own Career Value.
-        bar = cur["career_value"] + cur.get("margin", 5)
         for r in keep:
             r["beats_current_by"] = r["career_value"] - cur["career_value"]
-        keep = [r for r in keep if r["career_value"] >= bar]
+        keep = [r for r in keep if r["career_value"] >= bars(r, prefs)[2]]
     keep = rank(keep)[: prefs.get("max_alerts", 5)]
-    pack_min = t.get("pack_fit", fit_min + 2)
-    packs = [r["id"] for r in keep if r["fit"] >= pack_min][: prefs.get("packs_per_alert", 2)]
+    packs = [r["id"] for r in keep if r["fit"] >= bars(r, prefs)[1]][: prefs.get("packs_per_alert", 2)]
     return keep, packs
 
 
@@ -253,6 +279,7 @@ def main(argv=None):
     a = sub.add_parser("alerts")
     a.add_argument("scored")
     a.add_argument("--prefs", required=True)
+    a.add_argument("--unchecked", default="", help="sources this run couldn't reach, e.g. 'greenhouse, lever'")
     l = sub.add_parser("legitimacy")
     l.add_argument("signals")
     sub.add_parser("example-prefs")
@@ -272,9 +299,16 @@ def main(argv=None):
             print(json.dumps(score_all(jobs, prefs, today), indent=1, ensure_ascii=False))
             return 0
         if a.cmd == "alerts":
+            cur = prefs.get("current_job") or {}
+            if cur.get("career_value") is not None and not cur.get("confirmed"):
+                print("The current job's score (%s) is an estimate that filters every alert: ask the person to confirm "
+                      "it, then add \"confirmed\": \"<date>\"." % cur["career_value"], file=sys.stderr)
             keep, packs = alerts(json.load(open(a.scored, encoding="utf-8")), prefs)
+            if a.unchecked.strip():
+                print("Couldn't check: %s. There may be jobs this run didn't see." % a.unchecked.strip(), file=sys.stderr)
             if not keep:
-                print("Nothing new above your thresholds.")
+                print("Nothing new in the sources that could be checked." if a.unchecked.strip()
+                      else "Nothing new above your thresholds.")
                 return 1
             print(json.dumps({"alert": [r["id"] for r in keep], "make_packs": packs}, indent=1))
             return 0

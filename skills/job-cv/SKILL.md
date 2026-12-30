@@ -18,6 +18,8 @@ python3 "$SKILL_DIR/keywords.py" ad.txt cv.tex [--bank keyword_bank.json]       
 python3 "$SKILL_DIR/depth.py" roles --evidence EVIDENCE.md [--linkedin Positions.csv] # thin or missing roles
 python3 "$SKILL_DIR/depth.py" questions --evidence EVIDENCE.md --role "Acme" --family "Account Executive" [--terms gaps.txt]
 python3 "$SKILL_DIR/truth_check.py" cv.tex --source EVIDENCE.md --source master_cv.md --allow "Acme Ltd" --corrections CORRECTIONS.md
+python3 "$SKILL_DIR/facts.py" check                                                # one facts file: sources, conflicts
+python3 "$SKILL_DIR/facts.py" affected --file jobsearch/pipeline.json                # who was sent an old version
 python3 "$SKILL_DIR/tex_check.py" escapes cv.tex                                   # unescaped % & # _ $
 python3 "$SKILL_DIR/tex_check.py" conversion original_cv.pdf base.tex              # nothing lost converting
 pdflatex -interaction=nonstopmode cv.tex
@@ -33,6 +35,21 @@ python3 "$SKILL_DIR/parse_check.py" cv.pdf --name "..." --email ... --phone "...
 - Writes the achievement bank, the master CV, base CVs, tailored CVs (PDF and
   an editable doc), a JSON Resume copy of the master CV, and a note on the
   application row (base CV and entries used, weights).
+
+## One facts file, with history
+
+`FACTS.json` holds each fact once: topic, claim, status, source, date and what it
+replaced. `facts.py export` writes EVIDENCE.md from it, and every CV, letter and
+answer is built from that. When the person corrects something:
+
+1. `facts.py correct` (the old version is kept, marked superseded).
+2. `facts.py export`, then rebuild the base CVs that used it.
+3. `facts.py affected`: which sent applications used the old version. Show the
+   live ones; whether to write to an employer is the person's call.
+
+`facts.py check` finds facts with no source and two live versions of one topic.
+A person whose facts sit in several files (EVIDENCE.md, updates, corrections)
+moves them in once, confirming each conflict, and keeps the old files unedited.
 
 ## Quick job audit (any job ad, about a minute)
 

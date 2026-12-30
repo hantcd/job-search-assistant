@@ -2,7 +2,7 @@
 """Find the hidden gates in a job ad before anyone scores it or opens a form.
 
     python3 gates.py ad.txt [--years-have 2.5] [--needs-sponsorship] [--languages "English:C2,Irish:B1"]
-                            [--not-citizen] [--json]
+                            [--not-citizen] [--right-to-work "Ireland,EU,UK"] [--degree no] [--licence yes] [--json]
 
 Titles mislead: "Early Career" can mean 1-3 years after graduating, a plain
 "Analyst" ad can say "this is a senior role" in paragraph three, and a company
@@ -21,6 +21,9 @@ lists, with the surrounding words so a person can judge:
                ("international applicants welcome", "we sponsor"). Silence is not permission:
                big graduate schemes often state their rules only on their own site, and a
                company-wide welcome doesn't cover every role, so a silent ad is UNVERIFIED
+  BLOCKERS     where you must live or may work, a required degree or driving licence, an employer that
+               wants no AI in the answers. --right-to-work, --degree and --licence settle them; without
+               one, it's a question for the person, never a guess
   LANGUAGE     a language the role itself requires, with its level, against the person's
                languages (--languages, CEFR A1-C2): not spoken at all is a FAIL; a higher
                level than theirs ("fluent", "native", "C1") is a FLAG for them to decide.
@@ -76,6 +79,71 @@ _LANG = "|".join(LANGS)
 LANG_REQ = re.compile(r"(?:(?P<lvl1>native|fluent|fluency in|business[- ]level|professional|proficient in|excellent|good|strong|working|conversational|basic|C1|C2|B1|B2)\s+(?:(?:written|spoken|verbal) (?:and (?:written|spoken|verbal) )?)?(?:knowledge of |command of |skills in )?(?P<lang1>%s)\b(?:\s+(?:speaker|skills|language))?)"
                       r"|(?:\b(?P<lang2>%s)\b(?: language)?(?: skills)?\s*(?:\((?P<lvl2>[ABC][12])\)|(?:at |to )?(?P<lvl3>[ABC][12]) level|(?:is |are )?(?:required|essential|a must|mandatory|needed)))" % (_LANG, _LANG), re.I)
 PAY = re.compile(r"(?:€|\$|£)\s?\d[\d,.]*\s?(?:k|K)?\s*(?:-|–|to)\s*(?:€|\$|£)?\s?\d[\d,.]*\s?(?:k|K)?", re.I)
+
+
+EU = ("austria belgium bulgaria croatia cyprus czechia denmark estonia finland france germany greece hungary ireland italy "
+      "latvia lithuania luxembourg malta netherlands poland portugal romania slovakia slovenia spain sweden").split()
+PLACES = {"the uk": "uk", "united kingdom": "uk", "great britain": "uk", "england": "uk", "the us": "us", "usa": "us",
+          "u.s.": "us", "the u.s.": "us", "united states": "us", "the united states": "us", "america": "us",
+          "european union": "eu", "the eu": "eu", "the european union": "eu", "eea": "eu", "european": "eu",
+          "republic of ireland": "ireland"}
+_PLACE = (r"(?P<%s>(?:the )?(?:uk|united kingdom|great britain|england|us|usa|u\.s\.|united states|eu|eea|european union"
+          r"|european|republic of ireland|canada|australia|switzerland|norway|india|singapore|" + "|".join(EU) + r"))\b")
+WORK_IN = re.compile(r"(?:right to work|authori[sz]ed to work|work authori[sz]ation|eligible to work|work permit)"
+                     r"(?: \w+){0,3}? (?:in|for) " + _PLACE % "a" + r"|\b(?:an? |valid )?" + _PLACE % "b"
+                     + r"[- ](?:work permit|work authori[sz]ation|passport)", re.I)
+LIVES_IN = re.compile(r"\b(?:must|need to|required to|should)(?: \w+){0,2}? (?:be (?:based|located|resident|living)|live|reside)"
+                      r"(?: \w+){0,2}? in " + _PLACE % "a", re.I)
+DEGREE = re.compile(r"\b(?:bachelor(?:['\u2019]?s)?|degree|university degree|undergraduate degree|2[:.]1)(?: degree)?"
+                    r"(?: \w+){0,4}? (?:is |are )?(?:required|essential|mandatory|a must|needed)\b"
+                    r"|\bmust (?:have|hold)(?: \w+){0,3}? (?:degree|bachelor)", re.I)
+LICENCE = re.compile(r"\b(?:driving|driver(?:['\u2019]?s)?) licen[cs]e\b", re.I)
+NO_AI = re.compile(r"\b(?:do not|don['\u2019]?t|not|without|avoid)\b[^.\n]{0,30}\b(?:us(?:e|ing)|rely on)?[^.\n]{0,15}"
+                   r"\b(?:ai|chatgpt|llms?|generative)\b[^.\n]{0,40}\b(?:answer|application|respon|writ|cover)", re.I)
+
+
+def place(word):
+    w = re.sub(r"\s+", " ", str(word).lower()).strip()
+    w = PLACES.get(w, w)
+    return w[4:] if w.startswith("the ") else w
+
+
+def work_places(spec):
+    """'Ireland,EU,UK' -> every place that covers. The EU covers each member country."""
+    out = {place(x) for x in (spec or "").split(",") if x.strip()}
+    if "eu" in out:
+        out |= set(EU)
+    return out
+
+
+def blockers(text, work=None, degree=None, licence=None):
+    """(rows, skips): conditions an ad states in one line. Unknown answers are questions, never guesses."""
+    rows, skip = [], []
+
+    def add(kind, m, verdict):
+        rows.append({"kind": kind, "match": m.group(0).strip(), "context": ctx(text, m), "verdict": verdict})
+
+    for m in WORK_IN.finditer(text):
+        if (m.group("a") or m.group("b")) == "us":  # "eligible to work for us"
+            continue
+        p = place(m.group("a") or m.group("b"))
+        ok = work is not None and (p in work or (p == "eu" and "eu" in work))
+        add("right to work", m, "PASS" if ok else "ASK" if work is None else "FAIL")
+        if work is not None and not ok:
+            skip.append('needs the right to work in %s: "%s"' % (p.upper() if len(p) < 3 else p.title(), m.group(0).strip()))
+    for m in LIVES_IN.finditer(text):
+        add("where you live", m, "ASK")
+    for kind, rx, have in (("degree", DEGREE, degree), ("driving licence", LICENCE, licence)):
+        for m in rx.finditer(text):
+            near = ctx(text, m, 40)
+            if kind == "driving licence" and re.search(r"\b(?:a plus|preferred|desirable|advantage|not (?:required|needed))", near, re.I):
+                continue
+            if kind == "degree" and re.search(r"\bor (?:an? )?(?:equivalent|relevant|similar)|\bno degree|\bnot (?:required|needed)", near, re.I):
+                continue
+            add(kind, m, "ASK" if have is None else "PASS" if have else "FLAG")
+    for m in NO_AI.finditer(text):
+        add("employer AI rule", m, "PERSON WRITES")
+    return rows, skip
 
 
 def ctx(text, m, width=60):
@@ -146,7 +214,8 @@ def years_verdict(need, have):
     return ("IN" if ratio >= APPLY_AT else "STRETCH" if ratio >= STRETCH_FROM else "SKIP"), round(ratio, 2)
 
 
-def scan(text, years_max=None, needs_sponsorship=False, my_languages=None, not_citizen=False, years_have=None):
+def scan(text, years_max=None, needs_sponsorship=False, my_languages=None, not_citizen=False, years_have=None,
+         work=None, degree=None, licence=None):
     if years_have is None:
         years_have = years_max
     found = {"YEARS": years_found(text)}
@@ -162,7 +231,7 @@ def scan(text, years_max=None, needs_sponsorship=False, my_languages=None, not_c
                      "employer's own careers or international-applicant page (silence is not permission)"})
     found["ELIGIBILITY"] = elig
     found["LANGUAGE"] = languages(text, my_languages)
-    skip = []
+    found["BLOCKERS"], skip = blockers(text, work, degree, licence)
     if not_citizen and (found["CITIZENSHIP"] or any(e["kind"].startswith("requires") for e in elig)):
         q = (found["CITIZENSHIP"] or [e for e in elig if e["kind"].startswith("requires")])[0]
         skip.append('citizenship, residency or clearance required: "%s"' % q["match"])
@@ -191,10 +260,15 @@ def main(argv=None):
     p.add_argument("--needs-sponsorship", action="store_true")
     p.add_argument("--languages", help='the person\'s languages, e.g. "English:C2,Irish:B1"')
     p.add_argument("--not-citizen", action="store_true", help="the person isn't a citizen or resident where the job is")
+    p.add_argument("--right-to-work", help='where the person may work, e.g. "Ireland,EU,UK"')
+    yn = lambda s: {"yes": True, "no": False}[s.lower()]  # noqa: E731
+    p.add_argument("--degree", type=yn, help="yes if completed, no if not")
+    p.add_argument("--licence", type=yn, help="a full driving licence: yes or no")
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
     found, skip = scan(open(a.ad, encoding="utf-8").read(), a.years_max, a.needs_sponsorship,
-                       parse_languages(a.languages) if a.languages else None, a.not_citizen, a.years_have)
+                       parse_languages(a.languages) if a.languages else None, a.not_citizen, a.years_have,
+                       work_places(a.right_to_work) if a.right_to_work else None, a.degree, a.licence)
     if a.json:
         print(json.dumps({"found": found, "skip": skip}, indent=1, ensure_ascii=False))
         return 1 if skip else 0
@@ -204,6 +278,9 @@ def main(argv=None):
                 print("%-12s asks %d+, the person has %g: %s" % (k, it["need"], it["have"], it["verdict"]))
             continue
         for it in items:
+            if k == "BLOCKERS":
+                print("%-12s %s  [%s: %s]" % (k, it["context"], it["kind"], it["verdict"]))
+                continue
             tag = " (looks like a bio, not a requirement)" if it.get("bio") else ""
             if k == "ELIGIBILITY":
                 tag = "  [%s]" % it["kind"]

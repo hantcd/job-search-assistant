@@ -232,6 +232,7 @@ def decisions(rows, today):
         d = day(a.get("date"))
         if a.get("status") == "approved":
             a = dict(a, choice=a.get("choice") or "Send as is")
+            d = day(a.get("decided_at")) or d  # two days from the tap, not from when it was prepared
             (go if d and (today - d).days <= 2 else expired).append(a)
         elif a.get("status") == "skipped":
             skipped.append({"kind": "skip", "job_id": a.get("job_id"), "reason": a.get("skip_reason"),

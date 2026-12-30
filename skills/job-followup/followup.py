@@ -240,6 +240,17 @@ def due(data, today):
     return groups
 
 
+def after_rejection(sent, rejected, interviewed):
+    """What to do about a rejection: usually nothing."""
+    if interviewed:
+        return ("ASK ONE THING", "within 2 days, thank them and ask one narrow question (\"was it the lack of X, or "
+                "something in the interview?\"). One message, no reply expected.")
+    if sent and rejected and (rejected - sent).days <= 2:
+        return ("SAY NOTHING", "it came within 2 days, so it was probably automatic. No message. If the ad's own "
+                "requirements were clearly met, the person may ask for a human review: their choice.")
+    return ("SAY NOTHING", "no interview, so nobody there can say much. Move on; if someone there helped, thank them.")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Follow-ups due today, inside the stop rules. Sends nothing.")
     p.add_argument("--file", default=os.path.join("jobsearch", "pipeline.json"))
@@ -249,9 +260,20 @@ def main(argv=None):
     c = sub.add_parser("can-follow-up")
     c.add_argument("contact_id")
     c.add_argument("--today")
+    rj = sub.add_parser("after-rejection", help="what to do about a no: usually nothing")
+    rj.add_argument("job_id")
     a = p.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
+    if a.cmd == "after-rejection":
+        job = next((j for j in with_applied(data)["jobs"] if j.get("id") == a.job_id), None)
+        if job is None:
+            print("no job with id %r" % a.job_id)
+            return 2
+        what, why = after_rejection(day(job.get("applied")), day(job.get("rejected")) or today,
+                                    bool(job.get("interviews")))
+        print("%s: %s" % (what, why))
+        return 0
     if a.cmd == "can-follow-up":
         contacts = {x.get("id"): x for x in data.get("contacts", [])}
         threads = [o for o in data.get("outreach", []) if o.get("contact_id") == a.contact_id]
