@@ -38,7 +38,9 @@ class Preflight(unittest.TestCase):
         self.data = {"jobs": [{"id": "nw", "company": "Northwall", "title": "Sales Development Representative",
                                "status": "open", "fit": 74, "url": "https://jobs.lever.co/northwall/1234567"}],
                      "applications": [], "contacts": [], "outreach": [], "run_log": [], "network": [], "approvals": [],
-                     "companies": [{"company": "Northwall", "research_level": "B"}]}
+                     "companies": [{"company": "Northwall", "research_level": "B"}],
+                     "standing_answers": [{"topic": "right to work", "answer": "Yes", "confirmed": "2026-12-01",
+                                           "scope": ["Ireland"]}]}
         self.pack = {"job_id": "nw", "url": "https://jobs.lever.co/northwall/1234567", "posting_text": AD,
                      "files": [self.cv], "declarations": ["The information is true"],
                      "answers": [{"question": "Why this role?", "answer": "I signed 40 shops in 6 months.",
@@ -60,6 +62,14 @@ class Preflight(unittest.TestCase):
     def test_a_clean_approved_application_goes(self):
         self.approve()
         self.assertEqual(self.pf.verdict_of(self.rows()), "GO", self.rows())
+
+    def test_a_settled_answer_must_be_the_saved_one(self):
+        self.pack["answers"][1]["answer"] = "No"
+        self.approve()
+        self.assertIn("your answers", self.names("STOP"))
+        self.pack["answers"][1].update(question="Do you require sponsorship to work in Ireland?", answer="Yes")
+        self.approve()
+        self.assertIn("your answers", self.names("STOP"))
 
     def test_no_approval_or_a_changed_answer_stops(self):
         self.assertIn("approval", self.names("STOP"))
