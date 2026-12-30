@@ -390,6 +390,25 @@ class UsefulSteps(unittest.TestCase):
             self.assertEqual(self.run_with("Streak counts: any useful step", data)[1]["today"], want)
 
 
+class EvalCases(unittest.TestCase):
+    def test_every_header_line_loads(self):
+        """An unquoted ': ' inside a value stops the whole case from loading, with only a warning."""
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        seen = 0
+        for folder, _, files in os.walk(os.path.join(here, "evals")):
+            for name in files:
+                with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                    text = fh.read()
+                if not name.endswith(".md") or not text.startswith("---\n"):
+                    continue
+                seen += 1
+                for line in text.split("---\n")[1].splitlines():
+                    value = line.partition(": ")[2]
+                    if value[:1] not in "\"'[{":
+                        self.assertNotIn(": ", value, "%s/%s: %s" % (folder, name, line))
+        self.assertGreater(seen, 30)
+
+
 class Words(unittest.TestCase):
     """What the instructions have to keep saying."""
 
