@@ -139,8 +139,8 @@ class Corrections(unittest.TestCase):
         self.assertTrue(self.back("Skills: SQL", c))
 
     def test_never_say_list(self):
-        c = '# Never say\n- "graduated"\n# Other\nNever say: "fluent Irish"\n'
-        self.assertEqual(len(self.back("I graduated and speak fluent Irish", c)), 2)
+        c = '# Never say\n- "graduated"\n# Other\nNever say: "fluent Irish"\nNever say expert\n'
+        self.assertEqual(len(self.back("I graduated, speak fluent Irish and am an expert", c)), 3)
         self.assertEqual(self.back("I was an undergraduate", c), [])
 
     def test_unreadable_file_is_said(self):
