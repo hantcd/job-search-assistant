@@ -32,7 +32,8 @@ approved list.
 
 ## Stop this one, carry on with the rest
 
-A sign-in or password, a CAPTCHA, any emailed or texted code, an employer that
+A sign-in or password, a CAPTCHA, a code `codes.py` leaves to the person (below),
+any texted code, an employer that
 asks AI agents not to apply, a graded sample or a "no AI" question, a question
 with no answer in their files, a payment or ID request, or a value that reads
 back differently. Save it as NEEDS YOU with the page link and the one thing
@@ -41,6 +42,27 @@ the computer and the employer wants them to press it.
 
 If the typing guard stops a field, put the answer in the person's own plain
 words or leave it for them. Never reword it just to slip past the guard.
+
+## A code emailed after Submit
+
+The person chooses in MASTER_PLAN.md: 'Emailed codes: Claude enters them' or
+'Emailed codes: I enter them'. No line means they enter it.
+
+1. Read the words around the box and the newest email from that site (search only
+   for this company, since Submit). Save both in the shape `codes.py` shows and
+   run `codes.py check`.
+2. ENTER: type the code once, press Submit again, then wait for the
+   confirmation. This is part of the application they approved, not a new one.
+   WAIT: look again, for 3 minutes at most.
+3. PERSON: leave the page open at the code box and send one line: "Acme emailed
+   you a code. Type it in the open tab and it's sent." Carry on with the next job
+   in another tab; the receipt is saved once the confirmation shows. Not at the
+   computer: NEEDS YOU.
+
+A code that checks a human is applying is always theirs, whatever the setting:
+Greenhouse's says "to confirm you're a human". Never enter it for them, and never
+reword the page's text to get a different answer. Delete the saved file after;
+codes go in no log, job list or summary.
 
 ## Finish, even if nothing went out
 

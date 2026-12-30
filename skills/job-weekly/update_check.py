@@ -78,6 +78,12 @@ def _bank_from_interviews(data):
 # Each item: id, version, title, helps, needs ('' = nothing from the person), and
 # either 'data' (a job-list change made by `apply`) or 'steps' (what Claude does).
 MIGRATIONS = [
+    {"id": "4.0.0-emailed-codes", "version": "4.0.0",
+     "title": "Codes emailed to confirm an application",
+     "helps": "an application you approved isn't held up waiting for you to copy a code from your email",
+     "needs": "about 10 seconds: choose whether Claude enters them (needs Gmail connected) or you do",
+     "steps": "Ask once, then add 'Emailed codes: Claude enters them' or 'Emailed codes: I enter them' to MASTER_PLAN.md. "
+              "Say that codes checking they're a human (Greenhouse's), texted codes and sign-in codes stay theirs."},
     {"id": "4.0.0-plan-lines", "version": "4.0.0",
      "title": "Your pace: top jobs by day, an optional batch overnight",
      "helps": "2-3 jobs a day done in full, and as many as you choose prepared while you sleep, waiting for your OK",

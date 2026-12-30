@@ -45,7 +45,10 @@ Built on 13 November and never published; merged here with tests.
   true answers such as "I built this with Claude"; this one doesn't.
 - job-apply `apply-run.md`: working through an approved batch, crash recovery, what
   stops one form without stopping the rest, and clean tabs at the end.
-- Emailed codes still go to the person. The November draft let Claude enter them.
+- Codes emailed to confirm an application can be entered by Claude, if the person
+  chooses it ('Emailed codes: Claude enters them'). `codes.py` decides each one.
+  Codes that check a human is applying (Greenhouse's), texted codes and sign-in
+  codes stay with the person.
 
 ## 4.0.0 (2026-12-30)
 Rules that used to be instructions are now checks.

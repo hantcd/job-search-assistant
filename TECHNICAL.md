@@ -135,6 +135,7 @@ python3 skills/job-tracker/pipeline.py can-apply acme-junior-data-analyst --pref
 python3 skills/job-tracker/pipeline.py fix-dates
 python3 skills/job-apply/preflight.py check --pack pack.json --source EVIDENCE.md    # GO, ASK or STOP before every submit
 python3 skills/job-apply/preflight.py receipt --pack pack.json --confirmation shot.png
+python3 skills/job-apply/codes.py check code.json --plan MASTER_PLAN.md    # an emailed code: ENTER, WAIT or PERSON
 python3 skills/job-apply/overnight.py plan                    # tonight's batch; then morning and answer
 python3 skills/job-tracker/tasks.py day --minutes 10          # the one task list
 python3 skills/job-tracker/health.py advice                   # blocked feeds, unused packs

@@ -17,6 +17,7 @@ python3 "$SKILL_DIR/answers.py" lengths filled.json   # answers the form would c
 python3 "$SKILL_DIR/readiness.py" build --map reqmap.json --years-need 4 --years-have 2.5  # red, orange, green
 python3 "$SKILL_DIR/preflight.py" check --pack pack.json --source EVIDENCE.md   # the one check before every submit
 python3 "$SKILL_DIR/preflight.py" receipt --pack pack.json --confirmation shot.png   # straight after Submit
+python3 "$SKILL_DIR/codes.py" check code.json --plan MASTER_PLAN.md   # an emailed code: Claude's to enter, or the person's?
 python3 "$SKILL_DIR/overnight.py" plan      # tonight's jobs; then `morning` and `answer` (overnight.md)
 python3 ../job-tracker/pipeline.py can-apply <job-id>   # caps, limits and mid-interview holds (job-tracker)
 python3 "$SKILL_DIR/apply_form.py" scan URL --out form.json   # the form's questions, for answers.py
