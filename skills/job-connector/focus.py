@@ -55,7 +55,7 @@ def top(data, today, n=PER_WEEK):
             continue
         known = [c for c in (data.get("network") or []) + (data.get("contacts") or [])
                  if same_company(j.get("company"), c.get("company")) and not c.get("do_not_contact")]
-        rows.append((bool(known), j.get("fit") or 0, bool(j.get("proof")), j, known))
+        rows.append((bool(known), j["fit"] if isinstance(j.get("fit"), (int, float)) else 0, bool(j.get("proof")), j, known))
     rows.sort(key=lambda r: (-(r[1] + 15 * r[0] + 10 * r[2]), str(r[3].get("id"))))
     left = max(0, n - done)
     return {"already_this_week": done, "pick": [

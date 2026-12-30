@@ -271,7 +271,7 @@ def validate(data):
         if o.get("status") not in OUTREACH_STATUSES:
             errors.append("%s: unknown status %r" % (w, o.get("status")))
         prev = None
-        for k, m in enumerate(o.get("messages", [])):
+        for k, m in enumerate(o.get("messages") or []):
             check_date("%s.messages[%d].date" % (w, k), m.get("date"), optional=False)
             if m.get("direction") not in ("out", "in"):
                 errors.append("%s.messages[%d]: direction must be out or in" % (w, k))
@@ -548,11 +548,21 @@ def link_key(url):
     u = str(url or "").strip()
     if not u:
         return ""
-    parts = urllib.parse.urlsplit(u if "://" in u else "https://" + u)
+    try:
+        parts = urllib.parse.urlsplit(u if "://" in u else "https://" + u)
+    except ValueError:  # not a link at all
+        return ""
     path = re.sub(r"/(?:apply|application)$", "", parts.path.rstrip("/"), flags=re.I).rstrip("/")
     query = sorted((k, v) for k, v in urllib.parse.parse_qsl(parts.query) if not TRACKING.match(k))
     host = re.sub(r"^www\.", "", parts.netloc.lower())
     return host + path.lower() + ("?" + urllib.parse.urlencode(query) if query else "")
+
+
+def job_links(job):
+    """Every link recorded for a job, in one form."""
+    more = job.get("other_links")
+    more = [more] if isinstance(more, str) else more if isinstance(more, list) else []
+    return {link_key(u) for u in [job.get("url")] + more} - {""}
 
 
 def names_one_job(key):
@@ -624,14 +634,14 @@ def can_apply(data, job_id, today, cap=LIFETIME_CAP, exclusions=None):
                      % (len(applied), job.get("company"), cap))
     if any(when(j) == today for j in applied):
         block.append("already applied to %s today: one role per company per day" % job.get("company"))
-    links = {link_key(u) for u in [job.get("url")] + list(job.get("other_links") or [])} - {""}
+    links = job_links(job)
     for j in others:
         if not was_sent(j):
             continue
         same_co = norm(j.get("company")) == co
         same_title = same_co and norm(j.get("title")) == norm(job.get("title"))
         same_ref = same_co and job.get("ref") and str(j.get("ref") or "").strip().lower() == str(job["ref"]).strip().lower()
-        shared = links & {link_key(u) for u in [j.get("url")] + list(j.get("other_links") or [])}
+        shared = links & job_links(j)
         same_link = any(names_one_job(k) for k in shared)
         if not (same_title or same_ref or same_link):
             if shared:

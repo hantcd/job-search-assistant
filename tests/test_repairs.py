@@ -112,6 +112,9 @@ class SameJobTwice(unittest.TestCase):
                           {"url": "https://harbour.example/careers/", "title": "Account Executive"})
         self.assertEqual(v, "ASK")
 
+    def test_odd_links_never_crash_the_check(self):
+        self.assertEqual(self.check({"url": "['a']", "other_links": "https://x/1"}, {"url": None, "title": "AE"})[0], "OK")
+
     def test_ids_in_the_query_are_kept_apart(self):
         v, _ = self.check({"url": "https://harbour.example/careers?gh_jid=1234567"},
                           {"url": "https://harbour.example/careers?gh_jid=7654321", "title": "Account Executive"})

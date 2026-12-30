@@ -17,7 +17,7 @@ morning  runs the submit check (preflight.py --stage prepare) on every pack and 
          once. It writes one approval row per ready pack, tied to that exact version.
 answer   puts the person's answer into every pack that asks that question. Versions change, so run morning again.
 
-Nothing here submits. A night run prepares; the person answers, gives the final OK and is there when it goes out.
+Nothing here submits. A night run prepares; the person answers, gives the final OK and can be reached while it goes out.
 """
 
 import argparse
@@ -133,7 +133,10 @@ def morning(data, packs, today, check):
         jid = pack.get("job_id")
         j = jobs.get(jid, {})
         label = "%s, %s" % (j.get("company"), j.get("title"))
-        rows = check(pack)
+        try:
+            rows = check(pack)
+        except Exception as e:  # one broken pack never costs the person the whole morning
+            rows = [("STOP", "couldn't be checked", "%s: %s" % (type(e).__name__, e))]
         mine = [d.replace("only you can answer: ", "") for l, n, d in rows if l == "STOP" and n == "your answers"]
         stops = ["%s: %s" % (n, d) for l, n, d in rows if l == "STOP" and n != "your answers"]
         points = [(n, d) for l, n, d in rows if l == "ASK" and n != "employer AI rule"]

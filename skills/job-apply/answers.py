@@ -90,8 +90,8 @@ def lengths(rows):
     out = []
     for r in rows:
         mx = r.get("max_length")
-        n = len(r.get("answer", ""))
-        if mx and n > int(mx):
+        n = len(str(r.get("answer") or ""))
+        if str(mx or "").strip().isdigit() and n > int(mx):
             out.append("%s: %d characters, the field takes %s; shorten it before Submit" % (r.get("label"), n, mx))
     return out
 

@@ -251,6 +251,13 @@ class Overnight(unittest.TestCase):
         self.assertEqual((len(again["ready"]), again["questions"]), (4, []))
         self.assertTrue(all(a["status"] == "waiting" for a in again["approvals"]))
 
+    def test_one_broken_pack_does_not_stop_the_morning(self):
+        data = self.data()
+        data["companies"] = [{"company": "Firm 3", "research_level": "C"}]
+        out = self.morning(data, [{"job_id": "j2", "answers": "not a list"}, self.packs()[3]])
+        self.assertEqual((len(out["ready"]), len(out["stopped"])), (1, 1))
+        self.assertIn("couldn't be checked", out["stopped"][0]["why"][0])
+
     def test_an_approved_overnight_pack_then_gets_a_go(self):
         data, packs = self.data(), self.packs()[3:4]
         data["companies"] = [{"company": "Firm 3", "research_level": "C"}]
