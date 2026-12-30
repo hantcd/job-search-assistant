@@ -25,9 +25,11 @@ import time
 TYPES = re.compile(r"chrome|browser|playwright", re.I)
 AI = r"(?:an? )?(?:ai|a\.i\.|chatgpt|gpt[\w.-]*|claude|gemini|copilot|llm|language model|ai (?:assistant|tool|model))"
 ALWAYS = [re.compile(p, re.I) for p in (
-    r"\b(?:as|i am|i'm) an? (?:ai|artificial intelligence|(?:large )?language model|llm)\b(?! (?:engineer|developer|"
-    r"researcher|specialist|lead|consultant|product|trainer|enthusiast|user|student|analyst|architect|manager))",
-    r"\bthis (?:answer|response|letter|text|statement|application|cover letter|message) (?:was|is|has been) "
+    # "As an AI, I" and "I'm an AI model", but never "as an AI ethics researcher" or "an AI-first company"
+    r"\b(?:as|i am|i'm) an? (?:(?:ai|artificial intelligence)(?: (?:language model|assistant|model|chatbot|system|agent))?|"
+    r"(?:large )?language model|llm)(?=\s*(?:[,.;:!?)]|$)|\s+(?:i|i'm|my|so|and i|but i|without|created|made|developed|"
+    r"trained|built|designed)\b)",
+    r"\bthis (?:answer|response|letter|text|statement|cover letter) (?:was|is|has been) "
     r"(?:written|generated|drafted|created|produced|composed) (?:by|with|using) " + AI + r"\b",
     r"^\W*(?:ai|chatgpt|claude)[- ]generated\b",
 )]

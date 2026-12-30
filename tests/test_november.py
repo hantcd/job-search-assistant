@@ -39,12 +39,17 @@ class Guard(unittest.TestCase):
     def typed(self, text, tool="mcp__claude-in-chrome__form_input", **env):
         return self.h.find({"tool_name": tool, "tool_input": {"value": text}}, dict(self.env, **env))
 
-    LEAKS = ("As an AI language model, I can't", "This answer was written by Claude", "I'm an AI, so")
+    LEAKS = ("As an AI language model, I can't", "This answer was written by Claude", "I'm an AI, so", "I am an AI",
+             "As an AI I cannot say", "I'm an AI assistant created by a company", "As a large language model, I",
+             "I am an AI without personal experiences")
     DRAFTING = ("Here's a draft of my answer: I", "Sure, I led the team", "I built it. (142 words)", "**Led** a team",
                 "Dear [Company name],", "Here is the revised version", "```\ncode", "Feel free to adjust this")
     TRUE = ("I built a job tracker with Claude and Python.", "I'm an assistant manager at a hotel.",
             "As an AI engineer I shipped two models.", "I drafted the weekly report using ChatGPT, then checked it.",
             "Here's how I approached it: I rang every customer.", "Note: I am available from March.",
+            "As an AI ethics researcher, I published two papers.", "I'm an AI and data science graduate.",
+            "As an AI-first company, you'll like this.", "As an AI team lead I ran standups.",
+            "I'm an AI assistant trainer.", "This application was built using Claude's API for a class.",
             "Let me know if Tuesday suits.", "I scored 5 * 3 and 2 ** 3", "C# and #1 in sales", "Certainly the hardest year")
 
     def test_text_that_calls_itself_an_ai_is_stopped_everywhere(self):
