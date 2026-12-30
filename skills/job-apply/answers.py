@@ -54,7 +54,7 @@ import sys
 
 RULES = [
     ("SKIP-PASSWORD", r"password|passcode|security question|one-time code|otp\b|verification code"),
-    ("YOU", r"(?:did|have|do) you (?:use|used|using)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|\buse of ai\b|\bai (?:tools?|assistance)\b.{0,30}\b(?:use|used)\b"),
+    ("YOU", r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b"),
     ("YOU", r"agreement with (?:your|a|any) (?:current|former|previous)|non-?compete|non-?solicit|restrictive covenant|conflicts? of interest"),
     ("YOU", r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|\bdid you graduate\b|have you graduated|highest (?:level of )?(?:education|qualification)"),
     ("YOU", r"driving licen[cs]e|driver'?s licen[cs]e"),
@@ -131,14 +131,14 @@ STANDING = {
     "notice": r"notice period|when (?:can|could) you start|start date|earliest start",
     "relocation": r"relocat|willing to move",
     "licence": r"driving licen[cs]e|driver'?s licen[cs]e",
-    "education": r"degree|graduat|highest (?:level of )?(?:education|qualification)",
+    "education": r"(?:completed|finished|hold|have|obtained)(?: \w+){0,3} (?:degree|bachelor|diploma)|did you graduate|have you graduated|highest (?:level of )?(?:education|qualification)",
     "pay": r"(?:expected|desired) (?:salary|pay|compensation)|(?:salary|compensation|pay) expectation",
     "marketing consent": r"marketing|newsletter|talent (?:community|pool)|future (?:roles|opportunities|openings|vacancies)",
     "privacy notice": r"privacy (?:notice|policy)|data (?:protection|processing)|gdpr",
     "recording": r"record(?:ed|ing)?\b.{0,30}interview|interview.{0,20}record",
     "diversity": r"gender|\bsex\b|pronoun|ethnic|\brace\b|sexual orientation|disabilit|veteran|religio|traveller",
-    "ai use": r"\b(?:ai|chatgpt|claude|generative)\b",
-    "video": r"\bvideo\b|\bloom\b",
+    "ai use": r"(?:did|have|will) you (?:use|used)\b.{0,40}\b(?:ai|chatgpt|claude|llm|generative)\b|\b(?:ai|chatgpt)\b.{0,40}\b(?:this|your) (?:application|answers?|cv|cover letter|responses?)\b|\buse of ai\b",
+    "video": r"(?:record|send|submit|provide|share|upload|link to).{0,30}\b(?:video|loom)\b",
 }
 NEVER_STANDS = re.compile(r"criminal|conviction|offence|garda vett|medical|\bhealth\b|i (?:certify|declare|confirm)|declaration|"
                           r"signature|date of birth|\bage\b", re.I)
@@ -209,13 +209,14 @@ def main(argv=None):
         if fixed:
             print("%-13s %s  [settled %s: %s]" % ("STANDING", label, fixed["confirmed"], fixed["answer"]))
             continue
-        if kind == "STORY":
+        banked = bank_answer(label, bank) if kind == "STORY" else None
+        if kind == "STORY" and not banked:
             s = saved_story(label, joblist.get("story_grid"))
             print("%-13s %s  [%s]" % (kind, label, "your saved story: %s" % s.get("name") if s else
                                       "no story saved: a five-minute interview, once"))
             blocked += 1 if req and not s else 0
             continue
-        banked = bank_answer(label, bank) if kind in ("YOU", "DRAFT", "FILL") else None
+        banked = bank_answer(label, bank) if kind in ("YOU", "DRAFT", "FILL") else banked
         if banked:
             print("%-13s %s  [your saved answer: %s]" % ("BANK", label, banked.get("answer")))
             continue

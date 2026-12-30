@@ -13,7 +13,8 @@ Without the 'Overnight applications' line, there is no batch.
 
 ## In the evening (before the person stops)
 
-1. Run `overnight.py plan`. It picks open, scored jobs at level A or B, one per
+1. Score any new jobs first, because an unscored job is never picked. Then run
+   `overnight.py plan`. It picks open, scored jobs at level A or B, one per
    company, leaving out anything `can-apply` blocks. The best few are
    tomorrow's top jobs; the rest are tonight's batch.
 2. Tell the person the real number. If 40 good jobs exist, tonight's batch is

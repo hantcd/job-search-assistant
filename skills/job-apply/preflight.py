@@ -14,7 +14,8 @@ pack.json, one application exactly as it will be sent:
 GO     send it. ASK   the person settles each point first. STOP  it can't go like this.
 A point the person has settled is listed in the approval row's "accepted"; a STOP can't be accepted.
 
-What it checks: company limits, the same job sent before, exclusions (job-tracker can-apply); an earlier
+What it checks: company limits, the same job sent before, exclusions (job-tracker can-apply); a failed
+dealbreaker; an earlier
 "don't apply" note; people the person knows there; the Fit score and level; the company research level; the pace;
 every claim against the evidence; answers only the person can give; answers too long for the box; the employer's
 AI rule; and that the person approved this exact version within 2 days. A check that couldn't run is a STOP.
@@ -81,6 +82,15 @@ def settings(text):
     return out
 
 
+def failed_dealbreaker(job):
+    """Why the job failed one of the person's dealbreakers, or ''."""
+    v = job.get("dealbreakers_passed")
+    text = str(v or "").strip()
+    if v is False or re.match(r"(?:no|fail|false)", text, re.I):
+        return str(job.get("dealbreaker_notes") or text or "failed").strip()
+    return ""
+
+
 def known_people(data, job):
     """Names of people the person knows at this company."""
     from network import same_company
@@ -137,13 +147,16 @@ def check(data, pack, today, plan="", exclusions=None, sources=None, corrections
     verdict, why = pipeline.can_apply(data, job["id"], today, conf["cap"], exclusions)
     if verdict == "OK":
         add("PASS", "company limits")
-    for i, w in enumerate(why):
-        add("STOP" if verdict == "BLOCK" and i < len(why) else "ASK", "company limits", w)
+    for w in why:
+        add("STOP" if verdict == "BLOCK" else "ASK", "company limits", w)
     if exclusions is None:
         add("STOP", "exclusions", "not checked: pass --prefs with the preferences file")
 
     note = next((l for l in str(job.get("notes") or "").splitlines() if DONT.search(l)), None)
     add("ASK" if note else "PASS", "earlier note", note or "")
+
+    broken = failed_dealbreaker(job)
+    add("ASK" if broken else "PASS", "dealbreakers", broken[:200])
 
     known = known_people(data, job)
     if known and not job.get("connections_reviewed"):

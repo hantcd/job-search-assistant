@@ -22,7 +22,7 @@ python3 "$SKILL_DIR/followup.py" --file jobsearch/pipeline.json can-follow-up si
 
 The person's whole daily job, on the days and at the time they chose
 (MASTER_PLAN.md: 'Session days: Mon, Tue, Wed, Thu, Fri at 08:30',
-'Applications a day: 5-10'). It opens with the streak line (`streak.py`), then
+'Top jobs a day: 2-3', or 'Applications a day: 5-10'). It opens with the streak line (`streak.py`), then
 `today.py`: people waiting first (times to offer, replies, thank-yous, chat
 asks), then the jobs, best first, up to the day's maximum (10-20 jobs fit in 5
 minutes; the weekly check keeps 5-10 good ones coming):

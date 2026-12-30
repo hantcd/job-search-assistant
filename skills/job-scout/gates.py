@@ -124,6 +124,8 @@ def blockers(text, work=None, degree=None, licence=None):
         rows.append({"kind": kind, "match": m.group(0).strip(), "context": ctx(text, m), "verdict": verdict})
 
     for m in WORK_IN.finditer(text):
+        if (m.group("a") or m.group("b")) == "us":  # "eligible to work for us"
+            continue
         p = place(m.group("a") or m.group("b"))
         ok = work is not None and (p in work or (p == "eu" and "eu" in work))
         add("right to work", m, "PASS" if ok else "ASK" if work is None else "FAIL")
@@ -133,7 +135,10 @@ def blockers(text, work=None, degree=None, licence=None):
         add("where you live", m, "ASK")
     for kind, rx, have in (("degree", DEGREE, degree), ("driving licence", LICENCE, licence)):
         for m in rx.finditer(text):
-            if kind == "driving licence" and re.search(r"\b(?:a plus|preferred|desirable|advantage)", ctx(text, m, 40), re.I):
+            near = ctx(text, m, 40)
+            if kind == "driving licence" and re.search(r"\b(?:a plus|preferred|desirable|advantage|not (?:required|needed))", near, re.I):
+                continue
+            if kind == "degree" and re.search(r"\bor (?:an? )?(?:equivalent|relevant|similar)|\bno degree|\bnot (?:required|needed)", near, re.I):
                 continue
             add(kind, m, "ASK" if have is None else "PASS" if have else "FLAG")
     for m in NO_AI.finditer(text):

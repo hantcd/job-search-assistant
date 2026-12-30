@@ -88,10 +88,11 @@ class Preflight(unittest.TestCase):
 
     def test_earlier_note_and_known_people_ask_and_can_be_settled(self):
         self.data["jobs"][0]["notes"] = "2026-12-20: don't apply, wrong product"
+        self.data["jobs"][0]["dealbreakers_passed"] = "fail: more than 3 office days"
         self.data["network"] = [{"name": "Orla Byrne", "company": "Northwall"}]
         self.approve()
-        self.assertEqual(set(self.names("ASK")), {"earlier note", "connections"})
-        self.approve(accepted=["earlier note", "connections"])
+        self.assertEqual(set(self.names("ASK")), {"earlier note", "connections", "dealbreakers"})
+        self.approve(accepted=["earlier note", "connections", "dealbreakers"])
         self.assertEqual(self.pf.verdict_of(self.rows()), "GO")
 
     def test_a_stop_cannot_be_accepted_away(self):
@@ -203,6 +204,7 @@ class Overnight(unittest.TestCase):
         jobs += [{"id": "low", "company": "Low", "title": "SDR", "status": "open", "fit": 30},
                  {"id": "un", "company": "Unscored", "title": "SDR", "status": "open"},
                  {"id": "j0b", "company": "Firm 0", "title": "AE", "status": "open", "fit": 61},
+                 {"id": "db", "company": "Breaks", "title": "SDR", "status": "open", "fit": 95, "dealbreakers_passed": False},
                  {"id": "sus", "company": "Odd", "title": "SDR", "status": "open", "fit": 90, "legitimacy": "SUSPICIOUS"}]
         return {"jobs": jobs, "applications": [], "contacts": [], "outreach": [], "run_log": [], "approvals": []}
 
@@ -215,7 +217,8 @@ class Overnight(unittest.TestCase):
         self.assertEqual((len(out["top"]), len(out["overnight"])), (3, 9))
         self.assertIn("9 good open jobs tonight, not 100", out["short"])
         ids = {r["job_id"] for r in out["top"] + out["overnight"]}
-        self.assertFalse(ids & {"low", "un", "sus"})
+        self.assertIn("Score the 1 unscored", out["short"])
+        self.assertFalse(ids & {"low", "un", "sus", "db"})
         self.assertEqual(len(ids & {"j0", "j0b"}), 1)  # one role per company
         self.assertEqual(out["top"][0]["job_id"], "j11")
 
@@ -352,7 +355,8 @@ class Blockers(unittest.TestCase):
     def test_ordinary_lines_are_quiet(self):
         for line in ("We use AI to help sales teams write better emails.", "Our team is based in London.",
                      "You have a degree of autonomy.", "Work with us in the UK market.",
-                     "A driving licence is a plus."):
+                     "A driving licence is a plus.", "You must be eligible to work for us full time.",
+                     "Bachelor degree or equivalent experience required", "Driving licence not required"):
             self.assertEqual(self.kinds(line)[0], [], line)
 
 
@@ -392,6 +396,12 @@ class FeedsAndRuns(unittest.TestCase):
         self.assertEqual([self.h.mode(x) for x in ("Budget mode: Light", "", "budget mode: off")], ["light", "normal", "off"])
 
 
+class Pace(unittest.TestCase):
+    def test_top_jobs_a_day_sets_the_day(self):
+        p = load("job-followup", "streak").read_plan("Top jobs a day: 2-3\nOvernight applications: 100\n")
+        self.assertEqual((p["per_day_min"], p["per_day"]), (2, 3))
+
+
 class Levels(unittest.TestCase):
     s = load("job-scout", "score")
     PREFS = {"thresholds": {"alert_fit": 60, "pack_fit": 62}, "current_job": {"career_value": 66, "margin": 5},
@@ -417,6 +427,27 @@ class Answers(unittest.TestCase):
         for q in ("Do you have an agreement with your current employer?", "Do you have a completed degree?",
                   "Did you use AI to complete this application?", "Do you hold a driving licence?"):
             self.assertEqual(self.a.classify(q), "YOU", q)
+
+    def test_ai_experience_is_not_a_declaration(self):
+        self.assertEqual(self.a.classify("How do you use AI in your sales process?"), "DRAFT")
+        rows = [{"topic": t, "answer": "x", "confirmed": "2026-12-01"} for t in ("video", "education", "ai use")]
+        for q in ("Why do you want to work in video games?", "What is your degree subject?", "Describe your interest in AI"):
+            self.assertIsNone(self.a.standing_answer(q, rows, TODAY), q)
+        self.assertTrue(self.a.standing_answer("Please record a short video", rows, TODAY))
+
+    def test_command_line_sorts_with_the_job_list(self):
+        with tempfile.TemporaryDirectory() as d:
+            form, jl = os.path.join(d, "f.json"), os.path.join(d, "p.json")
+            with open(form, "w", encoding="utf-8") as fh:
+                json.dump([{"label": "Do you have the right to work in Ireland?", "required": True},
+                           {"label": "Tell us about your proudest achievement", "required": True}], fh)
+            with open(jl, "w", encoding="utf-8") as fh:
+                json.dump({"standing_answers": [{"topic": "right to work", "answer": "Yes", "scope": ["Ireland"],
+                                                 "confirmed": dt.date.today().isoformat()}]}, fh)
+            code, out, err = run(S("job-apply", "answers.py"), form, "--bank", jl)
+        self.assertEqual((code, err), (1, ""))
+        self.assertIn("STANDING", out)
+        self.assertIn("no story saved", out)
 
     def test_stories_are_never_drafted_from_nothing(self):
         for q in ("Tell us about your most memorable cold call", "Describe a time when you handled a frustrated customer",

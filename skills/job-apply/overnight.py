@@ -69,6 +69,8 @@ def plan(data, today, conf, exclusions=None, prefs=None, cap=2):
             skip("below the bar (level C)")
         elif j.get("legitimacy") == "SUSPICIOUS":
             skip("posting looks suspicious")
+        elif preflight.failed_dealbreaker(j):
+            skip("fails a dealbreaker")
         elif closes and closes < today:
             skip("closed")
         elif pipeline.can_apply(data, j["id"], today + datetime.timedelta(days=1), cap, exclusions)[0] == "BLOCK":
@@ -92,8 +94,10 @@ def plan(data, today, conf, exclusions=None, prefs=None, cap=2):
     out = {"top": top, "overnight": rest, "skipped": skipped,
            "waiting_for_another_night": max(0, len(picked) - len(top) - len(rest))}
     if len(rest) < conf["overnight"]:
-        out["short"] = ("%d good open jobs tonight, not %d. Find more or widen the search; don't lower the bar to "
-                        "fill the number." % (len(rest), conf["overnight"]))
+        unscored = skipped.get("not scored yet", 0)
+        out["short"] = ("%d good open jobs tonight, not %d. %sFind more or widen the search; don't lower the bar to "
+                        "fill the number." % (len(rest), conf["overnight"], "Score the %d unscored ones first. "
+                                              % unscored if unscored else ""))
     return out
 
 

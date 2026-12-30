@@ -127,6 +127,8 @@ approval row's `accepted`. A STOP is fixed, never argued away.
 GO opens a **receipt**. After Submit, `preflight.py receipt` saves the ad's
 text, the answers, the files and the confirmation, and marks the job applied.
 The next application gets no GO until that's done, or `not-sent` closes it.
+Where the job list is a page, write the job, application, approval and receipt
+rows back before the next check.
 
 ## Top jobs by day, the rest overnight
 
