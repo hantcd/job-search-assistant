@@ -94,7 +94,7 @@ class SameJobTwice(unittest.TestCase):
 
     def check(self, first, second, today=D(2026, 12, 30)):
         base = {"company": "Harbour Software", "title": "Sales Development Representative"}
-        data = {"jobs": [dict(base, id="a", status="applied", applied="2026-12-29", **first),
+        data = {"jobs": [dict(base, id="a", status="applied", applied="2026-12-29") | first,
                          dict(base, id="b", status="open", **{}) | second]}
         return self.pl.can_apply(data, "b", today)
 
@@ -111,6 +111,17 @@ class SameJobTwice(unittest.TestCase):
         v, _ = self.check({"url": "https://harbour.example/careers"},
                           {"url": "https://harbour.example/careers/", "title": "Account Executive"})
         self.assertEqual(v, "ASK")
+
+    def test_two_roles_that_differ_only_in_brackets_ask(self):
+        a = {"url": "https://jobs.lever.co/harbour/1111111", "title": "Account Executive (Spend)"}
+        b = {"url": "https://jobs.lever.co/harbour/2222222", "title": "Account Executive (Billing)"}
+        self.assertEqual(self.check(a, b)[0], "ASK")
+        self.assertEqual(self.check(a, dict(a, title="Account Executive (Dublin)"))[0], "BLOCK")
+        data = {"jobs": [dict(a, id="a", company="Harbour", status="open")]}
+        self.assertTrue(self.pl.add_job(data, D(2026, 12, 30), "Harbour", b["title"], b["url"])[1])
+
+    def test_odd_links_never_crash_the_check(self):
+        self.assertEqual(self.check({"url": "['a']", "other_links": "https://x/1"}, {"url": None, "title": "AE"})[0], "OK")
 
     def test_ids_in_the_query_are_kept_apart(self):
         v, _ = self.check({"url": "https://harbour.example/careers?gh_jid=1234567"},
@@ -139,8 +150,8 @@ class Corrections(unittest.TestCase):
         self.assertTrue(self.back("Skills: SQL", c))
 
     def test_never_say_list(self):
-        c = '# Never say\n- "graduated"\n# Other\nNever say: "fluent Irish"\n'
-        self.assertEqual(len(self.back("I graduated and speak fluent Irish", c)), 2)
+        c = '# Never say\n- "graduated"\n# Other\nNever say: "fluent Irish"\nNever say expert\n'
+        self.assertEqual(len(self.back("I graduated, speak fluent Irish and am an expert", c)), 3)
         self.assertEqual(self.back("I was an undergraduate", c), [])
 
     def test_unreadable_file_is_said(self):

@@ -58,7 +58,8 @@ count and the morning says how many were done.
    declarations a tap away. The person approves the ones they want; "approve
    all shown" is fine once they have seen the list. Save each approval with
    its `version`, `decided_at` and any `accepted` points.
-5. Submit in one session with the person there: for each approved pack,
+5. Submit in one session while their computer is on and they can be reached
+   (they needn't watch each one): for each approved pack,
    `preflight.py check`, Submit, `preflight.py receipt`. A sign-in, a CAPTCHA,
    a new question or a value that reads back differently stops that one
    application and the next carries on.

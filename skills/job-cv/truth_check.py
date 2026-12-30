@@ -112,7 +112,7 @@ def overclaims(draft, sources):
 
 ARROW = re.compile(r"\s*(?:->|=>|\u2192)\s*")
 QUOTED = re.compile(r'"([^"]+)"')
-NEVER = re.compile(r"^never (?:say|claim|write|use)\b[^:]*:?\s*", re.I)
+NEVER = re.compile(r"^never (?:say|claim|write|use)\b(?:[^:\"]*:)?\s*", re.I)
 
 
 def _plain(s):

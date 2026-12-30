@@ -18,7 +18,7 @@ morning  runs the submit check (preflight.py --stage prepare) on every pack and 
 answer   puts the person's answer into every pack that asks that question (answers.json: morning's question rows,
          each with an "answer" added). Versions change, so run morning again.
 
-Nothing here submits. A night run prepares; the person answers, gives the final OK and is there when it goes out.
+Nothing here submits. A night run prepares; the person answers, gives the final OK and can be reached while it goes out.
 """
 
 import argparse
@@ -140,7 +140,10 @@ def morning(data, packs, today, check):
         jid = pack.get("job_id")
         j = jobs.get(jid, {})
         label = "%s, %s" % (j.get("company"), j.get("title"))
-        rows = check(pack)
+        try:
+            rows = check(pack)
+        except Exception as e:  # one broken pack never costs the person the whole morning
+            rows = [("STOP", "couldn't be checked", "%s: %s" % (type(e).__name__, e))]
         mine = [d.replace("only you can answer: ", "") for l, n, d in rows if l == "STOP" and n == "your answers"]
         stops = ["%s: %s" % (n, d) for l, n, d in rows if l == "STOP" and n != "your answers"]
         points = [(n, d) for l, n, d in rows if l == "ASK" and n != "employer AI rule"]
@@ -261,4 +264,9 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except ImportError as e:
+        print("error: %s. This check needs the whole pack (job-tracker, job-cv, job-scout and job-connector beside "
+              "job-apply). Until it runs, nothing is submitted." % e, file=sys.stderr)
+        sys.exit(2)

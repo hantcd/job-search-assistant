@@ -89,12 +89,12 @@ PLACES = {"the uk": "uk", "united kingdom": "uk", "great britain": "uk", "englan
           "republic of ireland": "ireland"}
 _PLACE = (r"(?P<%s>(?:the )?(?:uk|united kingdom|great britain|england|us|usa|u\.s\.|united states|eu|eea|european union"
           r"|european|republic of ireland|canada|australia|switzerland|norway|india|singapore|" + "|".join(EU) + r"))\b")
-WORK_IN = re.compile(r"(?:right to work|authori[sz]ed to work|work authori[sz]ation|eligible to work|work permit)"
+WORK_IN = re.compile(r"(?:right to (?:live and )?work|authori[sz]ed to work|work authori[sz]ation|eligible to work|work permit)"
                      r"(?: \w+){0,3}? (?:in|for) " + _PLACE % "a" + r"|\b(?:an? |valid )?" + _PLACE % "b"
                      + r"[- ](?:work permit|work authori[sz]ation|passport)", re.I)
 NEXT_PLACE = re.compile(r"\s*(?:,|/|\bor\b|\band/or\b)\s*(?:or )?(?:in )?" + _PLACE % "c", re.I)
 LIVES_IN = re.compile(r"\b(?:must|need to|required to|should)(?: \w+){0,2}? (?:be (?:based|located|resident|living)|live|reside)"
-                      r"(?: \w+){0,2}? in " + _PLACE % "a", re.I)
+                      r"(?: \w+){0,2}? (?:in|within)(?: or near)? (?:" + _PLACE % "a" + r"|(?:the )?(?-i:[A-Z][a-z]+))", re.I)
 DEGREE = re.compile(r"\b(?:bachelor(?:['\u2019]?s)?|degree|university degree|undergraduate degree|2[:.]1)(?: degree)?"
                     r"(?: \w+){0,4}? (?:is |are )?(?:required|essential|mandatory|a must|needed)\b"
                     r"|\bmust (?:have|hold)(?: \w+){0,3}? (?:degree|bachelor)", re.I)
@@ -148,6 +148,8 @@ def blockers(text, work=None, degree=None, licence=None):
                 continue
             add(kind, m, "ASK" if have is None else "PASS" if have else "FLAG")
     for m in NO_AI.finditer(text):
+        if re.search(r"\b(?:we|our team)\s*$", text[max(0, m.start() - 12): m.start()], re.I):
+            continue  # what the employer does, not what it asks
         add("employer AI rule", m, "PERSON WRITES")
     return rows, skip
 

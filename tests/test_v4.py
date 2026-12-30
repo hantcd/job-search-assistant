@@ -194,6 +194,19 @@ class Preflight(unittest.TestCase):
         self.assertEqual(code, 1)  # already applied
 
 
+class InstalledAlone(unittest.TestCase):
+    def test_the_check_refuses_clearly_without_the_other_skills(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(S("job-apply"), os.path.join(d, "job-apply"))
+            with open(os.path.join(d, "x.json"), "w", encoding="utf-8") as fh:
+                fh.write("{}")
+            for tool, args in (("preflight.py", ["check", "--pack", "x.json"]), ("overnight.py", ["plan"])):
+                code, _, err = run(os.path.join(d, "job-apply", tool), *args, cwd=d)
+                self.assertEqual(code, 2, err)
+                self.assertIn("needs the whole pack", err)
+
+
 class Overnight(unittest.TestCase):
     ov = load("job-apply", "overnight")
     pf = load("job-apply", "preflight")
@@ -250,6 +263,13 @@ class Overnight(unittest.TestCase):
         again = self.morning(data, packs)
         self.assertEqual((len(again["ready"]), again["questions"]), (4, []))
         self.assertTrue(all(a["status"] == "waiting" for a in again["approvals"]))
+
+    def test_one_broken_pack_does_not_stop_the_morning(self):
+        data = self.data()
+        data["companies"] = [{"company": "Firm 3", "research_level": "C"}]
+        out = self.morning(data, [{"job_id": "j2", "answers": "not a list"}, self.packs()[3]])
+        self.assertEqual((len(out["ready"]), len(out["stopped"])), (1, 1))
+        self.assertIn("couldn't be checked", out["stopped"][0]["why"][0])
 
     def test_an_approved_overnight_pack_then_gets_a_go(self):
         data, packs = self.data(), self.packs()[3:4]
@@ -340,6 +360,9 @@ class Blockers(unittest.TestCase):
         for line, kind in (("Applicants must have an EU work permit", "right to work"),
                            ("You must be based in the UK", "where you live"),
                            ("Must already live in the UK", "where you live"),
+                           ("Must be located within the EU", "where you live"),
+                           ("Candidates must be based in or near London", "where you live"),
+                           ("You need the right to live and work in Ireland", "right to work"),
                            ("Bachelor degree required", "degree"),
                            ("Full UK driving licence required", "driving licence"),
                            ("Please do not use AI to write your answers", "employer AI rule"),
@@ -356,7 +379,7 @@ class Blockers(unittest.TestCase):
         for line in ("We use AI to help sales teams write better emails.", "Our team is based in London.",
                      "You have a degree of autonomy.", "Work with us in the UK market.",
                      "A driving licence is a plus.", "You must be eligible to work for us full time.",
-                     "Bachelor degree or equivalent experience required", "Driving licence not required"):
+                     "Bachelor degree or equivalent experience required", "Driving licence not required", "We do not use AI to screen applications."):
             self.assertEqual(self.kinds(line)[0], [], line)
 
 
