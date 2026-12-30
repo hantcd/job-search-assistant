@@ -9,6 +9,9 @@ A finding is a bullet line ('- ' or '* '). Each needs:
   a date (YYYY-MM or YYYY-MM-DD)
 Notes older than 90 days (the 'Researched:' line, or the newest finding date) are due a refresh.
 Lines with '(fill in)' are allowed and listed, never filled from memory.
+Prints the research level: C (the ad and little else), B (enough to apply) or A (enough for a top job
+or an interview), and what the next level needs. Save it as research_level on the company's row: job-apply's
+preflight.py stops an application below the plan's level.
 Exit 1 if any finding is missing its label or link.
 A flat 'no' or 'never' (no layoffs, doesn't sponsor, no reviews) is warned: not
 finding something isn't proof it doesn't exist, so say 'found no ... in <where>'.
@@ -24,6 +27,33 @@ DATE = re.compile(r"\b(20\d\d-\d\d(?:-\d\d)?)\b")
 ABSOLUTE = re.compile(r"\b(?:no (?:layoffs|reviews|complaints|visa|sponsorship|remote|graduate|reports?)|never|does(?:n't| not) "
                       r"(?:sponsor|hire|offer|allow)|not hiring|there (?:are|is) no)\b", re.I)
 FOUND_NO = re.compile(r"\b(?:found no|couldn't find|could not find|no .{0,40} found|none found|not found)\b", re.I)
+
+
+# What each level answers. A finding counts once it has a label and isn't '(fill in)'; 'found no ...' counts.
+QUESTIONS = {
+    "why the job exists": r"why (?:the |this )?(?:job|role) exists|problem this hire",
+    "the hiring system": r"applies through|hiring system|\bats\b",
+    "who gets in": r"who gets in|who they hire|people hired",
+    "the AI rule for applicants": r"\bai (?:policy|rule)|ai in applications",
+    "what it changed": r"what it changed|used in (?:the )?(?:cv|application|answer|message)",
+    "who doesn't get in, and why": r"who does(?:n't| not) get in|why people are (?:turned down|rejected)",
+    "hiring stages": r"\bstages?\b|interview process",
+    "something recent": r"\brecent\b|\bnews\b|\blaunch|\bfunding\b",
+}
+FOR_B = list(QUESTIONS)[:5]
+
+
+def level(text):
+    """('A' | 'B' | 'C', what the next level still needs)."""
+    found = [l.strip()[2:] for l in text.splitlines() if l.strip().startswith(("- ", "* ")) and "(fill in)" not in l
+             and any(x in l for x in LABELS)]
+    have = {q for q, rx in QUESTIONS.items() if any(re.search(rx, l.split(":")[0] + ":", re.I) or re.match(rx, l, re.I)
+                                                    for l in found)}
+    need_b = [q for q in FOR_B if q not in have]
+    if need_b:
+        return "C", need_b
+    need_a = [q for q in QUESTIONS if q not in have]
+    return ("B", need_a) if need_a else ("A", [])
 
 
 def check(text, today, warnings=None):
@@ -68,7 +98,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     warns = []
-    errors, todo, newest, stale = check(open(a.file, encoding="utf-8").read(), today, warns)
+    with open(a.file, encoding="utf-8") as fh:
+        text = fh.read()
+    errors, todo, newest, stale = check(text, today, warns)
+    lv, need = level(text)
     for e in errors:
         print("FAIL  " + e)
     for w in warns:
@@ -76,6 +109,7 @@ def main(argv=None):
     for t in todo:
         print("TODO  " + t)
     print("Newest finding: %s%s" % (newest or "none", "  (over 3 months old: refresh)" if stale else ""))
+    print("Research level: %s%s" % (lv, "  (for the next level: %s)" % ", ".join(need) if need else ""))
     return 1 if errors else 0
 
 

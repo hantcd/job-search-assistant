@@ -52,7 +52,7 @@ EXAMPLE_PREFS = {
                "exclude_companies": [], "exclude_industries": []},
     "_exceptions": "optional, a different bar for one type of job: [{\"titles\": [\"sdr\", \"bdr\"], \"alert_fit\": 55, "
                    "\"career_value\": 62}] (career_value replaces the current-job bar)",
-    "_current_job": "optional, for someone in work: {\"career_value\": 64, \"margin\": 5} (their current job "
+    "_current_job": "optional, for someone in work: {\"career_value\": 64, \"margin\": 5, \"confirmed\": \"2026-12-30\"} (their current job "
                     "rated on the same Career Value parts); alerts then only include jobs that beat it by the margin",
 }
 
@@ -299,6 +299,10 @@ def main(argv=None):
             print(json.dumps(score_all(jobs, prefs, today), indent=1, ensure_ascii=False))
             return 0
         if a.cmd == "alerts":
+            cur = prefs.get("current_job") or {}
+            if cur.get("career_value") is not None and not cur.get("confirmed"):
+                print("The current job's score (%s) is an estimate that filters every alert: ask the person to confirm "
+                      "it, then add \"confirmed\": \"<date>\"." % cur["career_value"], file=sys.stderr)
             keep, packs = alerts(json.load(open(a.scored, encoding="utf-8")), prefs)
             if a.unchecked.strip():
                 print("Couldn't check: %s. There may be jobs this run didn't see." % a.unchecked.strip(), file=sys.stderr)

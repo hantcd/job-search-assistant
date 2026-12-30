@@ -1,6 +1,6 @@
 ---
 name: job-apply
-description: Makes the application pack for one job, reviews it as the hiring manager would, fills the form and submits it on the person's one-click approval. Use for 'prepare a pack', 'apply' and forms.
+description: Makes the application pack for one job or a batch overnight, checks it, fills the form and submits it on the person's approval. Use for 'prepare a pack', 'apply', 'overnight' and forms.
 ---
 
 # job-apply

@@ -34,6 +34,7 @@ for sibling in ("job-tracker", "job-cv", "job-connector", "job-scout", "job-appl
 
 SECONDS_READY, SECONDS_QUESTION, SECONDS_SUBMIT = 5, 30, 20
 STALE_PACK_DAYS = 14
+STORIES = 6
 
 
 def settings(text):
@@ -93,6 +94,14 @@ def plan(data, today, conf, exclusions=None, prefs=None, cap=2):
     rest = [line(r) for r in picked[conf["top"]: conf["top"] + conf["overnight"]]]
     out = {"top": top, "overnight": rest, "skipped": skipped,
            "waiting_for_another_night": max(0, len(picked) - len(top) - len(rest))}
+    first = []
+    stories = len(data.get("story_grid") or [])
+    if conf["overnight"] > 10 and stories < STORIES:
+        first.append("%d of %d stories saved. Tell the rest by voice, so forms that ask for one don't wait" % (stories, STORIES))
+    if conf["overnight"] > 10 and not data.get("proof"):
+        first.append("no proof saved: one demo or one-page case to link to")
+    if first:
+        out["before_a_big_batch"] = first
     if len(rest) < conf["overnight"]:
         unscored = skipped.get("not scored yet", 0)
         out["short"] = ("%d good open jobs tonight, not %d. %sFind more or widen the search; don't lower the bar to "

@@ -39,6 +39,10 @@ Rules that used to be instructions are now checks.
 - `score.py`: levels A, B and C, and a different bar for one type of job.
 - `learn.py fit`: whether a higher Fit really leads to interviews, from 20 outcomes.
 
+**Research**
+- job-research: levels A, B and C. An application needs B: why the job exists, who
+  gets in, the AI rule, and what the research changed.
+
 **Facts, people and voice**
 - job-cv `facts.py`: one facts file with history, conflicts, and which sent
   applications used an old version.

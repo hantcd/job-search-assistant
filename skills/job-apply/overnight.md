@@ -20,7 +20,10 @@ Without the 'Overnight applications' line, there is no batch.
 2. Tell the person the real number. If 40 good jobs exist, tonight's batch is
    40. Never lower the bar, reuse a company or add a poor fit to reach 100.
 3. Clear what would hold up many forms at once: missing standing answers,
-   stories with no saved version, contacts to check.
+   stories with no saved version, contacts to check. `before_a_big_batch` in the
+   plan says when there are fewer than six stories or no proof. Ask for them once,
+   as tasks, and go ahead with the batch either way: forms that need a missing
+   story wait for the morning.
 
 ## During the night
 

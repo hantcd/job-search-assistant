@@ -517,6 +517,102 @@ class Rejections(unittest.TestCase):
         self.assertEqual(self.f.after_rejection(D(2026, 12, 1), TODAY, True)[0], "ASK ONE THING")
 
 
+class Research(unittest.TestCase):
+    n = load("job-research", "notes_check")
+    B = ("- Applies through: Lever (OFFICIAL, https://x.example, 2026-12-30)\n- Why the job exists: new market (ONE REPORT, "
+         "https://x.example, 2026-12-30)\n- Who gets in: 4 hires, 3 from retail (SEVERAL REPORTS, https://x.example, "
+         "2026-12-30)\n- AI rule: found no rule in the ad (OFFICIAL, https://x.example, 2026-12-30)\n"
+         "- What it changed: the first answer (GUESS, 2026-12-30)\n")
+
+    def test_levels(self):
+        self.assertEqual(self.n.level("- Values: honesty (OFFICIAL, https://x.example, 2026-12-30)\n")[0], "C")
+        self.assertEqual(self.n.level(self.B)[0], "B")
+        self.assertEqual(self.n.level(self.B.replace("What it changed: the first answer (GUESS, 2026-12-30)",
+                                                     "What it changed: (fill in)")), ("C", ["what it changed"]))
+        a = self.B + ("- Who doesn't get in: found no reports on Reddit (ONE REPORT, https://x.example, 2026-12-30)\n"
+                      "- Stages: call, task (ONE REPORT, https://x.example, 2026-12-30)\n"
+                      "- Recent: a Dublin office (OFFICIAL, https://x.example, 2026-12-30)\n")
+        self.assertEqual(self.n.level(a), ("A", []))
+
+
+class WholeJourney(unittest.TestCase):
+    """Find, triage, score, prepare overnight, ask, approve, submit, reply, report: through the commands."""
+
+    def test_from_a_found_job_to_the_report(self):
+        prefs = os.path.join(ROOT, "examples", "PREFERENCES_AND_SCORING.example.md")
+        with tempfile.TemporaryDirectory() as d:
+            p = lambda n: os.path.join(d, n)  # noqa: E731
+
+            def put(name, body):
+                os.makedirs(os.path.dirname(p(name)), exist_ok=True)
+                with open(p(name), "w", encoding="utf-8") as fh:
+                    fh.write(body if isinstance(body, str) else json.dumps(body))
+
+            def ok(*args, code=0):
+                got, out, err = run(*args, cwd=d)
+                self.assertEqual(got, code, "%s\n%s%s" % (args, out, err))
+                return out
+
+            put("found.json", [{"company": "Liffey Works", "title": "Junior Data Analyst", "location": "Dublin",
+                                "url": "https://jobs.lever.co/liffeyworks/1234567", "posted": "2026-12-29"},
+                               {"company": "Lucky Bets Gambling", "title": "Data Analyst", "location": "Dublin", "url": "https://x/2"},
+                               {"company": "Far", "title": "Data Analyst", "location": "Lima", "url": "https://x/3"}])
+            kept = json.loads(ok(S("job-scout", "triage.py"), "--rows", "found.json", "--prefs", prefs, "--today",
+                                 "2026-12-30", "--json"))["keep"]
+            self.assertEqual([k["company"] for k in kept], ["Liffey Works"])
+            put("ad.txt", "Junior Data Analyst at Liffey Works. 1-2 years of experience with SQL. Right to work in Ireland.")
+            ok(S("job-scout", "gates.py"), "ad.txt", "--years-have", "1.5", "--right-to-work", "Ireland,EU")
+            part = lambda names: {n: {"rating": 4, "support": "supported", "why": "ad"} for n in names}  # noqa: E731
+            put("ratings.json", [{"id": "liffey-works-junior-data-analyst", "title": "Junior Data Analyst", "posted": "2026-12-29",
+                                  "career_value": part(("learning", "pay", "people", "responsibility", "stability", "prestige")),
+                                  "attainability": part(("must_haves_met", "level_fit", "eligibility", "connection",
+                                                         "competition"))}])
+            scored = json.loads(ok(S("job-scout", "score.py"), "score", "ratings.json", "--prefs", prefs, "--today", "2026-12-30"))
+            pl = [S("job-tracker", "pipeline.py"), "--file", "p.json"]
+            ok(*pl, "init")
+            ok(*pl, "add-job", "--company", "Liffey Works", "--title", "Junior Data Analyst", "--url", kept[0]["url"],
+               "--today", "2026-12-30")
+            with open(p("p.json"), encoding="utf-8") as fh:
+                data = json.load(fh)
+            data["jobs"][0]["fit"] = scored[0]["fit"]
+            data["companies"] = [{"company": "Liffey Works", "research_level": "B"}]
+            put("p.json", data)
+            put("plan.md", "Top jobs a day: 0\nOvernight applications: 100\nResearch level: B\n")
+            ov = S("job-apply", "overnight.py")
+            shared = ["--file", "p.json", "--plan", "plan.md", "--prefs", prefs, "--today", "2026-12-30"]
+            night = json.loads(ok(ov, "plan", *shared))
+            self.assertEqual([r["job_id"] for r in night["overnight"]], ["liffey-works-junior-data-analyst"])
+            self.assertEqual(len(night["before_a_big_batch"]), 2)
+            put("e.md", "- Built a claims dashboard in SQL used by 12 managers\n")
+            put("cv.md", "Built a claims dashboard in SQL used by 12 managers\n")
+            put("packs/a.json", {"job_id": "liffey-works-junior-data-analyst", "url": kept[0]["url"], "posting_text": "The ad",
+                                 "files": [p("cv.md")], "answers": [
+                                     {"question": "Why this role?", "answer": "I built a claims dashboard in SQL."},
+                                     {"question": "Do you require visa sponsorship?", "answer": "", "required": True}]})
+            morning = [ov, "morning", *shared, "--packs", "packs", "--source", "e.md", "--out", "m.json"]
+            self.assertEqual(json.loads(ok(*morning))["questions"][0]["question"], "Do you require visa sponsorship?")
+            put("given.json", [{"question": "Do you require visa sponsorship?", "answer": "No"}])
+            ok(ov, "answer", "--packs", "packs", "--answers", "given.json")
+            self.assertEqual(len(json.loads(ok(*morning))["ready"]), 1)
+            pf = S("job-apply", "preflight.py")
+            sub = ["--file", "p.json", "--now", "2026-12-30T08:40", "--pack", "packs/a.json"]
+            opts = ["--source", "e.md", "--prefs", prefs, "--plan", "plan.md"]
+            self.assertIn("approval", ok(pf, "check", *sub, *opts, code=1))  # not approved yet
+            with open(p("p.json"), encoding="utf-8") as fh:
+                data = json.load(fh)
+            with open(p("m.json"), encoding="utf-8") as fh:
+                rows = json.load(fh)["approvals"]
+            data["approvals"] = [dict(rows[0], status="approved", decided_at="2026-12-30")]
+            put("p.json", data)
+            self.assertIn("GO", ok(pf, "check", *sub, *opts))
+            self.assertIn("No form note", ok(pf, "receipt", *sub, "--confirmation", "thank you page"))
+            ok(*pl, "validate")
+            ok(*pl, "move", "liffey-works-junior-data-analyst", "screen", "--today", "2027-01-04")
+            report = ok(S("job-weekly", "funnel.py"), "--file", "p.json", "report")
+            self.assertIn("1", report)
+            self.assertIn("1 application", ok(*pl, "summary", "--today", "2027-01-04"))
+
+
 class FitAgainstResults(unittest.TestCase):
     def test_waits_for_twenty(self):
         f = load("job-scout", "learn").fit_check

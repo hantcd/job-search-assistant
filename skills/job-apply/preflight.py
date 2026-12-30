@@ -37,6 +37,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 for sibling in ("job-tracker", "job-cv", "job-connector", "job-scout", "job-apply"):
@@ -338,6 +339,9 @@ def main(argv=None):
             complete(data, pack, a.confirmation, now)
             pipeline.save(a.file, data)
             print("receipt saved: %s is applied" % pack["job_id"])
+            host = re.sub(r"^www\.", "", urllib.parse.urlsplit(pack.get("url") or "").netloc.lower())
+            if host and not any(host in str(n.get("site") or "").lower() for n in data.get("form_notes") or []):
+                print("No form note for %s yet: if anything about this form was odd, save it now (form_notes)." % host)
             return 0
         from cvtext import read_text
         corr = ""
