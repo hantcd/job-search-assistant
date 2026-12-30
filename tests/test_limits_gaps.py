@@ -53,6 +53,30 @@ class Limits(unittest.TestCase):
             self.assertEqual(got[0], want, days)
 
 
+class Filter(unittest.TestCase):
+    t = load("job-scout", "triage")
+
+    def kept(self, row, rules=None, seen=()):
+        row = dict({"company": "Acme", "title": "Junior Data Analyst", "url": "https://x.ie/1"}, **row)
+        return len(self.t.triage([row], rules or {}, seen, TODAY)["keep"])
+
+    def test_age_and_place(self):
+        self.assertEqual([self.kept({"posted": ago(n)}, {"days": 7}) for n in (7, 8)], [1, 0])
+        self.assertEqual(self.kept({"posted": "soon"}, {"days": 7}), 1)  # an unreadable date never drops a job
+        rules = {"locations": ["Dublin", "Remote"]}
+        self.assertEqual([self.kept({"location": x}, rules) for x in ("Dublin 2", "Cork")], [1, 0])
+        self.assertEqual(self.kept({"location": "Cork", "remote": True}, rules), 1)
+
+    def test_known_jobs_by_link_or_reference(self):
+        self.assertEqual(self.kept({}, seen={"https://x.ie/1"}), 0)
+        self.assertEqual(self.kept({"ref": "R-9"}, seen={"r-9"}), 0)
+        self.assertEqual(self.kept({"ref": "R-8"}, seen={"r-9"}), 1)
+
+    def test_titles(self):
+        self.assertEqual([self.kept({}, {"titles": [x]}) for x in ("data analyst", "nurse")], [1, 0])
+        self.assertEqual(self.kept({}, {"exclude_titles": ["junior"]}), 0)
+
+
 class Contacts(unittest.TestCase):
     p = load("job-tracker", "pipeline")
 
