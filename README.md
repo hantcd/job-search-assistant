@@ -82,7 +82,7 @@ Once it's set up, Claude works on your job search every weekday:
   puts your effort into the five applications a week where a message is most
   likely to help, including a short email to someone who posted a job today or
   to the founder of a newly funded company. Claude finds
-  them through Google (including LinkedIn posts advertising the role) and
+  the right people through Google (including LinkedIn posts advertising the role) and
   Handshake, never by acting on LinkedIn, finds their work email with
   RocketReach, Apollo or Hunter if you connect one, and writes one message
   and one nudge each. It warns you before you write to someone it couldn't
