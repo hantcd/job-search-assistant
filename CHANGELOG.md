@@ -3,6 +3,27 @@
 Versions of the pack. Update to a version, not to whatever is newest, and read
 what changed first.
 
+## Unreleased: help choosing, and a start with no CV
+
+- **New skill, job-explore**: career guidance for anyone unsure. A spoken
+  conversation, 5-8 fields compared, two or three small tests, then one main field
+  and a backup the person chooses. `explore.py` fails a shortlist without a safe, a
+  stretch and a surprise option, a reason that isn't the person's own, a pay or
+  demand figure without a link and a date, and any promise.
+- Setup and the quick start work with no documents. People leaving school get
+  questions about real life, the routes after school compared, a script for local
+  employers and a one-page CV layout for someone with no formal job.
+- Setup says early that Claude is for people aged 18 or over, and where younger
+  people can get free help.
+- A page to take to a careers adviser, or to show family, with private things out.
+- `explore.py revisit`: 30 quiet applications in one field, or several interviews
+  for jobs they didn't want, and the weekly check asks whether it's the right field.
+- job-interview: tests, video interviews and assessment centres (`formats.md`), a
+  first interview ever, and asking for adjustments without disclosing more than the
+  person wants.
+- job-offer: a first job explained before signing, and a one-page first 90 days.
+- The guide now matches Claude's Plugins page, which replaced Customize.
+
 ## 4.0.0 (2026-12-30)
 Rules that used to be instructions are now checks.
 
