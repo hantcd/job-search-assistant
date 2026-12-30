@@ -253,7 +253,7 @@ takes the ad's wording; Tableau is MISSING and she hasn't used it, so it stays
 a gap. A draft line claiming '25 managers' fails the truth check (her evidence
 says 12) and is fixed. The layout check passes at one page.
 
-## Other skills it uses (if installed)
+## Claude's built-in document skills
 
 - **docx** (Anthropic's document skill, built into Claude): the editable Word
   version of each CV, from the same content as the PDF. A Claude doc or a

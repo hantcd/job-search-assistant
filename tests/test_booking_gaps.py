@@ -52,5 +52,30 @@ class Messages(unittest.TestCase):
         self.assertNotIn("gaps to fill", names("Hi Orla, here's [the demo](https://x.ie). Could I ask one question?"))
 
 
+class Invites(unittest.TestCase):
+    i = load("job-interview", "invite")
+
+    def read(self, start, extra="", method="REQUEST"):
+        return self.i.read("BEGIN:VCALENDAR\r\nMETHOD:%s\r\nBEGIN:VEVENT\r\n%s\r\nDURATION:PT45M\r\nSUMMARY:Interview\r\n%s"
+                           "END:VEVENT\r\nEND:VCALENDAR" % (method, start, extra))
+
+    def test_outlook_time_zones(self):
+        out = self.read("DTSTART;TZID=GMT Standard Time:20270115T100000")
+        self.assertIn("10:00", out["start_local"])
+        self.assertIn("15:00", self.read('DTSTART;TZID="Eastern Standard Time":20270115T100000')["start_local"])
+        self.assertEqual(out["minutes"], 45)
+        self.assertNotIn("check_the_time", out)
+
+    def test_an_unknown_zone_is_said_never_guessed(self):
+        out = self.read('DTSTART;TZID="(UTC+04:00) Somewhere; Else":20270115T100000')
+        self.assertNotIn("start_local", out)
+        self.assertIn("check_the_time", out)
+
+    def test_cancelled_and_names_with_punctuation(self):
+        out = self.read("DTSTART:20270115T100000Z", 'ATTENDEE;CN="Kelly; Siobhan":mailto:s@acme.ie\r\n', "CANCEL")
+        self.assertTrue(out["cancelled"])
+        self.assertEqual(out["attendees"], ["Kelly; Siobhan"])
+
+
 if __name__ == "__main__":
     unittest.main()

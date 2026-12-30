@@ -51,12 +51,23 @@ def first_event(text):
         return None
     props = []
     for line in m.group(1).strip().splitlines():
-        if ":" not in line:
+        m = re.match(r'((?:[^":]|"[^"]*")+):(.*)', line)  # a quoted name or zone may hold ':' or ';'
+        if not m:
             continue
-        head, value = line.split(":", 1)
-        name, *params = head.split(";")
-        props.append((name.upper(), dict(p.split("=", 1) for p in params if "=" in p), unescape(value.strip())))
+        name, *params = re.findall(r'(?:[^";]|"[^"]*")+', m.group(1))
+        props.append((name.upper(), {k.upper(): v.strip('"') for k, v in (p.split("=", 1) for p in params if "=" in p)},
+                      unescape(m.group(2).strip())))
     return props
+
+
+# Outlook writes Windows zone names. These cover Europe and North America; any other is said to be unknown.
+WINDOWS = {"GMT Standard Time": "Europe/London", "Greenwich Standard Time": "Atlantic/Reykjavik",
+           "W. Europe Standard Time": "Europe/Berlin", "Romance Standard Time": "Europe/Paris",
+           "Central Europe Standard Time": "Europe/Budapest", "Central European Standard Time": "Europe/Warsaw",
+           "E. Europe Standard Time": "Europe/Chisinau", "GTB Standard Time": "Europe/Bucharest",
+           "FLE Standard Time": "Europe/Kiev", "Eastern Standard Time": "America/New_York",
+           "Central Standard Time": "America/Chicago", "Mountain Standard Time": "America/Denver",
+           "Pacific Standard Time": "America/Los_Angeles", "India Standard Time": "Asia/Kolkata", "UTC": "UTC"}
 
 
 def parse_time(value, params, zone):
@@ -69,7 +80,7 @@ def parse_time(value, params, zone):
         t = t.replace(tzinfo=dt.timezone.utc)
     elif tzid and ZoneInfo:
         try:
-            t = t.replace(tzinfo=ZoneInfo(tzid))
+            t = t.replace(tzinfo=ZoneInfo(WINDOWS.get(tzid, tzid)))
         except Exception:
             pass
     return t, tzid or ("UTC" if utc else "floating (no time zone given)")
@@ -117,6 +128,10 @@ def read(text, zone="Europe/Dublin"):
     if start and start.tzinfo and ZoneInfo:
         local = start.astimezone(ZoneInfo(zone))
         out["start_local"] = "%s (%s)" % (local.strftime("%a %d %b %Y, %H:%M"), zone)
+    elif start:
+        out["check_the_time"] = "the file's time zone isn't one this can read: confirm the time with the organiser"
+    if re.search(r"^METHOD:CANCEL", text, re.M | re.I) or get.get("STATUS", ({}, ""))[1].upper() == "CANCELLED":
+        out["cancelled"] = True
     if start and end:
         out["minutes"] = int((end - start).total_seconds() // 60)
     out["title"] = get.get("SUMMARY", ({}, ""))[1]

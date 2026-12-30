@@ -1,13 +1,16 @@
-"""job-chief's wiki lint, and how skills point at other skills."""
+"""job-chief's wiki lint, no outside skills, and the pack's own versions of what they did."""
 
+import contextlib
 import datetime as dt
 import glob
+import io
+import json
 import os
 import re
 import tempfile
 import unittest
 
-from _load import ROOT, load
+from _load import ROOT, fixture, load
 
 
 def write(root, rel, text):
@@ -52,28 +55,83 @@ class Wiki(unittest.TestCase):
             self.assertEqual(self.w.check(d, self.TODAY)[0][0], "FAIL")
 
 
-class Companions(unittest.TestCase):
-    KNOWN = ("docx", "pdf", "xlsx", "pptx", "last30days", "skill-creator", "superpowers", "brainstorming",
-             "chief-of-staff", "dispatching-parallel-agents", "verification-before-completion", "Slides")
+class OwnVersions(unittest.TestCase):
+    OUTSIDE = r"last30days|superpowers|skill-creator|obra/|if installed\)|humanizer skill"
 
-    def test_other_skills_sections_name_real_skills_and_a_fallback_or_rule(self):
+    def test_skills_and_readme_need_no_outside_skill(self):
+        paths = glob.glob(os.path.join(ROOT, "skills", "*", "*.md")) + [os.path.join(ROOT, "README.md")]
+        for p in paths:
+            if p.endswith("writing-check.md"):
+                continue  # carries the credit its licence asks for
+            text = open(p, encoding="utf-8").read().split("## Credits and licence")[0]
+            text = re.sub(r"Adapted from [^.]*?\(MIT\)[^.]*\.", "", text)  # credits stay
+            self.assertIsNone(re.search(self.OUTSIDE, text), p)
+
+    def test_document_skill_sections_name_only_built_in_ones(self):
         found = 0
         for p in glob.glob(os.path.join(ROOT, "skills", "*", "SKILL.md")):
-            text = open(p, encoding="utf-8").read()
-            m = re.search(r"## Other skills it uses \(if installed\)\n([\s\S]*?)\n## ", text)
-            if not m:
-                continue
-            found += 1
-            names = re.findall(r"\*\*([\w-]+)\*\*", m.group(1))
-            self.assertTrue(names, p)
-            for n in names:
-                self.assertIn(n, self.KNOWN, "%s: %s" % (p, n))
-        self.assertGreaterEqual(found, 8)
+            m = re.search(r"## Claude's built-in document skills\n([\s\S]*?)\n## ", open(p, encoding="utf-8").read())
+            if m:
+                found += 1
+                self.assertLessEqual(set(re.findall(r"\*\*([\w-]+)\*\*", m.group(1))), {"docx", "pdf", "xlsx", "pptx"}, p)
+        self.assertEqual(found, 6)
 
-    def test_last30days_never_uses_accounts(self):
-        text = open(os.path.join(ROOT, "skills", "job-research", "SKILL.md"), encoding="utf-8").read()
-        self.assertIn("never the person's\n  X, LinkedIn or browser cookies", text)
+    def test_methods_are_there_and_reachable(self):
+        for skill, name in (("job-research", "recent.md"), ("job-research", "signals.py"),
+                            ("job-apply", "proof-project.md"), ("job-weekly", "own-skill.md")):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, "skills", skill, name)))
+            self.assertIn(name, open(os.path.join(ROOT, "skills", skill, "SKILL.md"), encoding="utf-8").read())
 
+    def test_recent_never_uses_accounts(self):
+        text = open(os.path.join(ROOT, "skills", "job-research", "recent.md"), encoding="utf-8").read()
+        self.assertIn("Never the person's LinkedIn, X", text)
+
+    def test_alert_limit_is_not_an_apply_limit(self):
+        text = open(os.path.join(ROOT, "skills", "job-scout", "SKILL.md"), encoding="utf-8").read()
+        self.assertIn("limits reading, not applying", text)
+
+
+class Signals(unittest.TestCase):
+    s = load("job-research", "signals")
+    TODAY = dt.date(2026, 12, 30)
+
+    def row(self, title, posted="2026-12-20", place="Dublin"):
+        return {"title": title, "posted": posted, "location": place}
+
+    def test_counts_new_roles_by_area(self):
+        rows = [self.row(t) for t in ("Account Executive", "Sales Manager", "SDR", "Data Analyst", "Software Engineer")]
+        out = self.s.report(rows + [self.row("Payroll Lead", "2026-06-01")], self.TODAY)
+        self.assertEqual((out["open_roles"], out["new_roles"], out["enough"]), (6, 5, True))
+        self.assertEqual(out["new_by_area"]["sales"], 3)
+
+    def test_same_title_in_two_places_is_one_role_dated_from_the_first(self):
+        out = self.s.report([self.row("Data Analyst"), self.row("data  analyst", "2026-08-01", "Cork")], self.TODAY)
+        self.assertEqual((out["open_roles"], out["new_roles"]), (1, 0))
+
+    def test_few_undated_and_future_rows(self):
+        out = self.s.report([self.row("A", ""), self.row("B", "2027-02-01"), self.row("C")], self.TODAY)
+        self.assertEqual((out["new_roles"], out["undated"], out["enough"]), (1, 2, False))
+        self.assertIn("Too few to tell", out["note"])
+
+    def test_areas(self):
+        for title, want in (("Customer Success Manager", "customer support and success"), ("Accountant", "finance and legal"),
+                            ("Technical Recruiter", "people and hiring"), ("Barista", "other"),
+                            ("Sales Engineer", "sales"), ("Data Engineer", "data")):
+            self.assertEqual(self.s.area(title), want, title)
+
+    def test_reads_what_feeds_writes(self):
+        feeds = load("job-scout", "feeds")
+        rows = feeds.normalise("greenhouse", json.load(open(fixture("job-scout", "greenhouse.json"), encoding="utf-8")))
+        self.assertEqual(self.s.report(rows, dt.date(2026, 10, 20))["new_titles"], ["Junior Data Analyst"])
+
+    def test_bad_file_is_an_error_not_an_empty_answer(self):
+        with tempfile.TemporaryDirectory() as d:
+            write(d, "x.json", "{}")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(self.s.main([os.path.join(d, "x.json")]), 2)
+
+
+class Evidence(unittest.TestCase):
     def test_evidence_rule_in_consent(self):
         self.assertIn("Evidence before claims", open(os.path.join(ROOT, "CONSENT.md"), encoding="utf-8").read())
 

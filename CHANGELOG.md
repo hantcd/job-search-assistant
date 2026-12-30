@@ -27,6 +27,7 @@ Each repair has a test.
 - An invitation that says "unfortunately Monday is a holiday" isn't read as a no, and
   Google Calendar's own event format blocks its time.
 - Two long or non-Latin tasks no longer overwrite each other.
+- `invite.py` reads Outlook's time zones, says when it can't, and spots a cancellation.
 
 **Other**
 - `feeds.py` also reads Workable, SmartRecruiters, Recruitee, Personio and Teamtailor.
@@ -34,6 +35,17 @@ Each repair has a test.
 - Empty or wrong cells in the job list no longer crash reports; `validate` names them.
 - Less text to load: a shorter shared safety section, and repeated steps cut from the
   longest skills, with every rule kept. Skill headers are valid strict YAML.
+
+## Unreleased: applying in bulk made plain, and no outside skills
+
+- The alert's limit of 5 is about reading, not applying: every other good match is
+  saved, counted in one line and, with the overnight batch on, in line for it.
+- The README says how bulk applying works, how a batch is approved, which emailed
+  codes Claude may enter, and what the check before each submit covers.
+- No skills from other projects are used or suggested. In their place:
+  job-research `recent.md` and `signals.py` (the last 30 days, and new roles by area
+  from a company's own board), job-apply `proof-project.md`, job-weekly
+  `own-skill.md`. Claude's built-in document skills are still used for files.
 
 ## Unreleased: help choosing, and a start with no CV
 

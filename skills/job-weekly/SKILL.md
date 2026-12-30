@@ -180,15 +180,12 @@ fix: a 2-week course and one public dashboard). With 23 applications, replies
 from referrals are 4 of 5 against 2 of 18 from portals, so the report
 suggests more referral asks; the portal CV weights stay as they are.
 
-## Other skills it uses (if installed)
+## Extras made here
 
-- **last30days**: once a month, a market pulse for the primary role family
-  (what people say about hiring for it, in the person's city, in the last 30
-  days), feeding the skills-gap report. Same rules as job-research.
-- **skill-creator** (Anthropic): when the same correction keeps coming back
-  and the person wants it as a skill of their own, skill-creator drafts it and
-  tests that it triggers. It's added as an extra (the guide's Step 8), never
-  by editing a pack skill.
+- **Market pulse**, once a month: job-research's `recent.md`, for the main role
+  family in the person's city or country. It feeds the skills-gap report.
+- **A skill of their own**, when the same correction keeps coming back:
+  `own-skill.md`. An extra never edits a pack skill.
 
 ## What it never does
 

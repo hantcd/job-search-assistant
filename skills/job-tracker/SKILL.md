@@ -204,7 +204,7 @@ September through an agency, no news for 35 days. Aoife then finds the same
 role on Corrib's own site; `validate` refuses a second, direct application
 and suggests asking the agency instead.
 
-## Other skills it uses (if installed)
+## Claude's built-in document skills
 
 - **xlsx** (Anthropic's document skill): the backup as a formatted
   spreadsheet, one sheet per table. Every cell is written as text, never as a
