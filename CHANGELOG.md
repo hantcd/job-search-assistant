@@ -23,7 +23,8 @@ what changed first.
   person wants.
 - job-offer: a first job explained before signing, and a one-page first 90 days.
 - For someone in work: their employer and its group (`current_job`) are dropped by
-  the first filter and blocked before submit, and an agency ad asks who it's for.
+  the first filter and blocked before submit, an agency ad asks who it's for, and
+  `contact-check` flags a colleague before any message about jobs.
 - job-followup: the streak can count any useful step instead of only applications
   ('Streak counts: any useful step'). Off unless the person chooses it.
 - job-network: who to ask when you think you know nobody.

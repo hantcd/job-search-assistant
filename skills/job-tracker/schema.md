@@ -76,7 +76,8 @@ contacted again), notes.
 
 Before any draft or send to a contact, `pipeline.py contact-check` returns
 STOP, CHECK or OK: CHECK lists an unverified employer, a link to a rejected
-application, or a recruiter at a company that rejected the person in the last
+application, a colleague at their current employer or its group, or a recruiter
+at a company that rejected the person in the last
 180 days, each said to the person before they decide.
 
 ## outreach

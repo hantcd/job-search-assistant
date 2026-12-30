@@ -272,6 +272,18 @@ class QuietSearch(unittest.TestCase):
         for co in ("Northern Light", "East Wind Energy", "Brightwater"):
             self.assertEqual(self.verdict(company=co)[0], "OK", co)
 
+    def test_a_colleague_is_flagged_before_any_message(self):
+        self.verdict(company="x")  # writes the preferences
+        own = self.p.read_exclusions(self.path)["own"]
+        data = dict(self.p.empty(), contacts=[
+            {"id": "c1", "name": "Aoife", "company": "Northlight Payments", "employer_checked": True},
+            {"id": "c2", "name": "Bea", "company": "Brightwater", "employer_checked": True}])
+        v, why = self.p.contact_check(data, "c1", TODAY, own=own)
+        self.assertEqual(v, "CHECK")
+        self.assertIn("could tell their employer", why[0])
+        self.assertEqual(self.p.contact_check(data, "c2", TODAY, own=own)[0], "OK")
+        self.assertEqual(self.p.contact_check(data, "c1", TODAY)[0], "OK")
+
     def test_an_agency_is_asked_who_it_is_for(self):
         v, why = self.verdict(company="Hays", route="agency")
         self.assertEqual(v, "ASK")
