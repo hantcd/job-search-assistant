@@ -34,6 +34,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import urllib.parse
 
 DEFAULT_FILE = os.path.join("jobsearch", "pipeline.json")
@@ -62,11 +63,22 @@ OTHER_TABLES = ("hidden", "form_notes", "approvals", "today", "sessions", "answe
                 "keyword_bank", "watched", "network", "signals", "reddit", "linkedin_ids",
                 "question_bank", "updates")
 
+# Fields that must have one shape, or every report that reads them stops.
+SHAPES = {"jobs": {"interviews": list, "other_links": list, "company": str, "title": str},
+          "applications": {"contacts": list, "screening_weights": dict},
+          "contacts": {"email": str, "name": str}, "outreach": {"messages": list}, "run_log": {"coverage": dict}}
+ROWS = ("interviews", "messages")
+
 STALE_DAYS = 28  # 'stale' after 4 weeks with no news
 LIFETIME_CAP = 2  # applications to one company, ever, unless the person raises it
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
 
 
 class PipelineError(Exception):
@@ -102,11 +114,19 @@ def slug(*parts):
     return s or "item"
 
 
+def fold(s):
+    """Lower case, accents off, '&' as 'and', any alphabet kept: 'Nestlé' = 'Nestle', and '楽天' is still a name."""
+    s = unicodedata.normalize("NFKD", str(s or "")).casefold()
+    s = re.sub("[\u0300-\u036f'\u2019]", "", s).replace("&", " and ")
+    s = s.translate({0xf8: "o", 0x142: "l", 0x111: "d", 0xe6: "ae", 0x153: "oe"})
+    return " ".join(re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s)).split())
+
+
 def norm(s):
     """Loose form of a company or title for duplicate checks."""
-    s = re.sub(r"\(.*?\)", " ", str(s or "").lower())
-    s = re.sub(r"\b(ltd|limited|inc|plc|llc|gmbh|dac|teoranta)\b", " ", s)
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    whole = fold(s)
+    short = fold(re.sub(r"\(.*?\)", " ", str(s or "")))
+    return " ".join(re.sub(r"\b(ltd|limited|inc|plc|llc|gmbh|dac|teoranta)\b", " ", short).split()) or whole
 
 
 def submitted_dates(data):
@@ -141,7 +161,7 @@ def load(path, must_exist=True):
         return empty()
     try:
         with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
+            data = json.load(fh, object_hook=filled)
     except json.JSONDecodeError as e:
         raise PipelineError("%s is not valid JSON: %s" % (path, e))
     if not isinstance(data, dict):
@@ -171,6 +191,17 @@ def validate(data):
     for k in TABLES + OTHER_TABLES:
         if k in data and not isinstance(data[k], list):
             errors.append("%s must be a list" % k)
+    for k in TABLES:
+        errors += ["%s[%d] must be a row of named fields" % (k, i) for i, r in enumerate(data.get(k) or [])
+                   if not isinstance(r, dict)]
+    if errors:
+        return errors, warnings
+    for k, i, r in ((k, i, r) for k in TABLES for i, r in enumerate(data.get(k) or [])):
+        for f, kind in SHAPES.get(k, {}).items():
+            v = r.get(f)
+            if v not in (None, "") and not (isinstance(v, kind) and (f not in ROWS or all(isinstance(x, dict) for x in v))):
+                errors.append("%s[%d].%s must be %s, got %r" % (k, i, f, "a list of rows" if f in ROWS else
+                              {list: "a list", dict: "named values", str: "text"}[kind], v))
     if errors:
         return errors, warnings
 
@@ -313,7 +344,7 @@ def find_duplicate(data, company, title, url=None, ref=None):
             return j
         if url and (j.get("url") == url or url in (j.get("other_links") or [])):
             return j
-        if norm(j.get("company")) == norm(company) and norm(j.get("title")) == norm(title) \
+        if norm(company) and norm(j.get("company")) == norm(company) and norm(j.get("title")) == norm(title) \
                 and j.get("status") not in ("closed", "rejected", "withdrawn", "ignored"):
             return j
     return None
@@ -548,7 +579,10 @@ def link_key(url):
     u = str(url or "").strip()
     if not u:
         return ""
-    parts = urllib.parse.urlsplit(u if "://" in u else "https://" + u)
+    try:
+        parts = urllib.parse.urlsplit(u if "://" in u else "https://" + u)
+    except ValueError:  # a mangled link still matches itself
+        return u.lower()
     path = re.sub(r"/(?:apply|application)$", "", parts.path.rstrip("/"), flags=re.I).rstrip("/")
     query = sorted((k, v) for k, v in urllib.parse.parse_qsl(parts.query) if not TRACKING.match(k))
     host = re.sub(r"^www\.", "", parts.netloc.lower())
@@ -587,6 +621,8 @@ def excluded(data, job, rules):
     for c in rules.get("companies", []):
         if norm(c) and (co + " ").startswith(norm(c) + " "):
             block.append("%s is on the excluded companies list" % job.get("company"))
+        elif co and norm(c).startswith(co + " "):
+            ask.append("the excluded companies list has %s: check this isn't the same company" % c)
     kind = " %s " % spell(" ".join(str(x or "") for x in (job.get("industry"), row.get("industry"),
                                                          job.get("company"), job.get("title"))))
     notes = " %s " % spell("%s %s" % (job.get("notes") or "", row.get("notes") or ""))
@@ -614,11 +650,21 @@ def can_apply(data, job_id, today, cap=LIFETIME_CAP, exclusions=None):
                                            and j.get("status") != "withdrawn")
     co = norm(job.get("company"))
     others = [j for j in data["jobs"] if j.get("id") != job_id]
-    same = [j for j in others if norm(j.get("company")) == co]
+    same = [j for j in others if co and norm(j.get("company")) == co]
     applied = [j for j in same if was_sent(j)]
     block, ask = excluded(data, job, exclusions or {})
-    if was_sent(job) or job.get("status") in APPLIED_OR_LATER:
+    if job.get("status") == "withdrawn" and not was_sent(job):
+        ask.append("this job was withdrawn before applying: check it's wanted again")
+    elif was_sent(job):
         block.append("already applied to this role on %s" % (when(job) or "a date nobody recorded"))
+    if not co:
+        ask.append("this job has no company name, so the limits per company couldn't be checked")
+    if job.get("status", "new") not in STATUSES:
+        block.append("unknown status %r: fix the row first (pipeline.py validate)" % job.get("status"))
+    elif job.get("status") in ("closed", "ignored"):
+        ask.append("this job is marked %s: check it's open and still wanted" % job["status"])
+    if job.get("legitimacy") == "SUSPICIOUS":
+        ask.append("this job is marked SUSPICIOUS: check it's real before sending any details")
     if len(applied) >= cap:
         block.append("%d application(s) to %s already; the cap is %d per company (raise it only if the person says so)"
                      % (len(applied), job.get("company"), cap))
@@ -628,7 +674,7 @@ def can_apply(data, job_id, today, cap=LIFETIME_CAP, exclusions=None):
     for j in others:
         if not was_sent(j):
             continue
-        same_co = norm(j.get("company")) == co
+        same_co = bool(co) and norm(j.get("company")) == co
         same_title = same_co and norm(j.get("title")) == norm(job.get("title"))
         same_ref = same_co and job.get("ref") and str(j.get("ref") or "").strip().lower() == str(job["ref"]).strip().lower()
         shared = links & {link_key(u) for u in [j.get("url")] + list(j.get("other_links") or [])}
@@ -821,7 +867,7 @@ def main(argv=None):
         if a.cmd == "stale":
             rows = stale(data, today_from(a.today))
             for j, n in rows:
-                print("STALE %s (%s, %s): no news for %d days" % (j["id"], j["company"], j["title"], n))
+                print("STALE %s (%s, %s): no news for %d days" % (j.get("id"), j.get("company"), j.get("title"), n))
             if not rows:
                 print("nothing stale")
             return 0

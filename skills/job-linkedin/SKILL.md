@@ -1,6 +1,6 @@
 ---
 name: job-linkedin
-description: Writes the LinkedIn profile pack, scores it out of 100, plans posts and comments, and sorts pasted LinkedIn messages. The person pastes and posts. Use for 'fix my LinkedIn', 'sort my inbox'.
+description: "Writes the LinkedIn profile pack, scores it out of 100, plans posts and comments, and sorts pasted LinkedIn messages. The person pastes and posts. Use for 'fix my LinkedIn', 'sort my inbox'."
 ---
 
 # job-linkedin

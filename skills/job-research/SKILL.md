@@ -1,6 +1,6 @@
 ---
 name: job-research
-description: Writes sourced company notes for alert-worthy jobs: values, the hiring system, interview stages and past candidates' reports, each labelled and dated. Use for 'research this company'.
+description: "Writes sourced company notes for alert-worthy jobs: values, the hiring system, interview stages and past candidates' reports, each labelled and dated. Use for 'research this company'."
 ---
 
 # job-research

@@ -1,6 +1,6 @@
 ---
 name: job-weekly
-description: The weekly check: missed companies, titles and sites, spot-checks, a monthly skills gap, what's working, and pack updates (automatic unless you're needed). Use weekly, or for 'check for updates'.
+description: "The weekly check: missed companies, titles and sites, spot-checks, a monthly skills gap, what's working, and pack updates (automatic unless you're needed). Use weekly, or for 'check for updates'."
 ---
 
 # job-weekly

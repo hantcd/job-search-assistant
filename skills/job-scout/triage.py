@@ -25,14 +25,24 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from feeds import seen_keys  # noqa: E402
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def norm(s):
-    return re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
+    """Lower case, accents off, '&' as 'and', any alphabet kept: 'Nestlé' = 'Nestle', and '楽天' is still a name."""
+    s = unicodedata.normalize("NFKD", str(s or "")).casefold()
+    s = re.sub("[\u0300-\u036f'\u2019]", "", s).replace("&", " and ")
+    s = s.translate({0xf8: "o", 0x142: "l", 0x111: "d", 0xe6: "ae", 0x153: "oe"})
+    return " ".join(re.sub(r"[\W_]+", " ", unicodedata.normalize("NFC", s)).split())
 
 
 def rules_from(prefs_path):
@@ -106,7 +116,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     rows = json.load(open(a.rows, encoding="utf-8"))
-    seen = seen_keys(json.load(open(a.pipeline, encoding="utf-8"))) if a.pipeline else set()
+    seen = seen_keys(json.load(open(a.pipeline, encoding="utf-8"), object_hook=filled)) if a.pipeline else set()
     rules = rules_from(a.prefs)
     if not rules:
         print("WARN  no triage block in %s: nothing was filtered by title, place, age or company. Add one "

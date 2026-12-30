@@ -1,6 +1,6 @@
 ---
 name: job-reddit
-description: Finds Reddit threads where the person can genuinely help or someone is hiring, and drafts short, honest replies for them to post by hand. Use for 'Reddit', 'hiring threads', 'subreddits'.
+description: "Finds Reddit threads where the person can genuinely help or someone is hiring, and drafts short, honest replies for them to post by hand. Use for 'Reddit', 'hiring threads', 'subreddits'."
 ---
 
 # job-reddit

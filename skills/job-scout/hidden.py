@@ -39,10 +39,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def norm(name):
-    s = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower()
-    s = re.sub(r"\b(ltd|limited|plc|inc|llc|gmbh|dac|uc|teoranta|group|holdings|technologies|technology)\b\.?", "", s)
-    return re.sub(r"[^a-z0-9]+", "", s)
+    s = re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFKD", str(name or "")).casefold())
+    short = re.sub(r"\b(ltd|limited|plc|inc|llc|gmbh|dac|uc|teoranta|group|holdings|technologies|technology)\b\.?", "", s)
+    return re.sub(r"[\W_]+", "", short) or re.sub(r"[\W_]+", "", s)  # any alphabet is still a name
 
 
 def slugs(name):
@@ -204,7 +209,7 @@ def main(argv=None):
     if a.cmd == "feeds":
         print(json.dumps(feeds(a.company), indent=1))
         return 0
-    data = json.load(open(a.file, encoding="utf-8"))
+    data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
     if a.cmd == "add":
         status, msg = add(data, a.company, a.source, a.url, a.why, today, a.funded, a.size, a.industry, a.location)
         print("%s %s" % (status, msg))

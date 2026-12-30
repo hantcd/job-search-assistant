@@ -1,6 +1,6 @@
 ---
 name: job-portfolio
-description: Builds a one-page portfolio site from your evidence: case studies with real results and proof, checked for truth and privacy, published where you choose. Use for 'portfolio', 'website'.
+description: "Builds a one-page portfolio site from your evidence: case studies with real results and proof, checked for truth and privacy, published where you choose. Use for 'portfolio', 'website'."
 ---
 
 # job-portfolio

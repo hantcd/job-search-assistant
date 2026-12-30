@@ -1,6 +1,6 @@
 ---
 name: job-cv
-description: Builds and tailors CVs from the person's evidence, checks truth, keywords and layout, and audits a CV against any job ad. Use whenever a CV is written or changed, or 'how well do I match'.
+description: "Builds and tailors CVs from the person's evidence, checks truth, keywords and layout, and audits a CV against any job ad. Use whenever a CV is written or changed, or 'how well do I match'."
 ---
 
 # job-cv

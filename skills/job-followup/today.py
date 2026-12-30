@@ -54,6 +54,11 @@ DONE = ("applied", "screen", "interview", "offer", "accepted", "rejected", "clos
 LINKEDIN_PER_JOB = 2
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def _who(o, contacts):
     c = contacts.get(o.get("contact_id"), {})
     return c.get("name") or o.get("contact_id") or "someone"
@@ -248,10 +253,10 @@ def main(argv=None):
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     if a.decided:
         with open(a.decided, encoding="utf-8") as fh:
-            print(json.dumps(decisions(json.load(fh), today), indent=1, ensure_ascii=False))
+            print(json.dumps(decisions(json.load(fh, object_hook=filled), today), indent=1, ensure_ascii=False))
         return 0
     with open(a.file, encoding="utf-8") as fh:
-        data = json.load(fh)
+        data = json.load(fh, object_hook=filled)
     settings = None
     if a.plan and os.path.exists(a.plan):
         import streak  # noqa: E402

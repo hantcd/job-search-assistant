@@ -44,6 +44,11 @@ INTERVIEWED = ("interview", "offer", "accepted")
 OFFERED = ("offer", "accepted")
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def day(s):
     try:
         return datetime.date.fromisoformat(str(s)[:10]) if s else None
@@ -383,14 +388,14 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.cmd == "north-star":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-        print(json.dumps(north_star(json.load(open(a.file, encoding="utf-8")), today), indent=1))
+        print(json.dumps(north_star(json.load(open(a.file, encoding="utf-8"), object_hook=filled), today), indent=1))
         return 0
     if a.cmd == "calibrate":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "job-followup"))
         import streak  # noqa: E402
         st = streak.read_plan(open(a.plan, encoding="utf-8").read() if a.plan and os.path.exists(a.plan) else "")
-        out = calibrate(json.load(open(a.file, encoding="utf-8")), today, a.pack_fit,
+        out = calibrate(json.load(open(a.file, encoding="utf-8"), object_hook=filled), today, a.pack_fit,
                         (st["per_day_min"], st["per_day"]), st["days"],
                         datetime.date.fromisoformat(a.last_change) if a.last_change else None)
         print(json.dumps(out, indent=1, ensure_ascii=False))
@@ -400,15 +405,15 @@ def main(argv=None):
         t = plan_targets(open(a.plan, encoding="utf-8").read()) if a.plan and os.path.exists(a.plan) else {}
         pick = lambda flag, key, default: flag if flag is not None else (t.get(key) if t.get(key) is not None
                                                                         else default)
-        out = weekly_plan(json.load(open(a.file, encoding="utf-8")), today, pick(a.chats, "chats", 1),
+        out = weekly_plan(json.load(open(a.file, encoding="utf-8"), object_hook=filled), today, pick(a.chats, "chats", 1),
                           pick(a.interviews, "interviews", 2), pick(a.capacity, "capacity", 5))
         print(json.dumps(out, indent=1, ensure_ascii=False))
         return 0
     if a.cmd == "thresholds":
-        out = thresholds(json.load(open(a.file, encoding="utf-8")), a.fit)
+        out = thresholds(json.load(open(a.file, encoding="utf-8"), object_hook=filled), a.fit)
         print(json.dumps(out, indent=1, ensure_ascii=False))
         return 0
-    rep = report(json.load(open(a.file, encoding="utf-8")))
+    rep = report(json.load(open(a.file, encoding="utf-8"), object_hook=filled))
     if a.json:
         print(json.dumps(rep, indent=1))
         return 0

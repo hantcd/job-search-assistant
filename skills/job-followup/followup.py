@@ -50,6 +50,11 @@ STOP_WORDS = ("not interested", "no thanks", "no thank you", "please stop", "sto
               "position has been filled", "no openings", "not right now", "not at this time")
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def day(s):
     try:
         return datetime.date.fromisoformat(str(s)[:10]) if s else None
@@ -246,7 +251,7 @@ def main(argv=None):
     c.add_argument("--today")
     a = p.parse_args(argv)
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-    data = json.load(open(a.file, encoding="utf-8"))
+    data = json.load(open(a.file, encoding="utf-8"), object_hook=filled)
     if a.cmd == "can-follow-up":
         contacts = {x.get("id"): x for x in data.get("contacts", [])}
         threads = [o for o in data.get("outreach", []) if o.get("contact_id") == a.contact_id]

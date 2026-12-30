@@ -1,6 +1,6 @@
 ---
 name: job-switch
-description: Plans a career switch: maps your evidence to the target role, finds bridge roles, closes gaps with quick credible proof, reframes CV and story. Use for 'switch careers'.
+description: "Plans a career switch: maps your evidence to the target role, finds bridge roles, closes gaps with quick credible proof, reframes CV and story. Use for 'switch careers'."
 ---
 
 # job-switch

@@ -1,6 +1,6 @@
 ---
 name: job-connector
-description: Picks each job's route (referral first or apply now), finds the best people and their work details, and sends messages on the person's one-click yes. Use for 'who should I contact' or any message.
+description: "Picks each job's route (referral first or apply now), finds the best people and their work details, and sends messages on the person's one-click yes. Use for 'who should I contact' or any message."
 ---
 
 # job-connector

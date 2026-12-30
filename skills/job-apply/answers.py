@@ -94,6 +94,11 @@ NOTES = [
 ]
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def note(label):
     low = label.lower()
     return next((n for pat, n in NOTES if re.search(pat, low)), "")
@@ -155,7 +160,7 @@ def main(argv=None):
     p.add_argument("filled", nargs="?")
     p.add_argument("--bank", help="the job list (its answers_bank table)")
     a = p.parse_args(argv)
-    bank = json.load(open(a.bank, encoding="utf-8")).get("answers_bank", []) if a.bank else []
+    bank = json.load(open(a.bank, encoding="utf-8"), object_hook=filled).get("answers_bank", []) if a.bank else []
     if a.form == "lengths":
         bad = lengths(json.load(open(a.filled, encoding="utf-8")))
         for b in bad:

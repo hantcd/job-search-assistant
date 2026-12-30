@@ -94,6 +94,11 @@ ATS_PATTERNS = [
 ]
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def detect(url):
     for name, pat in ATS_PATTERNS:
         m = re.search(pat, url or "", re.I)
@@ -387,7 +392,7 @@ def main(argv=None):
             print("could not read the light %s list for %r (%s). Fetch %s with web fetch and pass --from-file."
                   % (a.kind, a.token, e, LIGHT[a.kind].format(token=a.token)), file=sys.stderr)
             return 2
-        seen = seen_keys(json.load(open(a.seen, encoding="utf-8"))) if a.seen else None
+        seen = seen_keys(json.load(open(a.seen, encoding="utf-8"), object_hook=filled)) if a.seen else None
         rows = shortlist(a.kind, data, a.company or a.token, a.title, a.location, a.days, today, a.remote, seen)
         total = ((data or {}).get("meta") or {}).get("total") if isinstance(data, dict) else None
         got = len(data.get("jobs", [])) if isinstance(data, dict) else len(data or [])

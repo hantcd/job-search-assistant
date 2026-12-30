@@ -1,6 +1,6 @@
 ---
 name: fact-checker
-description: Checks every factual claim about a company, a role or pay in a draft against its source, and reports each as confirmed, contradicted or not found. Use before company facts go into anything in the person's name.
+description: "Checks every factual claim about a company, a role or pay in a draft against its source, and reports each as confirmed, contradicted or not found. Use before company facts go into anything in the person's name."
 tools: Read, Grep, WebFetch, WebSearch
 ---
 

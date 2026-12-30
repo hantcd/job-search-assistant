@@ -1,6 +1,6 @@
 ---
 name: job-interview
-description: Prepares for each interview stage: what it tests, likely questions, STAR answers, mock interviews with follow-ups and scores, thank-yous and red flags. Use for interviews and mock interviews.
+description: "Prepares for each interview stage: what it tests, likely questions, STAR answers, mock interviews with follow-ups and scores, thank-yous and red flags. Use for interviews and mock interviews."
 ---
 
 # job-interview

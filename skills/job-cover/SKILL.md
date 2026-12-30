@@ -1,6 +1,6 @@
 ---
 name: job-cover
-description: Writes cover letters and short notes in the person's voice, built on the employer's problem and a real connection, then checks them for truth, leftovers and AI tells. Use for 'cover letter'.
+description: "Writes cover letters and short notes in the person's voice, built on the employer's problem and a real connection, then checks them for truth, leftovers and AI tells. Use for 'cover letter'."
 ---
 
 # job-cover

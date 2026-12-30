@@ -40,6 +40,11 @@ REASONS = {
 INTERVIEWED = ("screen", "interview", "offer", "accepted")
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def day(s):
     try:
         return datetime.date.fromisoformat(str(s)[:10])
@@ -154,7 +159,7 @@ def main(argv=None):
     t.add_argument("--file", default="jobsearch/pipeline.json")
     a = p.parse_args(argv)
     with open(a.file, encoding="utf-8") as fh:
-        data = json.load(fh)
+        data = json.load(fh, object_hook=filled)
     if a.cmd == "skips":
         today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
         print(json.dumps(skips(data, today, a.days), indent=1, ensure_ascii=False))

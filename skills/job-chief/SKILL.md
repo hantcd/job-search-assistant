@@ -1,6 +1,6 @@
 ---
 name: job-chief
-description: Runs the whole job search as one ongoing goal in Claude Code or Cowork: hands work to subagents, keeps a dated wiki of decisions and lessons. Use for 'run my job search', 'chief of staff'.
+description: "Runs the whole job search as one ongoing goal in Claude Code or Cowork: hands work to subagents, keeps a dated wiki of decisions and lessons. Use for 'run my job search', 'chief of staff'."
 ---
 
 # job-chief

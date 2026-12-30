@@ -1,6 +1,6 @@
 ---
 name: job-followup
-description: Runs the person's 5-minute daily session ('Go') and their streak: replies, bookings, 10-20 applications with emails and LinkedIn touches, plus follow-ups. Use for 'Go', 'streak', 'what's due'.
+description: "Runs the person's 5-minute daily session ('Go') and their streak: replies, bookings, 10-20 applications with emails and LinkedIn touches, plus follow-ups. Use for 'Go', 'streak', 'what's due'."
 ---
 
 # job-followup

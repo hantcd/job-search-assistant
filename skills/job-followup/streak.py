@@ -41,6 +41,11 @@ MILESTONES = [3, 7, 14, 30, 50, 100]
 FREEZE_START, FREEZE_MAX, FREEZE_EVERY = 2, 2, 10
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def day(s):
     try:
         return datetime.date.fromisoformat(str(s)[:10])
@@ -272,7 +277,7 @@ def main(argv=None):
     except OSError:
         text = ""
     with open(a.file, encoding="utf-8") as fh:
-        s = status(json.load(fh), read_plan(text), today)
+        s = status(json.load(fh, object_hook=filled), read_plan(text), today)
     if a.json:
         print(json.dumps(s, indent=1))
     else:

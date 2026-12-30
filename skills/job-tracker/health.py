@@ -26,6 +26,11 @@ import sys
 GRACE = datetime.timedelta(minutes=45)
 
 
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
+
+
 def stamp(s):
     s = str(s or "").replace("Z", "")
     for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
@@ -124,7 +129,7 @@ def main(argv=None):
     s.add_argument("--task", required=True)
     a = p.parse_args(argv)
     with open(a.file, encoding="utf-8") as fh:
-        data = json.load(fh)
+        data = json.load(fh, object_hook=filled)
     if a.cmd == "since":
         print(since(data, a.task) or "never: cover the last 7 days")
         return 0

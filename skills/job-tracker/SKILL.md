@@ -1,6 +1,6 @@
 ---
 name: job-tracker
-description: Keeps the job list every job-search skill shares (jobs, applications, contacts, outreach, run log), checks it, and shows where things stand. Use for 'I applied', 'what's stale', 'my pipeline'.
+description: "Keeps the job list every job-search skill shares (jobs, applications, contacts, outreach, run log), checks it, and shows where things stand. Use for 'I applied', 'what's stale', 'my pipeline'."
 ---
 
 # job-tracker

@@ -1,6 +1,6 @@
 ---
 name: job-offer
-description: Reviews an offer: market pay with sources, pay year by year, a score, a contract read-through, walk-away lines, a negotiation rehearsal and email. Information only. Use for 'I got an offer'.
+description: "Reviews an offer: market pay with sources, pay year by year, a score, a contract read-through, walk-away lines, a negotiation rehearsal and email. Information only. Use for 'I got an offer'."
 ---
 
 # job-offer

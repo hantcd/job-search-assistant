@@ -43,6 +43,7 @@ import json
 import random
 import re
 import sys
+import unicodedata
 import time
 import urllib.error
 import urllib.parse
@@ -53,6 +54,11 @@ DETAIL_URL = "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting"
 UA = "Mozilla/5.0 (compatible; job-search-assistant/1.0; personal job search)"
 MAX_PAGES = 3
 PAUSE = 3.0
+
+
+def filled(row):
+    """json.load's object_hook: an empty cell (null) in an export reads as a missing field."""
+    return {k: v for k, v in row.items() if v is not None}
 
 
 def decode(text):
@@ -149,7 +155,8 @@ def parse_detail(page, jid):
 
 
 def loose(s):
-    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+    s = re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFKD", str(s or "")).casefold())
+    return re.sub(r"[\W_]+", " ", s).strip()
 
 
 def repost_reasons(row, anchors, jobs, today, min_age=2):
@@ -308,7 +315,7 @@ def main(argv=None):
             data = {}
             if a.joblist and os.path.exists(a.joblist):
                 with open(a.joblist, encoding="utf-8") as fh:
-                    data = json.load(fh)
+                    data = json.load(fh, object_hook=filled)
             anchors = data.get("linkedin_ids", [])
             kept, dropped = fresh(rows, anchors, data.get("jobs", []), today, a.keep_reposts)
             if a.joblist and data and not a.from_file:

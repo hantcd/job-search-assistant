@@ -1,6 +1,6 @@
 ---
 name: job-scout
-description: Finds jobs from feeds, sites, connectors, alerts and communities, checks each is real and open, and scores it. Use for any job search, job site or job ad, and the daily search.
+description: "Finds jobs from feeds, sites, connectors, alerts and communities, checks each is real and open, and scores it. Use for any job search, job site or job ad, and the daily search."
 ---
 
 # job-scout

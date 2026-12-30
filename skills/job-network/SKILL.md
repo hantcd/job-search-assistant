@@ -1,6 +1,6 @@
 ---
 name: job-network
-description: Finds events and speaker calls, prepares openers and follow-ups, sets up and preps informational chats within the person's weekly allowance, and briefs referees. Use for events, chats, referees.
+description: "Finds events and speaker calls, prepares openers and follow-ups, sets up and preps informational chats within the person's weekly allowance, and briefs referees. Use for events, chats, referees."
 ---
 
 # job-network
